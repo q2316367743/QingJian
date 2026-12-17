@@ -1,0 +1,18 @@
+[package]
+name = "qingjian-separate"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0"
+
+[[bin]]
+name = "qingjian-separate"
+path = "src/main.rs"
+
+[dependencies]
+sherpa-onnx-sys = "2.0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "abort"

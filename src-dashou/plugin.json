@@ -1,0 +1,81 @@
+{
+  "$schema": "../node_modules/@dashou/cli/schema/plugin-1.json",
+  "schemaVersion": 1,
+  "id": "com.dashou.qingjian",
+  "name": "轻剪",
+  "version": "1.0.0",
+  "description": "把视频里的人声和环境音分开，处理剪映前后的音频工作。",
+  "author": { "name": "落雨不悔" },
+  "license": "AGPL-3.0",
+  "icon": "assets/icon.png",
+  "core": "core.mjs",
+  "activation": "onCommand",
+  "resident": false,
+  "platforms": ["macos"],
+  "windows": [
+    {
+      "label": "main",
+      "title": "轻剪",
+      "url": "ui/index.html",
+      "width": 1120,
+      "height": 780,
+      "minWidth": 940,
+      "minHeight": 640,
+      "center": true,
+      "resizable": true,
+      "decorations": true,
+      "titleBarStyle": "hiddenInset",
+      "hiddenTitle": true,
+      "backgroundColor": "#eceef4"
+    }
+  ],
+  "commands": [
+    {
+      "id": "open",
+      "title": "打开轻剪",
+      "description": "分离视频里的人声与环境音，也能处理剪映前后的剪辑工作",
+      "keywords": ["轻剪", "qingjian", "人声分离", "密音", "提取人声", "去人声", "伴奏", "音频"],
+      "mode": "window",
+      "window": "main"
+    }
+  ],
+  "capabilities": [
+    {
+      "identifier": "main-ui",
+      "targets": ["main"],
+      "local": true,
+      "permissions": [
+        "core:event:allow-listen",
+        "core:window:allow-theme",
+        "ffmpeg:default"
+      ]
+    },
+    {
+      "identifier": "core-base",
+      "targets": ["core"],
+      "local": true,
+      "permissions": [
+        "core:event:allow-emit",
+        "core:event:allow-listen",
+        "log:allow-log",
+        "dialog:allow-open",
+        "opener:allow-reveal-item-in-dir",
+        "shell:allow-spawn",
+        "shell:allow-kill"
+      ],
+      "shell": [
+        { "name": "binaries/qingjian-separate", "sidecar": true, "args": true }
+      ]
+    }
+  ],
+  "bundle": {
+    "externalBin": ["binaries/qingjian-separate"]
+  },
+  "csp": "img-src 'self' plugin: data: blob:; worker-src blob:",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:5227",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "dist"
+  }
+}

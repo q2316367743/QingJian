@@ -1,0 +1,132 @@
+/**
+ * 液态玻璃（Liquid Glass）token。
+ *
+ * 只在这里定义一次变量，组件里用 var(...) 引用；
+ * 深色由 `html[data-theme='dark']` 覆盖（与 TDesign 的 theme-mode 同源）。
+ */
+
+:root {
+  /* 品牌色 10 阶：macOS 系统蓝 */
+  --td-brand-color-1: #eaf4ff;
+  --td-brand-color-2: #d0e8ff;
+  --td-brand-color-3: #a8d4ff;
+  --td-brand-color-4: #7cbdff;
+  --td-brand-color-5: #4aa3ff;
+  --td-brand-color-6: #1a8cff;
+  --td-brand-color-7: #007aff;
+  --td-brand-color-8: #0066d6;
+  --td-brand-color-9: #0052ad;
+  --td-brand-color-10: #003d82;
+  --td-brand-color: var(--td-brand-color-7);
+  --td-brand-color-hover: var(--td-brand-color-8);
+  --td-brand-color-active: var(--td-brand-color-9);
+  --td-brand-color-light: rgba(0, 122, 255, 0.1);
+  --td-brand-color-disabled: rgba(0, 122, 255, 0.35);
+  --on-brand: #ffffff;
+  --on-brand-halo: rgba(255, 255, 255, 0.24);
+
+  /* 玻璃层 */
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-bg-soft: rgba(255, 255, 255, 0.42);
+  --glass-bg-hover: rgba(255, 255, 255, 0.82);
+  --glass-sidebar: rgba(246, 247, 250, 0.66);
+  --glass-card: rgba(255, 255, 255, 0.62);
+  --glass-input-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 8px 32px rgba(31, 36, 48, 0.08);
+
+  /* 面板表面：窗格 / 工具栏 / 底栏共用，深色下用实底压住环境光晕 */
+  --pane-bg: #f7f7fa;
+  --chrome-bg: rgba(247, 247, 250, 0.92);
+  --danger-color: #d54941;
+
+  /* 环境底 */
+  --env-base: #eceef4;
+
+  /* 文本与线 */
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-tertiary: #8e8e93;
+  --hairline: rgba(0, 0, 0, 0.08);
+  --hairline-strong: rgba(0, 0, 0, 0.14);
+
+  /* 圆角与动效 */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+
+  /* 侧栏列表行：浅色下白色叠白底几乎不可见，改用中性灰 + 更实的蓝底 */
+  --sidebar-row-hover: rgba(0, 0, 0, 0.06);
+  --sidebar-row-active: rgba(0, 122, 255, 0.16);
+  --sidebar-row-active-text: var(--td-brand-color-8);
+  --sidebar-row-active-icon: var(--td-brand-color-7);
+
+  /* 尺寸 */
+  --toolbar-h: 56px;
+  --crumb-h: 36px;
+  --statusbar-h: 28px;
+  --sidebar-w: 236px;
+  --inspector-w: 260px;
+
+  /* TDesign 映射到玻璃 token */
+  --td-bg-color-page: transparent;
+  --td-bg-color-container: var(--glass-bg-strong);
+  --td-bg-color-container-hover: var(--glass-bg-hover);
+  --td-bg-color-secondarycontainer: var(--glass-bg-soft);
+  --td-bg-color-component: var(--glass-bg-soft);
+  --td-bg-color-component-hover: var(--glass-bg-hover);
+  --td-bg-color-specialcomponent: var(--glass-input-bg);
+  --td-text-color-primary: var(--text-primary);
+  --td-text-color-secondary: var(--text-secondary);
+  --td-text-color-placeholder: var(--text-tertiary);
+  --td-component-stroke: var(--hairline);
+  --td-component-border: var(--hairline-strong);
+  --td-radius-small: var(--radius-sm);
+  --td-radius-medium: var(--radius-md);
+  --td-radius-large: var(--radius-lg);
+  --td-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+}
+
+html[data-theme='dark'] {
+  --td-brand-color: #0a84ff;
+  --td-brand-color-hover: #3d9bff;
+  --td-brand-color-active: #0071e3;
+  --td-brand-color-light: rgba(10, 132, 255, 0.18);
+  --td-brand-color-disabled: rgba(10, 132, 255, 0.35);
+
+  --glass-bg: rgba(24, 24, 28, 0.55);
+  --glass-bg-strong: rgba(32, 32, 38, 0.72);
+  --glass-bg-soft: rgba(255, 255, 255, 0.045);
+  --glass-bg-hover: rgba(255, 255, 255, 0.1);
+  --glass-sidebar: rgba(28, 28, 32, 0.62);
+  --glass-card: rgba(255, 255, 255, 0.045);
+  --glass-input-bg: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.42);
+
+  /* 深色下窗格与上下栏用不透明深底：叠白色半透明层会整片发灰发白 */
+  --pane-bg: #1b1b1f;
+  --chrome-bg: rgba(27, 27, 31, 0.92);
+  --danger-color: #ff7a72;
+
+  --env-base: #141416;
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1a6;
+  --text-tertiary: #86868b;
+  --hairline: rgba(255, 255, 255, 0.1);
+  --hairline-strong: rgba(255, 255, 255, 0.18);
+
+  /* 侧栏列表行：深色下白色微光悬浮 + 深蓝实底选中 */
+  --sidebar-row-hover: rgba(255, 255, 255, 0.1);
+  --sidebar-row-active: rgba(10, 132, 255, 0.28);
+  --sidebar-row-active-text: #f5f5f7;
+  --sidebar-row-active-icon: #7cb7ff;
+}

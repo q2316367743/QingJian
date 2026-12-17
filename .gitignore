@@ -1,0 +1,12 @@
+node_modules
+dist
+src-dashou/core.mjs
+src-dashou/ui/
+src-dashou/dashou-dist/
+src-dashou/binaries/qingjian-separate-*
+sidecar/target/
+.dashou-mock/
+.DS_Store
+*.log
+.env
+.env.*

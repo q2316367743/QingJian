@@ -1,0 +1,8 @@
+import type { RouteRecordRaw } from 'vue-router'
+
+export const routes: RouteRecordRaw[] = [
+  { path: '/', component: () => import('../pages/home/HomePage.vue') },
+  { path: '/sound', component: () => import('../pages/sound/SoundPage.vue') },
+  { path: '/settings', component: () => import('../pages/settings/SettingsPage.vue') },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
+]
