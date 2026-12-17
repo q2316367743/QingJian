@@ -169,7 +169,8 @@ fn run(input: &str, model: &str, out_dir: &str, mode: &str, threads_text: &str) 
         if !selected[index] {
             continue;
         }
-        let path = format!("{out_dir}/{names[index]}");
+        let name = names[index];
+        let path = format!("{out_dir}/{name}");
         let file = OpenOptions::new()
             .create(true)
             .truncate(true)

@@ -91,8 +91,9 @@ core 通过 `ctx.shell.spawn('binaries/qingjian-separate', args, {})` 启动随�
 - `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
   `dialog:allow-open`、`opener:allow-reveal-item-in-dir`、`shell:allow-spawn`、`shell:allow-kill`。
-- core-base 的 `shell` 白名单：`{ "name": "binaries/qingjian-separate", "sidecar": true, "args": true }`，
-  与 `bundle.externalBin` 一致。
+- core-base 不写 capability 的 `shell` 白名单：core 侧 `ctx.shell.spawn` 不受该白名单约束，
+  随包程序名称命中 `bundle.externalBin` 即按随包程序解析；当前 SDK 校验能力声明时也未传入
+  `bundle.externalBin`，写了反而会被误判为未声明。
 - `bundle.externalBin` 只声明 `binaries/qingjian-separate`；模型不进包，运行时下载到 `ctx.paths.data/models/`。
 
 ## 排障
@@ -104,4 +105,4 @@ core 通过 `ctx.shell.spawn('binaries/qingjian-separate', args, {})` 启动随�
 | 分离组件不可用 | `src-dashou/binaries/qingjian-separate-macos-arm64` 是否存在；开发版按变体解析，打包后为 base 名 |
 | 模型下载失败 | 三个镜像是否可达；日志里有每个镜像的失败原因 |
 | 窗口收不到事件 | `main-ui` 是否声明 `core:event:allow-listen`；core 是否声明 `core:event:allow-emit` |
-| mock 下起不到 sidecar | capability 的 `shell` 白名单与 `bundle.externalBin` 是否一致 |
+| mock 下起不到 sidecar | `binaries/qingjian-separate-macos-arm64` 变体是否存在，以及 `bundle.externalBin` 是否声明 |

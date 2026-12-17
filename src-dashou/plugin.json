@@ -62,9 +62,6 @@
         "opener:allow-reveal-item-in-dir",
         "shell:allow-spawn",
         "shell:allow-kill"
-      ],
-      "shell": [
-        { "name": "binaries/qingjian-separate", "sidecar": true, "args": true }
       ]
     }
   ],
