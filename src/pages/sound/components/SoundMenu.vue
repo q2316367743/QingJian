@@ -1,6 +1,6 @@
 <template>
   <section class="sound-menu" aria-label="密音工具">
-    <div class="file-card">
+    <div class="file-card fj-card">
       <span class="file-icon"><t-icon name="video" /></span>
       <div class="file-meta">
         <strong class="file-name" :title="firstName">{{ firstName }}</strong>
@@ -20,14 +20,17 @@
         type="button"
         :class="['tab-card', { active: tab.id === 'sound', soon: tab.soon }]"
         :aria-pressed="tab.id === 'sound'"
+        :title="tab.soon ? `${tab.name} · 还在准备中` : `${tab.name} · ${tab.desc}`"
         @click="onTab(tab.id)"
       >
-        <span class="tab-top">
-          <span class="tab-icon"><t-icon :name="tab.icon" /></span>
-          <span v-if="tab.badge" class="tab-badge">{{ tab.badge }}</span>
+        <span class="tab-icon"><t-icon :name="tab.icon" /></span>
+        <span class="tab-body">
+          <span class="tab-head">
+            <strong class="tab-name">{{ tab.name }}</strong>
+            <span v-if="tab.badge" class="tab-badge">{{ tab.badge }}</span>
+          </span>
+          <span class="tab-desc">{{ tab.desc }}</span>
         </span>
-        <strong class="tab-name">{{ tab.name }}</strong>
-        <span class="tab-desc">{{ tab.desc }}</span>
       </button>
     </div>
 
@@ -97,153 +100,169 @@ function onTab(id: string): void {
 .sound-menu {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .file-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xl);
-  background: var(--glass-card);
+  gap: 8px 10px;
+  padding: 10px 12px;
 }
 
 .file-icon {
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--td-brand-color-light);
-  color: var(--td-brand-color);
-  font-size: 20px;
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
+  font-size: 17px;
 }
 
 .file-meta {
   flex: 1;
-  min-width: 0;
+  min-width: 120px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
 }
 
 .file-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .file-sub {
-  font-size: 12px;
-  color: var(--text-tertiary);
+  font-size: 11px;
+  color: var(--fj-text-faint);
 }
 
 .file-actions {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
+  margin-left: auto;
 }
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .tab-card {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
-  color: var(--text-primary);
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+  color: var(--fj-text);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    border-color var(--fj-dur-fast) var(--fj-ease-out),
+    box-shadow var(--fj-dur-fast) var(--fj-ease-out);
 }
 
 .tab-card:hover {
-  background: var(--glass-bg-hover);
-  border-color: var(--hairline-strong);
+  border-color: var(--fj-accent-border);
+  background: var(--fj-accent-soft-surface);
 }
 
 .tab-card.active {
-  border-color: var(--td-brand-color);
-  background: var(--glass-bg-strong);
-  box-shadow: 0 4px 16px var(--td-brand-color-light);
-}
-
-.tab-card.soon {
-  color: var(--text-secondary);
-}
-
-.tab-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  border-color: var(--fj-accent);
+  background: var(--fj-accent-soft-surface);
+  box-shadow: var(--fj-shadow-hover);
 }
 
 .tab-icon {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--glass-bg-soft);
-  color: var(--text-secondary);
-  font-size: 17px;
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-fill);
+  color: var(--fj-text-muted);
+  font-size: 16px;
 }
 
 .tab-card.active .tab-icon {
-  background: var(--td-brand-color);
-  color: var(--on-brand);
+  background: var(--fj-accent-solid);
+  color: var(--fj-on-accent);
+}
+
+.tab-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tab-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tab-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+  white-space: nowrap;
+}
+
+.tab-card.active .tab-name {
+  color: var(--fj-accent);
+}
+
+.tab-card.soon .tab-name {
+  color: var(--fj-text-muted);
 }
 
 .tab-badge {
-  padding: 2px 7px;
+  padding: 0 5px;
   border-radius: 999px;
-  background: var(--glass-bg-soft);
-  color: var(--text-tertiary);
-  font-size: 10px;
+  background: var(--fj-fill);
+  color: var(--fj-text-faint);
+  font-size: 9px;
+  line-height: 15px;
   white-space: nowrap;
 }
 
 .tab-card.active .tab-badge {
-  background: var(--td-brand-color-light);
-  color: var(--td-brand-color);
-}
-
-.tab-name {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.tab-card.soon .tab-name {
-  color: var(--text-secondary);
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
 }
 
 .tab-desc {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--fj-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .menu-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-tertiary);
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--fj-text-faint);
 }
 </style>

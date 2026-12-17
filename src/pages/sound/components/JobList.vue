@@ -6,7 +6,7 @@
     </div>
 
     <div class="jobs">
-      <div v-for="job in app.jobs" :key="job.id" :class="['job-item', job.status]">
+      <div v-for="job in app.jobs" :key="job.id" :class="['job-item', 'fj-card-flat', job.status]">
         <div class="job-main">
           <div class="job-top">
             <span class="job-name" :title="job.name">{{ job.name }}</span>
@@ -100,37 +100,39 @@ async function clearFinished(): Promise<void> {
 .job-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  padding: 0 2px;
 }
 
 .section-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
 }
 
 .count {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
-  color: var(--text-tertiary);
+  color: var(--fj-text-faint);
 }
 
 .link-btn {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--td-brand-color);
+  color: var(--fj-accent);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -141,17 +143,15 @@ async function clearFinished(): Promise<void> {
 .jobs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .job-item {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
+  gap: 8px;
+  padding: 10px 12px;
+  box-shadow: none;
 }
 
 .job-main {
@@ -159,22 +159,22 @@ async function clearFinished(): Promise<void> {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .job-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .job-name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -184,48 +184,48 @@ async function clearFinished(): Promise<void> {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .job-status {
-  font-size: 12px;
-  color: var(--text-secondary);
+  font-size: 11px;
+  color: var(--fj-text-muted);
   white-space: nowrap;
 }
 
 .job-item.failed .job-status {
-  color: var(--danger-color);
+  color: var(--fj-danger);
 }
 
 .job-item.done .job-status {
-  color: var(--td-success-color);
+  color: var(--fj-success);
 }
 
 .job-error {
   margin: 0;
-  font-size: 12px;
-  color: var(--danger-color);
+  font-size: 11px;
+  color: var(--fj-danger);
 }
 
 .job-outputs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .output-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   max-width: 100%;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--hairline);
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--fj-line);
   border-radius: 999px;
-  background: var(--glass-bg-soft);
-  color: var(--text-secondary);
+  background: var(--fj-fill);
+  color: var(--fj-text-muted);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -237,8 +237,8 @@ async function clearFinished(): Promise<void> {
 }
 
 .output-chip:hover {
-  border-color: var(--td-brand-color);
-  color: var(--td-brand-color);
-  background: var(--td-brand-color-light);
+  border-color: var(--fj-accent);
+  color: var(--fj-accent);
+  background: var(--fj-accent-soft);
 }
 </style>

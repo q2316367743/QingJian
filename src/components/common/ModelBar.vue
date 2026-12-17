@@ -1,5 +1,5 @@
 <template>
-  <section class="model-bar" :class="{ ready: app.model.ready }" aria-label="人声分离模型">
+  <section class="model-bar fj-card-flat" :class="{ ready: app.model.ready }" aria-label="人声分离模型">
     <div class="model-info">
       <span class="model-icon"><t-icon name="cloud" /></span>
       <div class="model-text">
@@ -72,15 +72,8 @@ async function cancel(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
-}
-
-.model-bar.ready {
-  border-color: var(--hairline);
+  gap: 10px;
+  padding: 10px 12px;
 }
 
 .model-info {
@@ -88,24 +81,24 @@ async function cancel(): Promise<void> {
   min-width: 0;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
 }
 
 .model-icon {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--glass-bg-soft);
-  color: var(--text-secondary);
-  font-size: 18px;
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-fill);
+  color: var(--fj-text-muted);
+  font-size: 16px;
 }
 
 .model-bar.ready .model-icon {
-  background: var(--td-brand-color-light);
-  color: var(--td-brand-color);
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
 }
 
 .model-text {
@@ -113,29 +106,29 @@ async function cancel(): Promise<void> {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .model-text strong {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
 }
 
 .model-text > span {
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
-  color: var(--text-secondary);
+  color: var(--fj-text-muted);
 }
 
 .model-progress {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .model-actions {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 </style>

@@ -1,22 +1,20 @@
 <template>
   <section class="picker" aria-label="待处理视频">
     <div class="cards">
-      <button type="button" class="card pick-card" @click="pickFiles">
+      <button type="button" class="pick-card fj-drop" @click="pickFiles">
         <span class="card-icon"><t-icon name="add" /></span>
         <span class="card-text">
           <strong>添加视频</strong>
           <span>点击选择单个或多个视频</span>
         </span>
-        <t-icon name="chevron-right" class="card-arrow" />
       </button>
 
-      <div class="card target-card">
-        <span class="card-icon"><t-icon name="folder-open" /></span>
+      <div class="target-card fj-card-flat">
+        <span class="card-icon target"><t-icon name="folder-open" /></span>
         <span class="card-text">
           <strong>导出位置</strong>
           <span>结果保存在原视频所在文件夹</span>
         </span>
-        <span class="target-mark">原目录</span>
       </div>
     </div>
 
@@ -25,7 +23,7 @@
       <button type="button" class="link-btn" @click="pickFolder">选择整个文件夹</button>
     </p>
 
-    <div v-if="work.count > 0" class="selected">
+    <div v-if="work.count > 0" class="selected fj-card-flat">
       <div class="selected-head">
         <span class="selected-title">已选 {{ work.count }} 个视频 · {{ formatBytes(work.totalSize) }}</span>
         <button type="button" class="link-btn" @click="work.clearFiles()">清空</button>
@@ -81,57 +79,46 @@ function pickFolder(): void {
 .picker {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .cards {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.card {
-  position: relative;
-  min-height: 86px;
+.pick-card,
+.target-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
-  color: var(--text-primary);
+  gap: 10px;
+  min-height: 68px;
+  padding: 12px;
+  color: var(--fj-text);
   font-family: inherit;
   text-align: left;
 }
 
 .pick-card {
   cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
-}
-
-.pick-card:hover {
-  background: var(--glass-bg-hover);
-  border-color: var(--td-brand-color);
-}
-
-.target-card {
-  border-style: solid;
-  border-color: var(--hairline);
 }
 
 .card-icon {
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--td-brand-color-light);
-  color: var(--td-brand-color);
-  font-size: 21px;
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
+  font-size: 18px;
+}
+
+.card-icon.target {
+  background: var(--fj-fill);
+  color: var(--fj-text-muted);
 }
 
 .card-text {
@@ -139,39 +126,25 @@ function pickFolder(): void {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .card-text strong {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--fj-text-strong);
 }
 
 .card-text span {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.card-arrow {
-  color: var(--text-tertiary);
-  font-size: 18px;
-  flex: none;
-}
-
-.target-mark {
-  flex: none;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--glass-bg-soft);
-  color: var(--text-tertiary);
   font-size: 11px;
+  color: var(--fj-text-muted);
+  line-height: 1.45;
 }
 
 .hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-tertiary);
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--fj-text-faint);
   line-height: 1.6;
 }
 
@@ -179,9 +152,10 @@ function pickFolder(): void {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--td-brand-color);
+  color: var(--fj-accent);
   font-family: inherit;
   font-size: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -191,55 +165,53 @@ function pickFolder(): void {
 
 .selected {
   overflow: hidden;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
+  box-shadow: var(--fj-shadow-card);
 }
 
 .selected-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--hairline);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--fj-line);
 }
 
 .selected-title {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--fj-text-muted);
 }
 
 .file-list {
-  max-height: 176px;
+  max-height: 150px;
   overflow-y: auto;
-  padding: 4px 6px;
+  padding: 4px;
 }
 
 .file-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 38px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: var(--fj-radius-sm);
 }
 
 .file-row:hover {
-  background: var(--glass-bg-soft);
+  background: var(--fj-fill);
 }
 
 .file-icon {
-  color: var(--text-tertiary);
-  font-size: 16px;
+  color: var(--fj-text-faint);
+  font-size: 15px;
   flex: none;
 }
 
 .file-name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
-  color: var(--text-primary);
+  font-size: 12px;
+  color: var(--fj-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -247,26 +219,26 @@ function pickFolder(): void {
 
 .file-size {
   flex: none;
-  font-size: 12px;
-  color: var(--text-tertiary);
+  font-size: 11px;
+  color: var(--fj-text-faint);
 }
 
 .remove-btn {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--fj-radius-sm);
   background: transparent;
-  color: var(--text-tertiary);
+  color: var(--fj-text-faint);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .remove-btn:hover {
-  background: var(--glass-bg-hover);
-  color: var(--text-primary);
+  background: var(--fj-button-hover);
+  color: var(--fj-text-strong);
 }
 </style>

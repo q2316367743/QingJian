@@ -17,16 +17,16 @@
       "label": "main",
       "title": "轻剪",
       "url": "ui/index.html",
-      "width": 1120,
-      "height": 780,
-      "minWidth": 940,
-      "minHeight": 640,
+      "width": 520,
+      "height": 590,
+      "minWidth": 480,
+      "minHeight": 520,
       "center": true,
       "resizable": true,
       "decorations": true,
       "titleBarStyle": "hiddenInset",
       "hiddenTitle": true,
-      "backgroundColor": "#eceef4"
+      "backgroundColor": "#f0f0f0"
     }
   ],
   "commands": [

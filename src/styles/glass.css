@@ -1,36 +1,34 @@
 /**
- * 玻璃工具类。只有面板级元素（侧栏 / 工具栏 / 检查器 / 弹窗 / 卡片）挂
- * `backdrop-filter`；列表行不挂，避免滚动掉帧。
+ * 表面与拖放工具类（feijian 风格：纯色卡片 + 虚线拖放区，无毛玻璃）。
  */
 
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(36px) saturate(180%);
-  -webkit-backdrop-filter: blur(36px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+.fj-card {
+  background: var(--fj-surface);
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  box-shadow: var(--fj-shadow-card);
 }
 
-.glass-soft {
-  background: var(--glass-bg-soft);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid var(--hairline);
+.fj-card-flat {
+  background: var(--fj-surface);
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
 }
 
-.glass-sidebar {
-  background: var(--glass-sidebar);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
+.fj-drop {
+  background: var(--fj-drop-idle);
+  border: 1.5px dashed var(--fj-drop-border);
+  border-radius: var(--fj-radius-lg);
+  transition:
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    border-color var(--fj-dur-fast) var(--fj-ease-out),
+    box-shadow var(--fj-dur-fast) var(--fj-ease-out);
 }
 
-.glass-card {
-  background: var(--glass-card);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
-  border-radius: var(--radius-lg);
+.fj-drop:hover {
+  background: var(--fj-drop-active);
+  border-color: var(--fj-accent);
+  box-shadow: var(--fj-shadow-hover);
 }
 
 .drag-region {

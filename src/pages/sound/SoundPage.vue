@@ -29,8 +29,8 @@
       <div class="footer-actions">
         <t-button v-if="app.hasRunning" variant="outline" @click="cancelAll">取消全部</t-button>
         <t-button
+          class="start-btn"
           theme="primary"
-          size="large"
           :disabled="work.count === 0"
           :loading="starting"
           @click="start"
@@ -109,11 +109,11 @@ async function cancelAll(): Promise<void> {
 <style scoped>
 .sound-content {
   width: 100%;
-  max-width: 900px;
+  max-width: 560px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
 .sound-footer {
@@ -121,22 +121,28 @@ async function cancelAll(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 12px 24px;
-  border-top: 1px solid var(--hairline);
-  background: var(--chrome-bg);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--fj-line);
+  background: var(--fj-window);
 }
 
 .footer-note {
-  font-size: 12px;
-  color: var(--text-tertiary);
+  font-size: 11px;
+  color: var(--fj-text-faint);
+  line-height: 1.4;
 }
 
 .footer-actions {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.start-btn {
+  height: 36px;
+  border-radius: var(--fj-radius-md);
+  font-size: 13px;
 }
 </style>

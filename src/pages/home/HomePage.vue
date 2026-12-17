@@ -2,7 +2,7 @@
   <div class="page home-page">
     <WindowHeader :show-progress="true" :progress="app.overallProgress / 100" :busy="app.hasRunning">
       <template #right>
-        <button type="button" class="model-pill" @click="router.push('/settings')">
+        <button type="button" class="model-pill" title="人声分离模型" @click="router.push('/settings')">
           <span :class="['model-dot', { ready: app.model.ready, downloading: app.model.downloading }]" />
           <span>{{ modelText }}</span>
         </button>
@@ -20,7 +20,7 @@
         <VideoPicker />
 
         <div class="home-actions">
-          <t-button theme="primary" size="large" :disabled="work.count === 0" @click="goSound">
+          <t-button class="next-btn" theme="primary" :disabled="work.count === 0" @click="goSound">
             <template #icon><t-icon name="microphone" /></template>
             下一步 · 人声分离
           </t-button>
@@ -71,58 +71,68 @@ function goSound(): void {
 <style scoped>
 .home-content {
   width: 100%;
-  max-width: 900px;
+  max-width: 560px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
 .module-tip {
-  margin: -4px 0 0;
-  font-size: 12px;
-  color: var(--text-tertiary);
+  margin: -4px 2px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fj-text-faint);
 }
 
 .home-actions {
   display: flex;
-  justify-content: flex-end;
   padding-top: 2px;
+}
+
+.next-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: var(--fj-radius-md);
+  font-size: 14px;
 }
 
 .model-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--hairline);
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
   border-radius: 999px;
-  background: var(--glass-bg-soft);
-  color: var(--text-secondary);
+  background: var(--fj-button);
+  color: var(--fj-text-muted);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    color var(--fj-dur-fast) var(--fj-ease-out);
 }
 
 .model-pill:hover {
-  background: var(--glass-bg-hover);
-  color: var(--text-primary);
+  background: var(--fj-button-hover);
+  color: var(--fj-text-strong);
 }
 
 .model-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--text-tertiary);
+  background: var(--fj-text-faint);
 }
 
 .model-dot.ready {
-  background: var(--td-success-color);
+  background: var(--fj-success);
 }
 
 .model-dot.downloading {
-  background: var(--td-warning-color);
+  background: var(--fj-warning);
 }
 </style>

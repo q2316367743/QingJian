@@ -10,7 +10,7 @@
 
     <div class="page-scroll">
       <div class="settings-content">
-        <section class="panel">
+        <section class="panel fj-card">
           <div class="panel-head">
             <h3>外观</h3>
             <span>轻剪跟随窗口切换深浅色。</span>
@@ -31,7 +31,7 @@
           </div>
         </section>
 
-        <section class="panel">
+        <section class="panel fj-card">
           <div class="panel-head">
             <h3>人声分离模型</h3>
             <span>模型只保存在本机，视频不会上传。</span>
@@ -39,7 +39,7 @@
           <ModelBar />
         </section>
 
-        <section class="panel">
+        <section class="panel fj-card">
           <div class="panel-head">
             <h3>关于轻剪</h3>
             <span>版本 {{ versionText }}</span>
@@ -91,87 +91,88 @@ function back(): void {
 <style scoped>
 .settings-content {
   width: 100%;
-  max-width: 760px;
+  max-width: 560px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xl);
-  background: var(--glass-card);
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: var(--fj-radius-xl);
 }
 
 .panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .panel-head h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
+  white-space: nowrap;
 }
 
 .panel-head span {
-  font-size: 12px;
-  color: var(--text-tertiary);
+  font-size: 11px;
+  color: var(--fj-text-faint);
+  text-align: right;
 }
 
 .theme-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .theme-option {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 48px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
-  color: var(--text-secondary);
+  gap: 6px;
+  height: 42px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-button);
+  color: var(--fj-text-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
   transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    border-color var(--fj-dur-fast) var(--fj-ease-out),
+    color var(--fj-dur-fast) var(--fj-ease-out);
 }
 
 .theme-option .t-icon {
-  font-size: 17px;
+  font-size: 16px;
+  color: var(--fj-accent);
 }
 
 .theme-option:hover {
-  background: var(--glass-bg-hover);
-  color: var(--text-primary);
+  background: var(--fj-button-hover);
+  color: var(--fj-text-strong);
 }
 
 .theme-option.active {
-  border-color: var(--td-brand-color);
-  background: var(--td-brand-color-light);
-  color: var(--td-brand-color);
+  border-color: var(--fj-accent);
+  background: var(--fj-accent-soft-surface);
+  color: var(--fj-accent);
   font-weight: 600;
 }
 
 .about-text {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--fj-text-muted);
 }
 </style>

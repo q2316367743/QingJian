@@ -1,6 +1,5 @@
 <template>
   <div class="app-shell">
-    <div class="env-glow" aria-hidden="true" />
     <div class="app-stage">
       <div v-if="app.bootError" class="boot-state">
         <div class="empty-state">
@@ -39,13 +38,12 @@ async function retry(): Promise<void> {
 .app-shell {
   position: relative;
   height: 100vh;
-  background: var(--env-base);
+  background: var(--fj-window);
   overflow: hidden;
 }
 
 .app-stage {
   position: relative;
-  z-index: 1;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -60,12 +58,12 @@ async function retry(): Promise<void> {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: var(--text-secondary);
+  color: var(--fj-text-muted);
 }
 
 .boot-text {
   font-size: 12px;
-  color: var(--text-tertiary);
+  color: var(--fj-text-faint);
 }
 
 .boot-state .empty-state {

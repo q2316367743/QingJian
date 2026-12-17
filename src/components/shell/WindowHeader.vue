@@ -2,7 +2,7 @@
   <header class="window-header drag-region">
     <div class="header-left no-drag">
       <t-button v-if="back" class="back-btn" variant="text" shape="circle" title="返回" @click="$emit('back')">
-        <template #icon><t-icon name="chevron-left" /></template>
+        <template #icon><t-icon name="arrow-left" /></template>
       </t-button>
       <slot name="left">
         <template v-if="back">
@@ -19,18 +19,23 @@
       </slot>
     </div>
 
-    <div class="header-center no-drag">
+    <div class="header-center">
       <slot name="center">
-        <div v-if="showProgress" class="progress-box">
-          <span class="progress-percent numeric">{{ percent }}%</span>
-          <t-progress
-            class="progress-line"
-            :percentage="percent"
-            :label="false"
-            theme="line"
-            size="small"
-            :status="busy ? 'active' : undefined"
-          />
+        <div
+          v-if="showProgress"
+          class="progress-track"
+          :class="{ busy: shining }"
+          role="progressbar"
+          aria-label="总进度"
+          :aria-valuenow="percent"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span class="progress-fill" :style="{ width: `${percent}%` }" />
+          <span class="progress-text">{{ percent }}%</span>
+          <span class="progress-text progress-text-on" :style="{ clipPath: `inset(0 ${100 - percent}% 0 0)` }">
+            {{ percent }}%
+          </span>
         </div>
       </slot>
     </div>
@@ -59,20 +64,20 @@ const props = withDefaults(
 defineEmits<{ (event: 'back'): void }>()
 
 const percent = computed(() => percentOf(props.progress))
+
+/** 流光只在处理中且进度在 (0, 100) 时显示，到 100% 停止（对齐 feijian） */
+const shining = computed(() => props.busy && percent.value > 0 && percent.value < 100)
 </script>
 
 <style scoped>
 .window-header {
-  height: 64px;
+  height: var(--fj-header-h);
   flex: none;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 18px 0 86px;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--chrome-bg);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  gap: 10px;
+  padding: 0 12px 0 78px;
+  background: var(--fj-window);
   position: relative;
   z-index: 5;
 }
@@ -80,38 +85,42 @@ const percent = computed(() => percentOf(props.progress))
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 32px;
+  gap: 5px;
+  height: 28px;
+  flex: none;
   user-select: none;
 }
 
 .brand-word {
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--fj-accent);
 }
 
 .brand-line {
   width: 2px;
-  height: 17px;
+  height: 13px;
   border-radius: 1px;
-  background: var(--td-brand-color);
-  transform: rotate(8deg);
+  background: var(--fj-accent);
+  transform: rotate(10deg);
 }
 
 .page-title {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-center {
@@ -119,36 +128,84 @@ const percent = computed(() => percentOf(props.progress))
   min-width: 0;
   display: flex;
   justify-content: center;
+  -webkit-app-region: drag;
 }
 
-.progress-box {
-  width: min(360px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.progress-track {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  height: 22px;
+  border-radius: var(--fj-radius-sm);
+  background: var(--fj-button);
+  overflow: hidden;
+  -webkit-app-region: no-drag;
 }
 
-.progress-percent {
-  min-width: 42px;
-  text-align: right;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
+.progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--fj-radius-sm);
+  background: var(--fj-accent-solid);
+  transition: width 200ms var(--fj-ease-out);
 }
 
-.progress-line {
-  flex: 1;
-  min-width: 80px;
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 20%, var(--fj-shine) 50%, transparent 80%);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+.progress-track.busy .progress-fill::after {
+  opacity: 1;
+  animation: progress-shine 1.7s linear infinite;
+}
+
+@keyframes progress-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.progress-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fj-text);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.progress-text-on {
+  color: var(--fj-on-accent);
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex: none;
 }
 
 .back-btn {
-  margin-left: -6px;
+  margin-left: -4px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+
+  .progress-track.busy .progress-fill::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 </style>

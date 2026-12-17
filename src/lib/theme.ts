@@ -49,7 +49,7 @@ export function applyTheme(): void {
   html.style.colorScheme = theme
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#141416' : '#eceef4')
+    ?.setAttribute('content', theme === 'dark' ? '#16161a' : '#f0f0f0')
 }
 
 export function setThemeMode(mode: ThemeMode): void {

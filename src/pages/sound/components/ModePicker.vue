@@ -14,12 +14,12 @@
         :class="['mode-card', { active: work.mode === option.id }]"
         @click="work.setMode(option.id)"
       >
-        <span class="mode-icon"><t-icon :name="option.icon" /></span>
-        <span class="mode-text">
-          <strong>{{ option.label }}</strong>
-          <span>{{ option.desc }}</span>
+        <span class="mode-top">
+          <span class="mode-icon"><t-icon :name="option.icon" /></span>
+          <span class="mode-check"><t-icon v-if="work.mode === option.id" name="check" /></span>
         </span>
-        <span class="mode-check"><t-icon v-if="work.mode === option.id" name="check" /></span>
+        <strong class="mode-name">{{ option.label }}</strong>
+        <span class="mode-desc">{{ option.desc }}</span>
       </button>
     </div>
   </section>
@@ -49,114 +49,122 @@ const work = useWorkStore()
 .mode-picker {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  padding: 0 2px;
 }
 
 .section-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--fj-text-strong);
+  white-space: nowrap;
 }
 
 .section-head span {
-  font-size: 12px;
-  color: var(--text-tertiary);
+  font-size: 11px;
+  color: var(--fj-text-faint);
+  text-align: right;
 }
 
 .mode-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .mode-card {
-  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-soft);
-  color: var(--text-primary);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+  color: var(--fj-text);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    border-color var(--fj-dur-fast) var(--fj-ease-out),
+    box-shadow var(--fj-dur-fast) var(--fj-ease-out);
 }
 
 .mode-card:hover {
-  background: var(--glass-bg-hover);
-  border-color: var(--hairline-strong);
+  border-color: var(--fj-accent-border);
+  background: var(--fj-accent-soft-surface);
 }
 
 .mode-card.active {
-  border-color: var(--td-brand-color);
-  background: var(--glass-bg-strong);
-  box-shadow: 0 4px 16px var(--td-brand-color-light);
+  border-color: var(--fj-accent);
+  background: var(--fj-accent-soft-surface);
+  box-shadow: var(--fj-shadow-hover);
+}
+
+.mode-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
 }
 
 .mode-icon {
-  width: 32px;
-  height: 32px;
-  flex: none;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--glass-bg-soft);
-  color: var(--text-secondary);
-  font-size: 17px;
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-fill);
+  color: var(--fj-text-muted);
+  font-size: 15px;
 }
 
 .mode-card.active .mode-icon {
-  background: var(--td-brand-color);
-  color: var(--on-brand);
+  background: var(--fj-accent-solid);
+  color: var(--fj-on-accent);
 }
 
-.mode-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mode-text strong {
-  font-size: 13px;
+.mode-name {
+  font-size: 12px;
   font-weight: 600;
+  color: var(--fj-text-strong);
+  white-space: nowrap;
 }
 
-.mode-text span {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-tertiary);
+.mode-card.active .mode-name {
+  color: var(--fj-accent);
+}
+
+.mode-desc {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--fj-text-faint);
 }
 
 .mode-check {
-  flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--fj-separator);
   color: transparent;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .mode-card.active .mode-check {
-  border-color: var(--td-brand-color);
-  background: var(--td-brand-color);
-  color: var(--on-brand);
+  border-color: var(--fj-accent-solid);
+  background: var(--fj-accent-solid);
+  color: var(--fj-on-accent);
 }
 </style>

@@ -14,7 +14,7 @@ QingJian/
 │   │   └── settings/        SettingsPage
 │   ├── router/              hash 路由：/、/sound、/settings
 │   ├── stores/              app（bootstrap / 模型 / 任务 / 事件）、work（已选文件 / 模式）
-│   └── styles/              tokens.css、glass.css、main.css
+│   └── styles/              tokens.css（设计变量）、glass.css（卡片/拖放区）、main.css（全局与按钮）
 ├── src-dashou/              插件根（开发者工具选中的就是这一层）
 │   ├── plugin.json          唯一清单
 │   ├── index.ts             core 入口（definePluginApi）
@@ -41,6 +41,37 @@ QingJian/
 页面私有组件放各自 `pages/<page>/components/`（RL-07）；`ModelBar` 被密音与设置页共用，放
 `src/components/common/`。`App.vue` 负责启动态（bootstrap 中 / 失败重试）；`main.ts` 在
 `app.mount()` 前调用 `initTheme()`，挂载后订阅事件、拉取状态并安装 ffmpeg 窗口桥。
+
+## 窗口与样式
+
+主窗口 `main` 在 `src-dashou/plugin.json` 中为 `width: 520`、`height: 590`、`minWidth: 480`、
+`minHeight: 520`，`titleBarStyle: "hiddenInset"`、`hiddenTitle: true`，背景 `#f0f0f0`（深色由页面
+底色 `--fj-window` 接管）。`backgroundColor` 是清单里的静态值且只能填一个颜色，当前保留浅色
+`#f0f0f0`（与浅色窗口底、`meta theme-color` 一致）；因此深色模式下宿主创建窗口到页面样式生效前
+会短暂闪一下浅色底，这是当前宿主清单的限制，若后续支持动态背景再调整。`WindowHeader` 固定高
+`--fj-header-h`（48px），左右内边距为红绿灯留位（左 78px）；中部区域默认可拖拽，仅进度条等交互
+元素 `no-drag`，左侧标题区可收缩并省略。页面内容都在 `.page-scroll` 内纵向滚动，横向隐藏，最小
+窗口下首页 / 密音可纵向滚动、设置页不溢出。
+
+视觉参照 feijian：主色紫 `#6200EE`（深色实心紫 `#7C3AED`、强调文字 `#9D7BF5`），窗口底 `#F0F0F0` /
+深色 `#16161A`，白色圆角卡片，浅灰按钮与细描边，顶部进度条为紫色填充 + 白字。样式分三层：
+
+- `src/styles/tokens.css`：`--fj-*` 变量（主色及浅底、`--fj-accent` 强调文字/图标/描边与
+  `--fj-accent-solid` 实心紫底、窗口/卡片/按钮/填充/描边、拖放区、文本层级、成功/警告/危险、
+  圆角 `6/8/12/18px`、阴影、字号与动效），并把 `--td-brand-color-*`、背景、文本、描边、圆角、
+  状态色映射到 TDesign。深色值写在 `html[theme-mode='dark'][data-theme='dark']`（权重高于 TDesign
+  的 `:root[theme-mode='dark']`，否则映射会被盖掉），业务样式只用变量，不写裸色值。说明文字
+  `--fj-text-faint` 在浅色 / 深色各表面均按 ≥ 4.5:1 取色，实心紫底配白字也 ≥ 4.5:1。
+- `src/styles/glass.css`：`.fj-card` / `.fj-card-flat` 卡片、`.fj-drop` 虚线拖放区（hover 淡紫）、
+  `.drag-region` / `.no-drag` 窗口拖动区。
+- `src/styles/main.css`：全局基础（字体、滚动条）、TDesign 按钮统一外观（圆形按钮不改圆角，白字
+  只用于实心 primary）、`.page` / `.page-scroll`、`.app-header` 与空状态；全局减少动态效果兜底。
+
+`ModuleGrid` 的分组（剪 / 包装 / 文件）与顺序对齐 feijian，「密音」对应 feijian 的「觅音」并保留
+轻剪现有产品名与搜索关键词，名称与一句说明按轻剪语境微调；仅「密音」为开放态（实心紫底白字），
+其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100% 之间显示，到 100%
+停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把 `meta theme-color`
+切到 `#f0f0f0` / `#16161a`。
 
 ## 共享契约（`src-dashou/types.ts`）
 
