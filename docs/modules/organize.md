@@ -60,7 +60,8 @@ sidecar 的 `vad` 子命令（silero VAD）；AI 复核走 `ctx.ai.chat`，不�
   pairKeeps? }`。
 - 队列与结果：`OrganizeJobKind = 'scan' | 'review' | 'move'`、`OrganizeJobStatus`、`OrganizeJob`、
   `OrganizeMoveResult { from, to, name, trash }`、`OrganizeFailedMove`、`OrganizeResult { folderPath,
-  folderName, trashPath, moved, trashBytes, failed, canceled }`。
+  folderName, trashPath, moved, trashBytes, failed, canceled }`；`contracts/organize-jobs.ts` 提供
+  `jobKeysOf` / `terminalJobOf`，用于窗口等待本次新启动作业的终态。
 - `OrganizeState { root, rootName, scanning, scanDone, scanTotal, scanError, batches, plan, result, jobs,
   running, currentJobId, aiAvailable, vadReady }`、`OrganizeBootstrap { state, lastRoot, lastRootName }`。
 - 输入 / 输出：`OrganizePickSourceResult { canceled, root, name }`、`OrganizeScanInput { root }`、
@@ -82,7 +83,7 @@ sidecar 的 `vad` 子命令（silero VAD）；AI 复核走 `ctx.ai.chat`，不�
 | `ai.ts` | `organizeAiOf` / `detectOrganizeAi`：运行时检测宿主 `ctx.ai.models/chat`，无 AI 返回 `null`，不伪造结果 |
 | `reveal.ts` | `revealOrganizePath`：仅允许显示本次结果里的整理文件夹 / 待删目录 |
 | `service.ts` | `OrganizeService`：状态、作业队列、扫描 / 方案 / 编辑 / AI 复核 / 移动 / 取消 / 清空 / 显示、持久化上次目录与扫描缓存、`qj:organize` 节流事件；复核与移动在 `track` 后台执行，API 启动后立即返回 |
-| `rules.test.ts`、`rules-plan.test.ts`、`view.test.ts`、`scanner.test.ts`、`move.test.ts` | `node --test` 规则、扫描、移动与显示校验测试，共 26 项 |
+| `rules.test.ts`、`rules-plan.test.ts`、`view.test.ts`、`scanner.test.ts`、`move.test.ts`、`job-wait.test.ts` | `node --test` 规则、扫描、移动、显示与作业等待状态测试，共 27 项 |
 
 ### 类型判定（`tidyKindOf`）
 
@@ -218,14 +219,14 @@ sidecar 的 `vad` 子命令（silero VAD）；AI 复核走 `ctx.ai.chat`，不�
 
 ## 验证与测试
 
-- `pnpm test`：74 项通过（密音 15 + 转换 33 + 整理 26）。整理 26 项分布在
+- `pnpm test`：75 项通过（密音 15 + 转换 33 + 整理 27）。整理 27 项分布在
   `features/organize/rules.test.ts`（7 项）、`rules-plan.test.ts`（8 项）、`view.test.ts`（3 项）、
-  `scanner.test.ts`（5 项）、`move.test.ts`（3 项），覆盖类型判定各分支、批次 1 小时切批与最新在前、
-  指纹 / 距离 34 阈值 / 时长接近、标题清洗与 24 字截断、时段与文件夹清理、探针参数、方案重复（批内 /
-  其他处 / 副本优先）、相似配对不重叠、按类型编号（含标题覆盖与改分类）、`tidyMoves` 已有文件与大小写
-  重名 / 待删冲突、`parseTidyAdvice` 容错、`tidyApplyAdvice` 不改 `keepPath`、复核摘要不含路径、方案
-  编辑校验与视图、缓存键与 VAD 模型键 / 装上组件补算与未就绪沿用缓存、探测日志解析、列目录忽略与深度
-  规则、哈希 / raw 读取 / 重复确认、只进待删与取消时的结果路径收敛、整理目录存在校验、显示路径目录 /
-  文件类型校验。
+  `scanner.test.ts`（5 项）、`move.test.ts`（3 项）、`job-wait.test.ts`（1 项），覆盖类型判定各分支、
+  批次 1 小时切批与最新在前、指纹 / 距离 34 阈值 / 时长接近、标题清洗与 24 字截断、时段与文件夹清理、
+  探针参数、方案重复（批内 / 其他处 / 副本优先）、相似配对不重叠、按类型编号（含标题覆盖与改分类）、
+  `tidyMoves` 已有文件与大小写重名 / 待删冲突、`parseTidyAdvice` 容错、`tidyApplyAdvice` 不改 `keepPath`、
+  复核摘要不含路径、方案编辑校验与视图、缓存键与 VAD 模型键 / 装上组件补算与未就绪沿用缓存、探测日志
+  解析、列目录忽略与深度规则、哈希 / raw 读取 / 重复确认、只进待删与取消时的结果路径收敛、整理目录
+  存在校验、显示路径目录 / 文件类型校验、只认本次新作业终态与失败 / 取消结论筛选。
 - `sidecar`：`cargo test --release` 7 项通过（含 `vad` 的 4 项单测）；release 二进制与仓库内变体哈希一致。
 - `pnpm typecheck` 与 `pnpm build` 均通过；真实 ffmpeg 扫描、移动与宿主 AI 调用不包含在单测内，需实机验证。

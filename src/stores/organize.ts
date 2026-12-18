@@ -15,6 +15,7 @@ import {
   type OrganizeResult,
   type OrganizeState
 } from '../../src-dashou/contracts/organize'
+import { jobKeysOf, terminalJobOf } from '../../src-dashou/contracts/organize-jobs'
 
 const AI_CONSENT_KEY = 'qingjian.organize.aiConsent'
 
@@ -117,27 +118,14 @@ export const useOrganizeStore = defineStore('organize', () => {
     }
   }
 
-  function jobIds(kind: OrganizeJobKind): Set<string> {
-    return new Set(state.value.jobs.filter((job) => job.kind === kind).map((job) => job.id))
-  }
-
-  function terminalJob(kind: OrganizeJobKind, before: Set<string>): OrganizeJob | null {
-    const jobs = state.value.jobs.filter((job) => job.kind === kind && !before.has(job.id))
-    for (let index = jobs.length - 1; index >= 0; index -= 1) {
-      const job = jobs[index]
-      if (job !== undefined && job.status !== 'pending' && job.status !== 'running') return job
-    }
-    return null
-  }
-
   /** 后台任务启动后由 core 事件推进度与终态，这里等这一项任务结束再返回结果。 */
-  function waitTerminal(kind: OrganizeJobKind, before: Set<string>): Promise<OrganizeJob> {
-    const existing = terminalJob(kind, before)
+  function waitTerminal(kind: OrganizeJobKind, before: ReadonlySet<string>): Promise<OrganizeJob> {
+    const existing = terminalJobOf(state.value.jobs, kind, before)
     if (existing !== null) return Promise.resolve(existing)
     return new Promise((resolve) => {
       waiters.push({
         done: () => {
-          const job = terminalJob(kind, before)
+          const job = terminalJobOf(state.value.jobs, kind, before)
           if (job === null) return false
           resolve(job)
           return true
@@ -245,7 +233,7 @@ export const useOrganizeStore = defineStore('organize', () => {
   async function review(): Promise<OrganizePlanView> {
     const current = state.value.plan
     if (current === null) throw new Error('方案已经失效，请重新打开这一批。')
-    const before = jobIds('review')
+    const before = jobKeysOf(state.value.jobs, 'review')
     await api.organizeReview({ planId: current.planId })
     const job = await waitTerminal('review', before)
     const view = state.value.plan
@@ -265,7 +253,7 @@ export const useOrganizeStore = defineStore('organize', () => {
   async function execute(): Promise<OrganizeResult> {
     const current = state.value.plan
     if (current === null) throw new Error('方案已经失效，请重新打开这一批。')
-    const before = jobIds('move')
+    const before = jobKeysOf(state.value.jobs, 'move')
     await api.organizeExecute({ planId: current.planId })
     const job = await waitTerminal('move', before)
     const next = state.value.result

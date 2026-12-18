@@ -6,6 +6,7 @@
 
 extern crate sherpa_onnx_sys as _;
 
+mod asr;
 mod denoise;
 mod vad;
 
@@ -124,6 +125,9 @@ fn main() -> ExitCode {
     }
     if args.len() >= 2 && args[1] == "vad" {
         return vad::run(&args[2..]);
+    }
+    if args.len() >= 2 && args[1] == "asr" {
+        return asr::run(&args[2..]);
     }
     if args.len() != 6 {
         eprintln!("参数不正确");

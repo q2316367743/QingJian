@@ -6,6 +6,7 @@ import type { OrganizePickSourceResult } from './contracts/organize.ts'
 import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules'
 import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media'
 import { gaihuaVideoExtensions } from './features/convert/rules-video'
+import { FILTER_AUDIO_EXTENSIONS, FILTER_VIDEO_EXTENSIONS, isFilterMedia, isFilterOutput } from './features/filter/rules'
 
 const MAX_FILES = 500
 const MAX_DEPTH = 3
@@ -131,6 +132,58 @@ export async function pickConvertFiles(
   let skipped = 0
   for (const path of picked) {
     const file = convertKindOf(path) !== null ? await fileOf(path) : null
+    if (file) files.push(file)
+    else skipped += 1
+  }
+  return { files, skipped, canceled: false }
+}
+
+/** 过滤选择入口：只选视频或音频，目录递归时跳过本模块的成品与导出目录。 */
+export async function pickFilterFiles(
+  ctx: PluginContext,
+  kind: 'files' | 'folder'
+): Promise<PickedResult> {
+  if (kind === 'folder') {
+    const picked = await ctx.dialog.open({
+      title: '选择包含视频或音频的文件夹',
+      directory: true,
+      multiple: false
+    })
+    const folder = picked[0]
+    if (!folder) return { files: [], skipped: 0, canceled: true }
+    const root = resolve(folder)
+    const result: string[] = []
+    const walk = async (dir: string, depth: number): Promise<void> => {
+      if (depth > MAX_DEPTH || result.length >= MAX_FILES) return
+      const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+      for (const entry of entries) {
+        if (entry.name.startsWith('.') || result.length >= MAX_FILES) continue
+        const full = join(dir, entry.name)
+        if (isFilterOutput(full, { root })) continue
+        if (entry.isDirectory()) await walk(full, depth + 1)
+        else if (entry.isFile() && isFilterMedia(entry.name)) result.push(full)
+      }
+    }
+    await walk(root, 0)
+    const files: PickedVideo[] = []
+    for (const path of result) {
+      const file = await fileOf(path)
+      if (file) files.push(file)
+    }
+    return { files, skipped: 0, canceled: false }
+  }
+  const extensions = [...FILTER_VIDEO_EXTENSIONS, ...FILTER_AUDIO_EXTENSIONS].map((ext) => ext.replace(/^\./, ''))
+  const picked = await ctx.dialog.open({
+    title: '选择要过滤的视频或音频',
+    directory: false,
+    multiple: true,
+    filters: [{ name: '视频和音频', extensions }]
+  })
+  if (picked.length === 0) return { files: [], skipped: 0, canceled: true }
+  const files: PickedVideo[] = []
+  let skipped = 0
+  for (const path of picked) {
+    const file = isFilterMedia(path) ? await fileOf(path) : null
     if (file) files.push(file)
     else skipped += 1
   }

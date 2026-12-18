@@ -15,7 +15,7 @@
     <div class="page-scroll">
       <div class="home-content">
         <ModuleGrid active="sound" @select="onSelectModule" />
-        <p class="module-tip">当前开放「整理」「转换」「密音」：整理按类型起名归档并找出重复；转换做改尺寸、换格式、压图片、处理 PDF；密音做提取、统一音量、降噪、人声分离。</p>
+        <p class="module-tip">当前开放「整理」「转换」「密音」「过滤」：整理按类型起名归档并找出重复；转换做改尺寸、换格式、压图片、处理 PDF；密音做提取、统一音量、降噪、人声分离；过滤剪掉说话的停顿，也能去口误和补录。</p>
 
         <VideoPicker />
 
@@ -45,7 +45,7 @@ const app = useAppStore()
 const work = useWorkStore()
 
 const modelText = computed(() => {
-  const list = [app.models.separate, app.models.denoise, app.models.vad]
+  const list = [app.models.separate, app.models.denoise, app.models.vad, app.models.asr]
   const downloading = list.find((item) => item.downloading)
   if (downloading) return `模型下载 ${Math.round(downloading.progress * 100)}%`
   if (list.every((item) => item.ready)) return '模型已就绪'
@@ -54,7 +54,7 @@ const modelText = computed(() => {
 })
 
 const modelState = computed(() => {
-  const list = [app.models.separate, app.models.denoise, app.models.vad]
+  const list = [app.models.separate, app.models.denoise, app.models.vad, app.models.asr]
   if (list.some((item) => item.downloading)) return 'downloading'
   if (list.every((item) => item.ready)) return 'ready'
   return ''
@@ -67,6 +67,10 @@ function onSelectModule(id: string): void {
   }
   if (id === 'organize') {
     void router.push('/organize')
+    return
+  }
+  if (id === 'filter') {
+    void router.push('/filter')
     return
   }
   if (id !== 'sound') {

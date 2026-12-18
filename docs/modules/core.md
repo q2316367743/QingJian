@@ -13,9 +13,10 @@ QingJian/
 │   │   ├── sound/                   SoundPage + SoundMenu / ModePicker / JobList
 │   │   ├── convert/                 ConvertPage + FileBar / KindTabs / 各面板 / OutputPlace / ResultList / ResultItem 与 lib/{pdfRun,pdfBytes,pdfRender,pdfEdit}
 │   │   ├── organize/                OrganizePage + SourcePicker / ScanStatus / VadNotice / BatchList / PlanCard / PlanFiles / PairList / ResultList
+│   │   ├── filter/                  FilterPage + FileBar / ModeCards / RetakePanel / PatchPanel / PatchDialog / RunDialog / ResultList
 │   │   └── settings/                SettingsPage（外观 / 模型与组件 / 关于）
-│   ├── router/                      hash 路由：/、/sound、/convert、/organize、/settings
-│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件 / 转换）、work（已选文件 / 动作 / 模式）、convert（转换页选择状态）、organize（整理页状态）
+│   ├── router/                      hash 路由：/、/sound、/convert、/organize、/filter、/settings
+│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件 / 转换）、work（已选文件 / 动作 / 模式）、convert（转换页选择状态）、organize（整理页状态）、filter（过滤页状态）
 │   └── styles/                      tokens.css（设计变量）、glass.css（卡片/拖放区）、main.css（全局与按钮）
 ├── src-dashou/                      插件根（开发者工具选中的就是这一层）
 │   ├── plugin.json                  唯一清单
@@ -24,10 +25,12 @@ QingJian/
 │   ├── jobs.ts                      JobQueue：顺序队列、批次、输出文件夹、取消与清理
 │   ├── contracts/convert.ts         转换共享类型、选项表、扩展名归类与 PDF 尺寸纯函数
 │   ├── contracts/organize.ts        整理共享类型、分类表、状态 / 方案视图 / 结果契约
-│   ├── model.ts                     ModelManager：三个模型包（含识别组件 vad）的检查、下载与校验
+│   ├── contracts/filter.ts          过滤共享类型、模式表、状态 / 结果契约与 `qj:filter`
+│   ├── model-defs.ts                模型包定义（含 asr 去口误 5 文件清单与镜像顺序）
+│   ├── model.ts                     ModelManager：四个模型包（separate / denoise / vad / asr）的检查、下载与校验
 │   ├── sidecar.ts                   SidecarRunner：具名包装随包程序
 │   ├── ffmpeg.ts                    FfmpegBridge：向窗口派发 ffmpeg 并等待回传
-│   ├── pick.ts                      视频 / 音频 / 可转换文件 / 整理源目录选择
+│   ├── pick.ts                      视频 / 音频 / 可转换文件 / 整理源目录 / 过滤文件选择
 │   ├── types.ts                     窗口与 core 共享契约（重导出 contracts/{convert,organize}.ts）
 │   ├── features/sound/
 │   │   ├── rules.ts                 密音纯规则（动作信息、扩展名、容器矩阵、命名、响度、降噪、分离）
@@ -66,14 +69,15 @@ QingJian/
 | `/sound` | `pages/sound/SoundPage.vue` | 密音四项动作、人声分离模式选择、对应模型条、任务队列、开始 / 取消 |
 | `/convert` | `pages/convert/ConvertPage.vue` | 转换：视频改尺寸 / 转格式（含 GIF）、音频转格式、图片转格式 / 压缩 / ICO / 合成 PDF、PDF 转图 / 拆页 / 合并（详见 [convert.md](convert.md)） |
 | `/organize` | `pages/organize/OrganizePage.vue` | 整理：选目录扫描、批次列表、方案编辑（文件夹 / 备注 / 分类 / 标题 / 相似配对）、智能复核、确认移动、结果与显示（详见 [organize.md](organize.md)） |
-| `/settings` | `pages/settings/SettingsPage.vue` | 外观三选、模型与组件（人声分离 / 降噪 / 整理识别组件）、关于与版本 |
+| `/filter` | `pages/filter/FilterPage.vue` | 过滤：三模式去停顿、去口误、已有 WAV 补录、预估执行、批量结果（详见 [filter.md](filter.md)） |
+| `/settings` | `pages/settings/SettingsPage.vue` | 外观三选、模型与组件（人声分离 / 降噪 / 整理识别组件 / 去口误组件）、关于与版本 |
 
 页面私有组件放各自 `pages/<page>/components/`（RL-07）；`ModelBar` 被密音页与设置页共用，放
 `src/components/common/`。`App.vue` 负责启动态（bootstrap 中 / 失败重试）；`main.ts` 在
 `app.mount()` 前调用 `initTheme()`，挂载后订阅事件（`store.subscribe`）、拉取状态
 （`store.bootstrap`）并安装 ffmpeg 窗口桥（`installFfmpegBridge`，`pagehide` 时清理）。
 
-首页右上角模型胶囊读 `app.models` 的三个包（`separate` / `denoise` / `vad`）汇总文案（下载中百分比 /
+首页右上角模型胶囊读 `app.models` 的四个包（`separate` / `denoise` / `vad` / `asr`）汇总文案（下载中百分比 /
 全部就绪 / 部分就绪 / 未下载），点击进设置页。
 
 ## 窗口与样式
@@ -102,8 +106,8 @@ QingJian/
   只用于实心 primary）、`.page` / `.page-scroll`、`.app-header` 与空状态；全局减少动态效果兜底。
 
 `ModuleGrid` 的分组（剪 / 包装 / 文件）与顺序对齐 feijian，「密音」对应 feijian 的「觅音」并保留
-轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；开放「整理」「转换」与
-「密音」三个 tile（实心紫底白字，分别进入 `/organize`、`/convert`、`/sound`），其余带「准备中」标签
+轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；开放「整理」「转换」「过滤」与
+「密音」四个 tile（分别进入 `/organize`、`/convert`、`/filter`、`/sound`），其余带「准备中」标签
 并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
 之间显示，到 100% 停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把
 `meta theme-color` 切到 `#f0f0f0` / `#16161a`。
@@ -121,7 +125,7 @@ QingJian/
 | `ThemeMode` | `'system' \| 'light' \| 'dark'` |
 | `SoundAction` | `'extract' \| 'loudness' \| 'denoise' \| 'separate'` |
 | `SeparateMode` | `'vocals' \| 'music' \| 'both'`（传给 sidecar 时 `music` 映射为 `accompaniment`） |
-| `ModelPackId` | `'separate' \| 'denoise' \| 'vad'` |
+| `ModelPackId` | `'separate' \| 'denoise' \| 'vad' \| 'asr'` |
 | `JobStatus` | `'pending' \| 'measuring' \| 'decoding' \| 'adjusting' \| 'denoising' \| 'separating' \| 'extracting' \| 'encoding' \| 'done' \| 'failed' \| 'canceled'` |
 | `JobItem` | `{ id, path, name, action, mode, status, progress, message, outputs: string[] }` |
 | `JobState` | `{ jobs: JobItem[], running: boolean, currentId: string \| null }` |
@@ -131,19 +135,19 @@ QingJian/
 | `PickedResult` | `{ files: PickedVideo[], skipped: number, canceled: boolean }` |
 | `StartJobsInput` | `{ files: string[], action: SoundAction, mode: SeparateMode }` |
 | `StartJobsResult` | `{ jobIds: string[], modelReady: boolean }` |
-| `BootstrapState` | `{ version, platform, model: ModelState, models: Record<ModelPackId, ModelState>, jobs: JobState }`（`model` 兼容旧字段，等于 `models.separate`） |
+| `BootstrapState` | `{ version, platform, model: ModelState, models: Record<ModelPackId, ModelState>, jobs: JobState, filter: FilterBootstrap }`（`model` 兼容旧字段，等于 `models.separate`） |
 | `FfmpegResult` | `{ code: number, logs: string }` |
 | `FfmpegProgressInput` | `{ runId: string, percent: number }` |
 | `FfmpegRunPayload` | `{ runId: string, args: string[], durationSeconds?: number, maxLogBytes?: number }` |
 | `CompleteFfmpegInput` | `{ runId: string, code: number, logs: string }` |
 
-`EVENTS = { MODEL: 'qj:model', JOB: 'qj:job', ORGANIZE: 'qj:organize', FFMPEG_RUN: 'qj:ffmpeg-run', FFMPEG_CANCEL: 'qj:ffmpeg-cancel' }`。
+`EVENTS = { MODEL: 'qj:model', JOB: 'qj:job', ORGANIZE: 'qj:organize', FILTER: 'qj:filter', FFMPEG_RUN: 'qj:ffmpeg-run', FFMPEG_CANCEL: 'qj:ffmpeg-cancel' }`。
 
 ### core API
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`，含 `vad`）、密音任务队列快照、`convert`（转换任务 + 能力快照）、`organize`（整理状态与上次目录） |
+| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`，含 `vad` / `asr`）、密音任务队列快照、`convert`（转换任务 + 能力快照）、`organize`（整理状态与上次目录）、`filter`（过滤初始状态） |
 | `pickVideos` | `kind: 'files' \| 'folder'` | `PickedResult` | 弹系统选择框并过滤视频 / 音频；文件夹递归最多 3 层、500 个，跳过 `.` 开头项目；文件多选时非声音文件计入 `skipped` |
 | `startJobs` | `StartJobsInput` | `StartJobsResult` | 校验 `action`（非法抛「请选择要做的事。」）与 `mode`（非法回退 `both`），过滤非字符串、非视频 / 音频扩展名或磁盘上不存在的路径；需要的模型包未就绪时返回 `modelReady:false` 且不入队 |
 | `cancelJob` | `id` | `void` | 取消等待或当前任务 |
@@ -166,11 +170,17 @@ QingJian/
 `organizeCancelAll`、`organizeClearFinished`、`organizeRevealPath`）、事件 `qj:organize` 见
 [organize.md](organize.md)。
 
+过滤专属类型与 13 个 `filter*` 方法（`filterBootstrap`、`filterPick`、`filterScan`、`filterListen`、
+`filterPickPatch`、`filterSetPatch`、`filterRemovePatch`、`filterPreview`、`filterRun`、`filterCancelJob`、
+`filterCancelAll`、`filterClearFinished`、`filterRevealPath`）、事件 `qj:filter` 见
+[filter.md](filter.md)；去口误识别见 [asr.md](asr.md)。
+
 ### core 事件（core emit → 窗口 listen）
 
 - `qj:model`：`ModelEventPayload`（`{ packId, ...ModelState }`，非强制 emit 节流 140ms；`notice` 为空）。
 - `qj:job`：`JobState`（非强制 emit 节流 120ms；阶段切换与终态强制发）。
 - `qj:organize`：`OrganizeState`（非强制 emit 节流 120ms；阶段切换与终态强制发）。
+- `qj:filter`：`FilterState`（扫描 / 听口误 / 过滤进度与结果；非强制 emit 节流 120ms，终态强制发）。
 - `qj:ffmpeg-run`：`FfmpegRunPayload`（`{ runId, args, durationSeconds?, maxLogBytes }`）→ 窗口启动宿主 ffmpeg。
 - `qj:ffmpeg-cancel`：`{ runId }` → 窗口结束对应 ffmpeg。
 
@@ -179,7 +189,7 @@ QingJian/
 
 ### 窗口 store（`src/stores/app.ts` / `work.ts`）
 
-- `app`：`models`（`Record<ModelPackId, ModelState>`，初始 `total` 分别 66,762,795 / 10,596,848 / 643,854）、
+- `app`：`models`（`Record<ModelPackId, ModelState>`，初始 `total` 分别 66,762,795 / 10,596,848 / 643,854 / 323,817,506）、
   `model`（等于 `models.separate`）、`jobs`、`running`、`currentId`、`overallProgress`（全部任务按完成
   1、其它按 progress 的均值）、`activeCount`、`finishedCount`、`hasRunning`；`bootstrap` 读
   `state.models`（缺失时回退 `state.model` 与空状态）；`qj:model` 按 `packId` 更新对应包；
@@ -190,6 +200,11 @@ QingJian/
   选项（`videoTask` / `videoRatio` / `videoFormat` / `audioFormat` / `imageTask` / `imageFormat` / `pdfTask`）；
   `app` store 另有 `convertJobs` / `convertRunning` / `convertCurrentId` / `convertCapabilities` 及
   `convert*` 桥接方法，详见 [convert.md](convert.md)。
+- `filter`（`src/stores/filter.ts`）：`state`、`items`、`selectedPath`、`mode`（localStorage `filter.mode`，
+  首次无保存默认 `steady` / 稳健）、`dropRetakes`（localStorage `filter.dropRetakes`，默认关，`'on'`/`'off'`）、`asrReady`；
+  订阅 `qj:filter` 调 `filterBootstrap`，提供 `pick` / `scan` / `listen` / `pickPatch` / `setPatch` /
+  `removePatch` / `preview` / `run` / `cancelJob` / `cancelAll` / `clearFinished` / `reveal`，
+  详见 [filter.md](filter.md)。
 - `organize`（`src/stores/organize.ts`）：`state`、`sourceRoot` / `sourceName`、`lastRoot` / `lastRootName`、
   `updating` / `opening`、`aiConsented`（localStorage `qingjian.organize.aiConsent`）；订阅 `qj:organize`，
   调 `organize*` API，提供 `pickSource` / `scan` / `scanLast` / `openPlan` / `updatePlan` / `closePlan` /
@@ -203,7 +218,7 @@ QingJian/
   `init()`（模型检查），记信息日志「轻剪已启动」；`onBeforeQuit` → `center.shutdown()`；`onError`
   写日志。`api` 各方法转调 `center`。
 - `center.ts`：`Center` 装配 `ModelManager`、`FfmpegBridge`（warn 日志回调）、`JobQueue`、`ConvertQueue`、
-  `OrganizeService`（独立 `SidecarRunner`）与能力探测；负责参数校验与类型守卫（`startJobs`、
+  `OrganizeService`（独立 `SidecarRunner`）、`FilterService` 与能力探测；负责参数校验与类型守卫（`startJobs`、
   `reportFfmpegProgress`、`completeFfmpeg`、`revealPath`、`packOf`、各 `convert*` 与 `organize*`）。
 - `pick.ts`：`pickVideos`（函数名沿用，支持视频与音频）：`folder` 弹目录选择框后递归收集声音文件；
   `files` 弹文件多选框，过滤器扩展名由 `VIDEO_EXTENSIONS + AUDIO_EXTENSIONS` 得到，不支持的选中项
@@ -221,9 +236,16 @@ QingJian/
 - `features/organize/` 与 `contracts/organize.ts`：整理规则（类型判定、1 小时分批、256 位指纹与相似阈值、
   方案重复 / 相似配对、序号命名、移动路径冲突）、扫描（ffmpeg 取帧 / PCM、元数据、VAD 说话占比、缓存）、
   `OrganizeService`（作业、方案编辑、AI 复核、移动、取消与事件）；详见 [organize.md](organize.md)。
-- `model.ts`：三个模型包（`separate` / `denoise` / `vad`）的状态机、多镜像顺序重试、裸模型 metadata 补写、
-  大小 + SHA-256 校验、取消、v1 旧路径兼容；`vad` 为整理识别组件（643,854 字节 silero VAD）；每次下载
-  尝试用独占 `.part-<随机>` 临时文件并由 `lib/downloadLease.ts` 管理归属，详见 `model.md`。
+- `features/filter/` 与 `contracts/filter.ts`：过滤规则（三模式分段、RMS、时长预估、滤镜图、补录片段与
+  WAV 校验/转码白名单、局部语音电平对齐、去口误匹配/剪除）、扫描（PCM 分析）、ASR（抽 16k PCM 调 sidecar）、
+  `FilterService`（听口误/补录/预览/执行、补录互斥锁与原子提交、独立临时拷贝、显示结果白名单、进度与取消、
+  `-/filter_complex` 回退）；详见 [filter.md](filter.md) 与 [asr.md](asr.md)。
+- `model.ts` / `model-cache.ts` / `model-defs.ts`：四个模型包（`separate` / `denoise` / `vad` / `asr`）的
+  状态机、多镜像顺序重试、裸模型 metadata 补写、逐文件大小 + SHA-256 校验（启动就绪校验也实算摘要，
+  按大小 + 修改时间缓存于 `models/verify-cache.json`）、取消、v1 旧路径兼容；`vad` 为整理识别组件
+  （643,854 字节 silero VAD），`asr` 为去口误组件（5 文件、首选合计 323,817,506 字节，详见
+  [asr.md](asr.md)）；每次下载尝试用独占 `.part-<随机>` 临时文件并由 `lib/downloadLease.ts` 管理归属，
+  详见 `model.md`。
 - `lib/fsUtil.ts`：`WRITING_PREFIX = '非剪写入中_'`；`pathKey = resolve(path).toLowerCase()`；
   `writeOutput(finalPath, writeTemp, signal?)` 原子写（同目录独占临时文件 → 优先 `link` 落成品不覆盖；
   文件系统不支持硬链接（`ENOTSUP/EOPNOTSUPP/ENOSYS/EINVAL/EXDEV/EPERM`）时回退 `copyFile(COPYFILE_EXCL)`；
@@ -292,16 +314,19 @@ RL-12）。协议与算法见 `sidecar.md`。
 ## 构建与测试
 
 - `package.json` scripts：`dev`（vite）、`build`（`vue-tsc -b && vite build`）、`typecheck`
-  （`vue-tsc -b`）、`test`（`node --test` 依次跑密音、转换与整理的 11 个测试文件）、`preview`、
-  `plugin:dev`、`plugin:build`。依赖新增窗口侧动态加载的 `pdfjs-dist` 与 `pdf-lib`。
+  （`vue-tsc -b`）、`test`（`node --test` 依次跑密音、转换、整理、过滤与模型缓存 16 个测试文件）、
+  `preview`、`plugin:dev`、`plugin:build`。依赖新增窗口侧动态加载的 `pdfjs-dist` 与 `pdf-lib`。
 - `tsconfig.dashou.json`：`composite`、`emitDeclarationOnly`，`rootDir` 为 `src-dashou`、输出到
   `node_modules/.cache/tsbuild/dashou`，开启 `allowImportingTsExtensions`（配合 `node --test` 直接
   运行带 `.ts` 后缀导入的 TS 规则文件），`exclude` 掉 `dashou-dist` / `ui` 生成物。
-- `pnpm test`：74 项测试通过（密音 15 项 + 转换 33 项 + 整理 26 项）；整理覆盖类型判定各分支、1 小时
-  切批、指纹距离阈值与时长接近、标题清洗、时段与文件夹清理、探针参数、重复与相似配对、按类型编号、
-  `tidyMoves` 碰撞与大小写避让、`parseTidyAdvice` 容错、AI 建议不改留哪份、方案编辑视图、缓存键与
-  VAD 模型键 / 补算 / 沿用缓存、探测日志解析 / 列目录忽略与深度规则 / 哈希确认、待删与取消路径收敛、
-  显示路径目录 / 文件类型校验；不启动 ffmpeg、sidecar、宿主 AI 或 PDF 运行时。
+- `pnpm test`：97 项测试通过（密音 15 项 + 转换 33 项 + 整理 27 项 + 过滤 14 项 + 补录 3 项 + 过滤运行时 3 项 +
+  模型缓存 2 项）；整理覆盖类型判定各分支、1 小时切批、指纹距离阈值与时长接近、标题清洗、时段与文件夹清理、
+  探针参数、重复与相似配对、按类型编号、`tidyMoves` 碰撞与大小写避让、`parseTidyAdvice` 容错、AI 建议
+  不改留哪份、方案编辑视图、缓存键与 VAD 模型键 / 补算 / 沿用缓存、探测日志解析 / 列目录忽略与深度规则 /
+  哈希确认、待删与取消路径收敛、显示路径目录 / 文件类型校验、作业等待终态筛选；过滤覆盖三模式、去口误、
+  补录切口/局部语音电平对齐/pan 立体声测量、picker 白名单、补录互斥/原子提交/独立拷贝、显示白名单与
+  默认稳健模式；模型缓存覆盖大小 + 修改时间命中、同大小损坏判无效与修改后
+  重算；不启动 ffmpeg、sidecar、宿主 AI 或 PDF 运行时。
   密音 15 项含文件类型识别、输出格式矩阵、音量统一 / 降噪 / 人声分离命名与防重、提取参数与批量目录前缀、
   响度解析与达标边界与滤镜参数、分离解码编码参数、降噪声道与参数、sidecar 参数、探针解析、错误映射、
   下载归属、原子写；详见 `sound.md`、[convert.md](convert.md) 与 [organize.md](organize.md)。

@@ -1,12 +1,14 @@
 # 随包音频程序（sidecar）
 
 `sidecar/` 是独立的 Rust 二进制工程，产出 `qingjian-separate`，打包进插件后由 core 通过
-`ctx.shell.spawn('binaries/qingjian-separate', ...)` 启动。同一个程序承载三种推理：
+`ctx.shell.spawn('binaries/qingjian-separate', ...)` 启动。同一个程序承载四种推理：
 
 - 无子命令时：人声分离（`sidecar/src/main.rs`，sherpa-onnx 源分离接口）。
 - 第一个参数为 `denoise` 时：降噪子命令（`sidecar/src/denoise.rs`，sherpa-onnx 在线降噪 DPDFNet 模型）。
 - 第一个参数为 `vad` 时：说话占比子命令（`sidecar/src/vad.rs`，sherpa-onnx silero VAD 接口），供整理
   判断口播 / 成片。
+- 第一个参数为 `asr` 时：去口误识别子命令（`sidecar/src/asr.rs`，sherpa-onnx VAD + Paraformer 离线识别
+  + 标点模型），详见下节与 [asr.md](asr.md)。
 
 源码由 `src-dashou/sidecar.ts` 包装为 `SidecarRunner`：程序名常量 `SIDECAR_PROGRAM =
 'binaries/qingjian-separate'`，启动失败时给用户的结论式文案 `SIDECAR_UNAVAILABLE = '音频组件不可用，
@@ -71,6 +73,25 @@ qingjian-separate vad <in.pcm> <model.onnx>
 - 退出码：参数不符 `2`；读取 PCM 失败 / 模型路径或创建失败等为 `1`（stderr 结论如「无法读取解码后的
   音频」「识别组件路径不正确」「识别组件暂时用不了」「识别组件加载失败」）；成功 `0`。
 - 单测：`sidecar/src/vad.rs` 的 4 项覆盖空音频比例、比例截断、s16le 采样读取与参数个数检查。
+
+### 去口误识别（`asr` 子命令）
+
+```text
+qingjian-separate asr <pcm> <model.onnx> <tokens.txt> <punct_model.onnx>
+                       <punct_tokens.json> <silero_vad.onnx> <out.json>
+```
+
+- 调用方（`features/filter/asr.ts`）传 `['asr', pcm, ...paths 5 项, out]`，共 7 个参数；个数不符时 stderr
+  「参数不正确」，退出码 `2`。输入为 16kHz 单声道 16-bit little-endian PCM。
+- 流程：silero VAD 找语音段（30 秒分块）→ 合并短间隔 / 合并 ≤12s / 补边 0.1s / 长段在中间三分之一最安静
+  50ms 处递归切到 ≤12s → Paraformer 离线识别（greedy、`provider=cpu`、线程数 `clamp(available-1,1,4)`）
+  取 `tokens` + `timestamps` → 相邻间隔 ≤0.6s 且总字数 ≤150 时合并并用标点模型加标点（标点失败可省略）。
+- 进度：stdout `PROGRESS <0..1>`（VAD 0–10%，识别 10–100%）。成功把 JSON 写到 `<out.json>`：
+  `{"lines":[{"text":"整段带标点文本","words":[{"start":0.1,"end":0.35,"text":"字"}]}]}`，退出码 `0`；
+  失败写中文结论到 stderr，退出码 `1`。`@@` 延续 token 会拼回同一词，词尾夹取到
+  `max(start, min(next_start, start+0.6))`。
+- 单测：`sidecar/src/asr.rs` 7 项覆盖 s16le→f32、语音分组/长段拆分、上下文补边、识别 JSON 解析、延续
+  token 拼词与词尾夹取、输出 JSON 转义。
 
 ## stdout 行协议与 `SidecarTool`
 
@@ -196,10 +217,12 @@ cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-mac
 ```
 
 - 只依赖本机 `cargo` 与 Apple 工具链；本机是 `aarch64-apple-darwin`，产出直接是 arm64。人声分离、
-  降噪与说话占比在同一个二进制内（`mod denoise; mod vad;`），无需额外产物或 `externalBin` 条目。
+  降噪、说话占比与去口误识别在同一个二进制内（`mod denoise; mod vad; mod asr;`），无需额外产物或
+  `externalBin` 条目。
 - 修改 Rust 后需执行 `cargo test --release` 验证，并用 `cargo build --release` 重新产出二进制再复制
-  （`cargo test --release` 不会重写 `target/release/qingjian-separate`）；当前 release 二进制约
-  17,740,672 字节，SHA-256 `e2bcdc7c56bb4789a8cb526d2563b3e9bd20da9b4f10bebdec2c4a6eff2744c9`，与
+  （`cargo test --release` 不会重写 `target/release/qingjian-separate`）；当前 `cargo test --release`
+  14 项全过（`asr` 7 + `denoise` 3 + `vad` 4），release 二进制约 20,042,768 字节，SHA-256
+  `3b79b56d564e4aba5637b15184559d3e067b51b08113a335c6f5ee0218225b5a`，与
   `src-dashou/binaries/qingjian-separate-macos-arm64` 一致。
 - 开发版（`pnpm plugin:dev` / 开发者工具）解析 `<base>-<platform>-<arch>` 变体；打包时 CLI 按
   `--target` 选择变体并重命名为 base。
@@ -221,7 +244,8 @@ cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-mac
 
 - 单独跑 sidecar：先用 ffmpeg 手动生成 `input.f32`（人声分离 44.1kHz 双声道；降噪 48kHz 对应声道数）
   或 16kHz 单声道 s16le `input.pcm`，再执行二进制查看退出码、stderr 与 stdout 进度；降噪加 `denoise`
-  子命令，说话占比加 `vad <in.pcm> <model.onnx>` 子命令。
+  子命令，说话占比加 `vad <in.pcm> <model.onnx>` 子命令，去口误加 `asr <pcm> <model.onnx> <tokens.txt>
+  <punct_model.onnx> <punct_tokens.json> <silero_vad.onnx> <out.json>` 子命令。
 - 出现「音频组件不可用，请重新安装轻剪。」：确认变体文件存在且有执行位；开发版 vs 安装版的文件名规则不同。
 - 出现模型加载失败：确认人声分离模型是带 metadata 的 66,762,795 字节版本、降噪模型是 10,493,337 或
   10,596,848 字节版本且 SHA-256 匹配。

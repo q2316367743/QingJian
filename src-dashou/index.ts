@@ -15,6 +15,13 @@ import type {
   OrganizeUpdatePlanInput
 } from './contracts/organize.ts'
 import type {
+  FilterPatchInput,
+  FilterPatchRemoveInput,
+  FilterPreviewInput,
+  FilterRunInput,
+  FilterScanInput
+} from './contracts/filter.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -111,7 +118,27 @@ const plugin = definePluginApi({
     organizeClearFinished: async () => {
       getCenter().organizeClearFinished()
     },
-    organizeRevealPath: async (_ctx, path: string) => getCenter().organizeRevealPath(path)
+    organizeRevealPath: async (_ctx, path: string) => getCenter().organizeRevealPath(path),
+    filterBootstrap: async () => getCenter().filterBootstrap(),
+    filterPick: async (_ctx, kind: 'files' | 'folder') =>
+      getCenter().pickFilter(kind === 'folder' ? 'folder' : 'files'),
+    filterScan: async (_ctx, input: FilterScanInput) => getCenter().filterScan(input),
+    filterListen: async () => getCenter().filterListen(),
+    filterPickPatch: async () => getCenter().pickFilterPatch(),
+    filterSetPatch: async (_ctx, input: FilterPatchInput) => getCenter().filterSetPatch(input),
+    filterRemovePatch: async (_ctx, input: FilterPatchRemoveInput) => getCenter().filterRemovePatch(input),
+    filterPreview: async (_ctx, input: FilterPreviewInput) => getCenter().filterPreview(input),
+    filterRun: async (_ctx, input: FilterRunInput) => getCenter().filterRun(input),
+    filterCancelJob: async (_ctx, id: string) => {
+      getCenter().filterCancelJob(id)
+    },
+    filterCancelAll: async () => {
+      getCenter().filterCancelAll()
+    },
+    filterClearFinished: async () => {
+      getCenter().filterClearFinished()
+    },
+    filterRevealPath: async (_ctx, path: string) => getCenter().filterRevealPath(path)
   }
 })
 

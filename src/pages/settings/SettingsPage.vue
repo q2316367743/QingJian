@@ -54,10 +54,20 @@
 
         <section class="panel fj-card">
           <div class="panel-head">
+            <h3>过滤去口误组件</h3>
+            <span>用来找出重复和改口，只保存在本机。</span>
+          </div>
+          <div class="model-list">
+            <ModelBar pack="asr" />
+          </div>
+        </section>
+
+        <section class="panel fj-card">
+          <div class="panel-head">
             <h3>关于轻剪</h3>
             <span>版本 {{ versionText }}</span>
           </div>
-          <p class="about-text">提取音频、统一音量、降噪，分离人声与配乐；也能按类型起名归档、找出重复和相似素材，或改尺寸换格式、压缩图片、处理 PDF。</p>
+          <p class="about-text">提取音频、统一音量、降噪，分离人声与配乐；也能按类型起名归档、找出重复和相似素材，改尺寸换格式、压缩图片、处理 PDF，或剪掉说话停顿、去口误与补录。</p>
         </section>
       </div>
     </div>

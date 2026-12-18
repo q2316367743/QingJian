@@ -22,6 +22,16 @@ import type {
   OrganizeScanInput,
   OrganizeUpdatePlanInput
 } from './contracts/organize.ts'
+import type {
+  FilterBootstrap,
+  FilterPatchInput,
+  FilterPatchRemoveInput,
+  FilterPickPatchResult,
+  FilterPreviewInput,
+  FilterPreviewResult,
+  FilterRunInput,
+  FilterScanInput
+} from './contracts/filter.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -31,7 +41,7 @@ export type SoundAction = 'extract' | 'loudness' | 'denoise' | 'separate'
 /** 人声分离保留哪一份：只要人声 / 只要配乐 / 两份都要 */
 export type SeparateMode = 'vocals' | 'music' | 'both'
 
-export type ModelPackId = 'separate' | 'denoise' | 'vad'
+export type ModelPackId = 'separate' | 'denoise' | 'vad' | 'asr'
 
 export type JobStatus =
   | 'pending'
@@ -113,6 +123,8 @@ export interface BootstrapState {
   convert: ConvertBootstrap
   /** 整理模块的任务、方案与上次目录 */
   organize: OrganizeBootstrap
+  /** 过滤模块的条目、任务与结果 */
+  filter: FilterBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -143,7 +155,8 @@ export const EVENTS = {
   JOB: 'qj:job',
   FFMPEG_RUN: 'qj:ffmpeg-run',
   FFMPEG_CANCEL: 'qj:ffmpeg-cancel',
-  ORGANIZE: 'qj:organize'
+  ORGANIZE: 'qj:organize',
+  FILTER: 'qj:filter'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -185,4 +198,17 @@ export type Api = {
   organizeCancelAll: () => Promise<void>
   organizeClearFinished: () => Promise<void>
   organizeRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  filterBootstrap: () => Promise<FilterBootstrap>
+  filterPick: (_ctx: unknown, kind: 'files' | 'folder') => Promise<PickedResult>
+  filterScan: (_ctx: unknown, input: FilterScanInput) => Promise<void>
+  filterListen: () => Promise<void>
+  filterPickPatch: () => Promise<FilterPickPatchResult>
+  filterSetPatch: (_ctx: unknown, input: FilterPatchInput) => Promise<void>
+  filterRemovePatch: (_ctx: unknown, input: FilterPatchRemoveInput) => Promise<void>
+  filterPreview: (_ctx: unknown, input: FilterPreviewInput) => Promise<FilterPreviewResult>
+  filterRun: (_ctx: unknown, input: FilterRunInput) => Promise<void>
+  filterCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  filterCancelAll: () => Promise<void>
+  filterClearFinished: () => Promise<void>
+  filterRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

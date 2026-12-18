@@ -5,12 +5,13 @@ import type { PluginContext } from '@dashou/core'
 import { FfmpegBridge } from './ffmpeg'
 import { JobQueue } from './jobs'
 import { MODEL_PACK_IDS, ModelManager } from './model'
-import { pickConvertFiles, pickConvertOutputDir, pickOrganizeSource, pickVideos } from './pick'
+import { pickConvertFiles, pickConvertOutputDir, pickFilterFiles, pickOrganizeSource, pickVideos } from './pick'
 import { SidecarRunner } from './sidecar'
 import { SOUND_ACTIONS, isSoundFile } from './features/sound/rules'
 import { FfmpegCapabilities } from './features/convert/capabilities.ts'
 import { ConvertQueue } from './features/convert/queue.ts'
 import { OrganizeService } from './features/organize/service.ts'
+import { FilterService } from './features/filter/service.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -23,6 +24,17 @@ import {
   type OrganizeScanInput,
   type OrganizeUpdatePlanInput
 } from './contracts/organize.ts'
+import {
+  FILTER_EVENT,
+  type FilterBootstrap,
+  type FilterPatchInput,
+  type FilterPatchRemoveInput,
+  type FilterPickPatchResult,
+  type FilterPreviewInput,
+  type FilterPreviewResult,
+  type FilterRunInput,
+  type FilterScanInput
+} from './contracts/filter.ts'
 import type {
   ConvertBinary,
   ConvertBootstrap,
@@ -58,6 +70,7 @@ export class Center {
   readonly capabilities: FfmpegCapabilities
   readonly convert: ConvertQueue
   readonly organize: OrganizeService
+  readonly filter: FilterService
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -77,11 +90,20 @@ export class Center {
       this.model,
       (state) => emit(ORGANIZE_EVENT, state)
     )
+    this.filter = new FilterService(
+      ctx,
+      this.bridge,
+      new SidecarRunner(ctx),
+      this.model,
+      this.capabilities,
+      (state) => emit(FILTER_EVENT, state)
+    )
   }
 
   async init(): Promise<void> {
     await this.model.init()
     await this.organize.init()
+    this.filter.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -94,7 +116,8 @@ export class Center {
       models,
       jobs: this.queue.snapshot(),
       convert: this.convertBootstrap(),
-      organize: this.organize.bootstrap()
+      organize: this.organize.bootstrap(),
+      filter: this.filter.bootstrap()
     }
   }
 
@@ -211,6 +234,58 @@ export class Center {
     return this.organize.revealPath(path)
   }
 
+  filterBootstrap(): FilterBootstrap {
+    return this.filter.bootstrap()
+  }
+
+  pickFilter(kind: 'files' | 'folder'): Promise<PickedResult> {
+    return pickFilterFiles(this.ctx, kind)
+  }
+
+  filterScan(input: FilterScanInput): Promise<void> {
+    return this.filter.scan(input)
+  }
+
+  filterListen(): Promise<void> {
+    return this.filter.listen()
+  }
+
+  pickFilterPatch(): Promise<FilterPickPatchResult> {
+    return this.filter.pickPatch()
+  }
+
+  filterSetPatch(input: FilterPatchInput): Promise<void> {
+    return this.filter.setPatch(input)
+  }
+
+  filterRemovePatch(input: FilterPatchRemoveInput): Promise<void> {
+    return this.filter.removePatch(input)
+  }
+
+  filterPreview(input: FilterPreviewInput): Promise<FilterPreviewResult> {
+    return this.filter.preview(input)
+  }
+
+  filterRun(input: FilterRunInput): Promise<void> {
+    return this.filter.run(input)
+  }
+
+  filterCancelJob(id: string): void {
+    if (typeof id === 'string') this.filter.cancelJob(id)
+  }
+
+  filterCancelAll(): void {
+    this.filter.cancelAll()
+  }
+
+  filterClearFinished(): void {
+    this.filter.clearFinished()
+  }
+
+  filterRevealPath(path: string): Promise<void> {
+    return this.filter.revealPath(path)
+  }
+
   downloadModel(pack: ModelPackId): ReturnType<ModelManager['startDownload']> {
     return this.model.startDownload(this.packOf(pack))
   }
@@ -280,7 +355,12 @@ export class Center {
   }
 
   shutdown(): Promise<void> {
-    return Promise.all([this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown()]).then(
+    return Promise.all([
+      this.queue.shutdown(),
+      this.convert.shutdown(),
+      this.organize.shutdown(),
+      this.filter.shutdown()
+    ]).then(
       () => undefined
     )
   }

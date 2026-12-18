@@ -1,116 +1,32 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream } from 'node:fs'
-import { appendFile, mkdir, open, rename, stat, unlink, type FileHandle } from 'node:fs/promises'
+import {
+  appendFile,
+  mkdir,
+  open,
+  readFile,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+  type FileHandle
+} from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { PluginContext } from '@dashou/core'
 import { attemptPartPath, createDownloadLease, type DownloadOwner } from './lib/downloadLease'
+import {
+  parseVerifyCache,
+  rememberDigest,
+  sha256File,
+  verifyModelFile,
+  type VerifyCache
+} from './model-cache.ts'
+import { ASR_PATHS, MODEL_DEFS, onnxMetadata, type ModelFileDef, type PackDef } from './model-defs'
 import { EVENTS, type ModelEventPayload, type ModelPackId, type ModelState } from './types'
+import type { AsrPaths } from './features/filter/asr.ts'
 
-export const MODEL_PACK_IDS: ModelPackId[] = ['separate', 'denoise', 'vad']
+export { onnxMetadata } from './model-defs'
 
-interface BareFile {
-  size: number
-  sha256: string
-  metadata: Array<[string, string]>
-}
-
-interface ModelFileDef {
-  /** models/sound-v1/ 下的相对路径 */
-  path: string
-  /** 可接受的「文件大小 → SHA-256」 */
-  sizes: Record<number, string>
-  urls: string[]
-  bare?: BareFile
-}
-
-interface PackDef {
-  id: ModelPackId
-  title: string
-  file: ModelFileDef
-  legacyPath?: string
-  total: number
-}
-
-const DPDFNET: ModelFileDef = {
-  path: 'denoise/dpdfnet2_48khz_hr.onnx',
-  sizes: {
-    10493337: '7f0575a5cec0ba4ffd8f8bd657e06d007e4ccdd955d76faab922b9d3291dc14b',
-    10596848: '0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928'
-  },
-  urls: [
-    'https://hf-mirror.com/Ceva-IP/DPDFNet/resolve/main/onnx/dpdfnet2_48khz_hr.onnx',
-    'https://huggingface.co/Ceva-IP/DPDFNet/resolve/main/onnx/dpdfnet2_48khz_hr.onnx',
-    'https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2_48khz_hr.onnx'
-  ]
-}
-
-/**
- * 整理判断口播 / 成片用的 silero VAD（约 630 KB，与飞剪随包版本字节一致）。
- */
-const SILERO_VAD: ModelFileDef = {
-  path: 'vad/silero_vad.onnx',
-  sizes: {
-    643854: '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6'
-  },
-  urls: [
-    'https://gh-proxy.com/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx',
-    'https://ghproxy.net/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx',
-    'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx'
-  ]
-}
-
-/**
- * sherpa-onnx 用的 UVR Voc_FT 末尾多了 305 字节说明信息；官方原版没有，下载到原版时
- * 补上 `onnxMetadata` 后与转好的版本字节一致（大小与 SHA-256 都相同）。
- */
-const VOC_FT: ModelFileDef = {
-  path: 'separate/UVR-MDX-NET-Voc_FT.onnx',
-  sizes: {
-    66762795: 'e411182ce2c53541fefdcc99a8f46f2fe03978eb22038b9497c1d9d95a00fad4'
-  },
-  bare: {
-    size: 66762490,
-    sha256: '534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111',
-    metadata: [
-      ['model_type', 'UVR'],
-      ['model_name', 'UVR-MDX-NET-Voc_FT'],
-      ['sample_rate', '44100'],
-      ['comment', 'This model is downloaded from https://github.com/TRvlvr/model_repo/releases'],
-      ['n_fft', '6144'],
-      ['center', '1'],
-      ['window_type', 'hann'],
-      ['win_length', '6144'],
-      ['hop_length', '1024'],
-      ['dim_t', '256'],
-      ['dim_f', '3072'],
-      ['dim_c', '4'],
-      ['stems', '2']
-    ]
-  },
-  urls: [
-    'https://modelscope.cn/models/k2-fsa/sherpa-onnx-models/resolve/master/source-separation-models/UVR-MDX-NET-Voc_FT.onnx',
-    'https://hf-mirror.com/Politrees/UVR_resources/resolve/main/models/MDXNet/UVR-MDX-NET-Voc_FT.onnx',
-    'https://huggingface.co/Politrees/UVR_resources/resolve/main/models/MDXNet/UVR-MDX-NET-Voc_FT.onnx',
-    'https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/UVR-MDX-NET-Voc_FT.onnx',
-    'https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Voc_FT.onnx'
-  ]
-}
-
-/** ONNX 文件元数据（metadata_props）条目字节：字段 14、长度、键、值；每项须短于 128 字节。 */
-export function onnxMetadata(entries: Array<[string, string]>): Uint8Array {
-  const out: number[] = []
-  const encoder = new TextEncoder()
-  for (const [key, value] of entries) {
-    const k = Array.from(encoder.encode(key))
-    const v = Array.from(encoder.encode(value))
-    const body = [0x0a, k.length, ...k, 0x12, v.length, ...v]
-    if (k.length > 127 || v.length > 127 || body.length > 127) {
-      throw new Error(`说明信息太长：${key}`)
-    }
-    out.push(0x72, body.length, ...body)
-  }
-  return Uint8Array.from(out)
-}
+export const MODEL_PACK_IDS: ModelPackId[] = ['separate', 'denoise', 'vad', 'asr']
 
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
 const EMIT_INTERVAL_MS = 140
@@ -119,59 +35,47 @@ type Emit = (name: string, payload: unknown) => void
 
 interface PackRuntime {
   def: PackDef
-  targetPath: string
-  activePath: string
+  root: string
+  activePaths: string[]
   state: ModelState
+}
+
+function preferredSize(file: ModelFileDef): number {
+  return Number(Object.keys(file.sizes)[0] ?? 0)
 }
 
 export class ModelManager {
   private readonly packs: Record<ModelPackId, PackRuntime>
   private readonly downloads = createDownloadLease()
+  private readonly cachePath: string
+  private verifyCache: VerifyCache = {}
+  private cacheLoaded = false
+  private cacheWrite: Promise<void> = Promise.resolve()
   private lastEmit = 0
 
   constructor(
     private readonly ctx: PluginContext,
     private readonly emit: Emit
   ) {
-    const root = join(ctx.paths.data, 'models', 'sound-v1')
+    const soundRoot = join(ctx.paths.data, 'models', 'sound-v1')
+    const asrRoot = join(ctx.paths.data, 'models', 'asr-v1')
+    this.cachePath = join(ctx.paths.data, 'models', 'verify-cache.json')
     this.packs = {
       separate: this.makePack(
-        {
-          id: 'separate',
-          title: '人声分离模型',
-          file: VOC_FT,
-          legacyPath: join(ctx.paths.data, 'models', 'UVR-MDX-NET-Voc_FT.onnx'),
-          total: Math.max(...Object.keys(VOC_FT.sizes).map(Number))
-        },
-        root
+        { ...MODEL_DEFS.separate, legacy: { path: join(ctx.paths.data, 'models', 'UVR-MDX-NET-Voc_FT.onnx'), file: MODEL_DEFS.separate.files[0]! } },
+        soundRoot
       ),
-      denoise: this.makePack(
-        {
-          id: 'denoise',
-          title: '降噪模型',
-          file: DPDFNET,
-          total: Math.max(...Object.keys(DPDFNET.sizes).map(Number))
-        },
-        root
-      ),
-      vad: this.makePack(
-        {
-          id: 'vad',
-          title: '识别组件',
-          file: SILERO_VAD,
-          total: Math.max(...Object.keys(SILERO_VAD.sizes).map(Number))
-        },
-        root
-      )
+      denoise: this.makePack(MODEL_DEFS.denoise, soundRoot),
+      vad: this.makePack(MODEL_DEFS.vad, soundRoot),
+      asr: this.makePack(MODEL_DEFS.asr, asrRoot)
     }
   }
 
   private makePack(def: PackDef, root: string): PackRuntime {
-    const targetPath = join(root, def.file.path)
     return {
       def,
-      targetPath,
-      activePath: targetPath,
+      root,
+      activePaths: def.files.map((file) => join(root, file.path)),
       state: {
         ready: false,
         downloading: false,
@@ -185,38 +89,62 @@ export class ModelManager {
   }
 
   async init(): Promise<void> {
+    await this.loadVerifyCache()
     for (const id of MODEL_PACK_IDS) {
       const pack = this.packs[id]
-      if (await this.fileIsValid(pack.targetPath, pack.def.file)) {
-        pack.activePath = pack.targetPath
-        this.markReady(pack)
-        continue
+      let ready = true
+      for (let index = 0; index < pack.def.files.length; index += 1) {
+        const file = pack.def.files[index]!
+        const target = join(pack.root, file.path)
+        if (await this.fileIsValid(target, file)) {
+          pack.activePaths[index] = target
+          continue
+        }
+        const legacy = pack.def.legacy
+        if (index === 0 && legacy && (await this.fileIsValid(legacy.path, legacy.file))) {
+          // 兼容 v1 已下载的人声分离模型，不重复占磁盘。
+          pack.activePaths[index] = legacy.path
+          continue
+        }
+        ready = false
       }
-      if (pack.def.legacyPath && (await this.fileIsValid(pack.def.legacyPath, pack.def.file))) {
-        // 兼容 v1 已下载的人声分离模型，不重复占磁盘。
-        pack.activePath = pack.def.legacyPath
-        this.markReady(pack)
-      }
+      if (ready) this.markReady(pack)
     }
+    await this.cacheWrite
   }
 
   isReady(pack: ModelPackId): boolean {
-    return this.packs[pack].state.ready
+    return this.packs[pack]?.state.ready === true
   }
 
   pathOf(pack: ModelPackId): string {
-    return this.packs[pack].activePath
+    return this.packs[pack]?.activePaths[0] ?? ''
+  }
+
+  /** 去口误组件全部文件就绪时返回各模型路径，否则返回 null。 */
+  asrPaths(): AsrPaths | null {
+    const pack = this.packs.asr
+    if (!pack.state.ready) return null
+    return {
+      model: pack.activePaths[ASR_PATHS.model]!,
+      tokens: pack.activePaths[ASR_PATHS.tokens]!,
+      punctModel: pack.activePaths[ASR_PATHS.punctModel]!,
+      punctTokens: pack.activePaths[ASR_PATHS.punctTokens]!,
+      vad: pack.activePaths[ASR_PATHS.vad]!
+    }
   }
 
   snapshot(pack: ModelPackId): ModelState {
-    return { ...this.packs[pack].state }
+    const runtime = this.packs[pack]
+    return runtime ? { ...runtime.state } : { ready: false, downloading: false, progress: 0, received: 0, total: 0, error: '', notice: '' }
   }
 
   snapshots(): Record<ModelPackId, ModelState> {
     return {
       separate: this.snapshot('separate'),
       denoise: this.snapshot('denoise'),
-      vad: this.snapshot('vad')
+      vad: this.snapshot('vad'),
+      asr: this.snapshot('asr')
     }
   }
 
@@ -228,7 +156,7 @@ export class ModelManager {
       return { ...runtime.state, error: '', notice: '先等当前模型下载完成。' }
     }
     const abort = new AbortController()
-    const partPath = attemptPartPath(runtime.targetPath, randomUUID().slice(0, 8))
+    const partPath = attemptPartPath(join(runtime.root, runtime.def.files[0]!.path), randomUUID().slice(0, 8))
     const attempt = this.downloads.acquire(pack, abort, partPath)
     if (attempt === null) return { ...runtime.state }
     runtime.state = {
@@ -291,71 +219,81 @@ export class ModelManager {
   private async download(packId: ModelPackId, attempt: DownloadOwner): Promise<void> {
     const runtime = this.packs[packId]
     const { def } = runtime
-    const { abort, partPath } = attempt
+    const { abort } = attempt
     const owned = (): boolean => !abort.signal.aborted && this.downloads.owns(attempt)
+    const token = randomUUID().slice(0, 8)
+    let completed = 0
     let lastError = ''
     try {
-      await mkdir(dirname(runtime.targetPath), { recursive: true })
-      for (const url of def.file.urls) {
+      for (let index = 0; index < def.files.length; index += 1) {
         if (!owned()) return
-        try {
-          const fetched = await this.fetchUrl(packId, url, partPath, abort.signal)
-          let size = fetched.size
-          let digest = fetched.digest
-          const bare = def.file.bare
-          if (bare !== undefined && size === bare.size && digest === bare.sha256) {
-            await appendFile(partPath, Buffer.from(onnxMetadata(bare.metadata)))
-            size = (await stat(partPath)).size
-            digest = await sha256File(partPath)
-          }
-          if (!owned()) return
-          const expected = def.file.sizes[size]
-          if (expected === undefined || expected !== digest) throw new Error('文件校验没通过')
-          if (!owned()) return
-          await rename(partPath, runtime.targetPath)
-          if (!owned()) {
-            await unlink(runtime.targetPath).catch(() => undefined)
-            return
-          }
-          this.downloads.release(attempt)
-          runtime.activePath = runtime.targetPath
-          runtime.state = {
-            ready: true,
-            downloading: false,
-            progress: 1,
-            received: size,
-            total: def.total,
-            error: '',
-            notice: ''
-          }
-          this.emitPack(packId, true)
-          return
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : String(error)
-          await unlink(partPath).catch(() => undefined)
-          if (!owned()) return
-          let host = url
-          try {
-            host = new URL(url).host
-          } catch {
-            // 保留原地址用于日志
-          }
-          this.ctx.log(`${def.title}下载地址不可用：${host}（${lastError}）`, 'warn')
+        const file = def.files[index]!
+        const target = join(runtime.root, file.path)
+        if (await this.fileIsValid(target, file)) {
+          runtime.activePaths[index] = target
+          completed += preferredSize(file)
+          continue
         }
+        await mkdir(dirname(target), { recursive: true })
+        const partPath = attemptPartPath(target, token)
+        attempt.partPath = partPath
+        let saved = false
+        for (const url of file.urls) {
+          if (!owned()) return
+          try {
+            runtime.state = { ...runtime.state, received: completed, progress: Math.min(1, completed / def.total) }
+            const fetched = await this.fetchUrl(packId, url, partPath, file, abort.signal, completed)
+            let size = fetched.size
+            let digest = fetched.digest
+            const bare = file.bare
+            if (bare !== undefined && size === bare.size && digest === bare.sha256) {
+              await appendFile(partPath, Buffer.from(onnxMetadata(bare.metadata)))
+              size = (await stat(partPath)).size
+              digest = await sha256File(partPath)
+            }
+            if (!owned()) return
+            const expected = file.sizes[size]
+            if (expected === undefined || expected !== digest) throw new Error('文件校验没通过')
+            if (!owned()) return
+            await rename(partPath, target)
+            if (!owned()) {
+              await unlink(target).catch(() => undefined)
+              return
+            }
+            runtime.activePaths[index] = target
+            const savedInfo = await stat(target).catch(() => null)
+            if (savedInfo !== null && savedInfo.isFile()) {
+              rememberDigest(this.verifyCache, target, savedInfo.size, savedInfo.mtimeMs, digest)
+              this.queueCacheSave()
+            }
+            completed += size
+            runtime.state = {
+              ...runtime.state,
+              received: completed,
+              progress: Math.min(1, completed / def.total)
+            }
+            this.emitPack(packId, false)
+            saved = true
+            break
+          } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error)
+            await unlink(partPath).catch(() => undefined)
+            if (!owned()) return
+            let host = url
+            try {
+              host = new URL(url).host
+            } catch {
+              // 保留原地址用于日志
+            }
+            this.ctx.log(`${def.title}下载地址不可用：${host}（${lastError}）`, 'warn')
+          }
+        }
+        if (!saved) throw new Error(lastError || '下载失败')
       }
       if (!owned()) return
-      runtime.state = {
-        ready: false,
-        downloading: false,
-        progress: 0,
-        received: 0,
-        total: def.total,
-        error: '模型下载失败，请检查网络后重试。',
-        notice: ''
-      }
-      this.emitPack(packId, true)
       this.downloads.release(attempt)
-      this.ctx.log(`${def.title}全部下载地址失败：${lastError}`, 'error')
+      this.markReady(runtime)
+      this.emitPack(packId, true)
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error)
       if (!owned()) return
@@ -372,7 +310,7 @@ export class ModelManager {
       this.emitPack(packId, true)
       this.ctx.log(`${def.title}下载异常：${lastError}`, 'error')
     } finally {
-      await unlink(partPath).catch(() => undefined)
+      await unlink(attempt.partPath).catch(() => undefined)
     }
   }
 
@@ -380,10 +318,12 @@ export class ModelManager {
     packId: ModelPackId,
     url: string,
     partPath: string,
-    signal: AbortSignal
+    file: ModelFileDef,
+    signal: AbortSignal,
+    offset: number
   ): Promise<{ digest: string; size: number }> {
     const runtime = this.packs[packId]
-    const maxSize = Math.max(...Object.keys(runtime.def.file.sizes).map(Number))
+    const maxSize = Math.max(...Object.keys(file.sizes).map(Number))
     const response = await fetch(url, {
       signal,
       redirect: 'follow',
@@ -411,8 +351,8 @@ export class ModelManager {
         await handle.write(bytes)
         runtime.state = {
           ...runtime.state,
-          progress: Math.min(1, received / runtime.def.total),
-          received
+          progress: Math.min(1, (offset + received) / runtime.def.total),
+          received: offset + received
         }
         this.emitPack(packId, false)
       }
@@ -423,12 +363,22 @@ export class ModelManager {
   }
 
   private async fileIsValid(path: string, file: ModelFileDef): Promise<boolean> {
-    try {
-      const info = await stat(path)
-      return info.isFile() && file.sizes[info.size] !== undefined
-    } catch {
-      return false
-    }
+    return verifyModelFile(path, file, this.verifyCache, () => this.queueCacheSave())
+  }
+
+  private async loadVerifyCache(): Promise<void> {
+    if (this.cacheLoaded) return
+    this.cacheLoaded = true
+    const raw = await readFile(this.cachePath, 'utf8').catch(() => '')
+    if (raw !== '') this.verifyCache = parseVerifyCache(raw)
+  }
+
+  private queueCacheSave(): void {
+    const body = JSON.stringify(this.verifyCache)
+    this.cacheWrite = this.cacheWrite.then(async () => {
+      await mkdir(dirname(this.cachePath), { recursive: true }).catch(() => undefined)
+      await writeFile(this.cachePath, body, 'utf8').catch(() => undefined)
+    })
   }
 
   private emitPack(packId: ModelPackId, force: boolean): void {
@@ -438,12 +388,4 @@ export class ModelManager {
     const payload: ModelEventPayload = { packId, ...this.packs[packId].state }
     this.emit(EVENTS.MODEL, payload)
   }
-}
-
-async function sha256File(path: string): Promise<string> {
-  const hash = createHash('sha256')
-  for await (const chunk of createReadStream(path)) {
-    hash.update(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
-  }
-  return hash.digest('hex')
 }

@@ -29,7 +29,7 @@ export interface OrganizeAi {
 /** 宿主没有提供 AI 能力时返回 null，调用方退化为普通方案按钮，不伪造结果。 */
 export function organizeAiOf(ctx: PluginContext): OrganizeAi | null {
   // 宿主不一定声明 AI 能力，这里按运行时能力探测，不伪造实现。
-  const holder = ctx as OrganizeAiHolder
+  const holder: OrganizeAiHolder = ctx
   const ai = holder.ai
   if (ai === undefined || typeof ai.chat !== 'function') return null
   const chat = ai.chat
