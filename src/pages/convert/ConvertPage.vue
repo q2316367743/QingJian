@@ -9,7 +9,7 @@
       @back="back"
     >
       <template #right>
-        <t-button variant="text" shape="circle" title="设置" @click="router.push('/settings')">
+        <t-button size="small" variant="text" shape="circle" title="设置" @click="router.push('/settings')">
           <template #icon><t-icon name="setting" /></template>
         </t-button>
       </template>

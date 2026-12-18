@@ -9,7 +9,7 @@
       @back="back"
     >
       <template #right>
-        <t-button variant="text" shape="circle" title="设置" @click="router.push('/settings')">
+        <t-button size="small" variant="text" shape="circle" title="设置" @click="router.push('/settings')">
           <template #icon><t-icon name="setting" /></template>
         </t-button>
       </template>
@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="sound-content">
+        <VideoPicker />
         <SoundMenu />
         <ModePicker v-if="work.action === 'separate'" />
         <ModelBar v-if="work.action === 'denoise'" pack="denoise" />
@@ -50,6 +51,7 @@ import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
 import ModelBar from '../../components/common/ModelBar.vue'
+import VideoPicker from './components/VideoPicker.vue'
 import SoundMenu from './components/SoundMenu.vue'
 import ModePicker from './components/ModePicker.vue'
 import JobList from './components/JobList.vue'

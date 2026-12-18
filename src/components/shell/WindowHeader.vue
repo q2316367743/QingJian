@@ -1,7 +1,15 @@
 <template>
   <header class="window-header drag-region">
     <div class="header-left no-drag">
-      <t-button v-if="back" class="back-btn" variant="text" shape="circle" title="返回" @click="$emit('back')">
+      <t-button
+        v-if="back"
+        class="back-btn"
+        size="small"
+        variant="text"
+        shape="circle"
+        title="返回"
+        @click="$emit('back')"
+      >
         <template #icon><t-icon name="arrow-left" /></template>
       </t-button>
       <slot name="left">
@@ -94,7 +102,7 @@ const shining = computed(() => props.busy && percent.value > 0 && percent.value 
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
+  height: 26px;
   flex: none;
   user-select: none;
 }
@@ -139,7 +147,7 @@ const shining = computed(() => props.busy && percent.value > 0 && percent.value 
   border-radius: var(--fj-radius-sm);
   background: var(--fj-button);
   overflow: hidden;
-  -webkit-app-region: no-drag;
+  -webkit-app-region: drag;
 }
 
 .progress-fill {

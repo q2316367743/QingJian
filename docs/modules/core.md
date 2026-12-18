@@ -9,8 +9,8 @@ QingJian/
 │   ├── components/shell/            WindowHeader（品牌 / 返回 / 中央进度 / 右侧插槽）
 │   ├── lib/                         backend（useApi 单例）、theme、format、hostFfmpeg、ffmpegBridge
 │   ├── pages/
-│   │   ├── home/                    HomePage + ModuleGrid / VideoPicker
-│   │   ├── sound/                   SoundPage + SoundMenu / ModePicker / JobList
+│   │   ├── home/                    HomePage + ModuleGrid
+│   │   ├── sound/                   SoundPage + VideoPicker / SoundMenu / ModePicker / JobList
 │   │   ├── convert/                 ConvertPage + FileBar / KindTabs / 各面板 / OutputPlace / ResultList / ResultItem 与 lib/{pdfRun,pdfBytes,pdfRender,pdfEdit}
 │   │   ├── organize/                OrganizePage + SourcePicker / ScanStatus / VadNotice / BatchList / PlanCard / PlanFiles / PairList / ResultList
 │   │   ├── filter/                  FilterPage + FileBar / ModeCards / RetakePanel / PatchPanel / PatchDialog / RunDialog / ResultList
@@ -65,8 +65,8 @@ QingJian/
 
 | 路由 | 页面 | 说明 |
 |------|------|------|
-| `/` | `pages/home/HomePage.vue` | 模块网格、模型状态胶囊、添加视频或音频、已选列表、进入密音 |
-| `/sound` | `pages/sound/SoundPage.vue` | 密音四项动作、人声分离模式选择、对应模型条、任务队列、开始 / 取消 |
+| `/` | `pages/home/HomePage.vue` | 模块网格与简介、模型状态胶囊、设置入口；点击已开放模块直接进入对应二级页 |
+| `/sound` | `pages/sound/SoundPage.vue` | 添加视频或音频、导出位置提示与已选列表，密音四项动作、人声分离模式选择、对应模型条、任务队列、开始 / 取消 |
 | `/convert` | `pages/convert/ConvertPage.vue` | 转换：视频改尺寸 / 转格式（含 GIF）、音频转格式、图片转格式 / 压缩 / ICO / 合成 PDF、PDF 转图 / 拆页 / 合并（详见 [convert.md](convert.md)） |
 | `/organize` | `pages/organize/OrganizePage.vue` | 整理：选目录扫描、批次列表、方案编辑（文件夹 / 备注 / 分类 / 标题 / 相似配对）、智能复核、确认移动、结果与显示（详见 [organize.md](organize.md)） |
 | `/filter` | `pages/filter/FilterPage.vue` | 过滤：三模式去停顿、去口误、已有 WAV 补录、预估执行、批量结果（详见 [filter.md](filter.md)） |
@@ -87,8 +87,10 @@ QingJian/
 底色 `--fj-window` 接管）。`backgroundColor` 是清单里的静态值且只能填一个颜色，当前保留浅色
 `#f0f0f0`（与浅色窗口底、`meta theme-color` 一致）；因此深色模式下宿主创建窗口到页面样式生效前
 会短暂闪一下浅色底，这是当前宿主清单的限制，若后续支持动态背景再调整。`WindowHeader` 固定高
-`--fj-header-h`（48px），左右内边距为红绿灯留位（左 78px）；中部区域默认可拖拽，仅进度条等交互
-元素 `no-drag`，左侧标题区可收缩并省略。页面内容都在 `.page-scroll` 内纵向滚动，横向隐藏，最小
+`--fj-header-h`（30px），内容行垂直居中于 y=15px，与系统绘制在 `hiddenInset` 标题栏里的交通灯中线
+对齐；左右内边距为红绿灯留位（左 78px）；标题栏整体与中部进度条均 `drag` 可拖拽，仅左右按钮区
+`no-drag`；左侧标题区可收缩并省略。窗口标题栏高度与右侧圆形按钮统一采用小尺寸以适配 30px 高度，
+520×590 与放大后的 940×640 下布局均自然。页面内容都在 `.page-scroll` 内纵向滚动，横向隐藏，最小
 窗口下首页 / 密音可纵向滚动、设置页不溢出。
 
 视觉参照 feijian：主色紫 `#6200EE`（深色实心紫 `#7C3AED`、强调文字 `#9D7BF5`），窗口底 `#F0F0F0` /
@@ -107,8 +109,8 @@ QingJian/
 
 `ModuleGrid` 的分组（剪 / 包装 / 文件）与顺序对齐 feijian，「密音」对应 feijian 的「觅音」并保留
 轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；开放「整理」「转换」「过滤」与
-「密音」四个 tile（分别进入 `/organize`、`/convert`、`/filter`、`/sound`），其余带「准备中」标签
-并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
+「密音」四个 tile（分别进入 `/organize`、`/convert`、`/filter`、`/sound`），首页不预选任何模块（`active`
+可选且默认为空），点击任一已开放模块直接进入其二级页，其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
 之间显示，到 100% 停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把
 `meta theme-color` 切到 `#f0f0f0` / `#16161a`。
 

@@ -6,7 +6,7 @@
           <span :class="['model-dot', modelState]" />
           <span>{{ modelText }}</span>
         </button>
-        <t-button variant="text" shape="circle" title="设置" @click="router.push('/settings')">
+        <t-button size="small" variant="text" shape="circle" title="设置" @click="router.push('/settings')">
           <template #icon><t-icon name="setting" /></template>
         </t-button>
       </template>
@@ -14,17 +14,8 @@
 
     <div class="page-scroll">
       <div class="home-content">
-        <ModuleGrid active="sound" @select="onSelectModule" />
+        <ModuleGrid @select="onSelectModule" />
         <p class="module-tip">当前开放「整理」「转换」「密音」「过滤」：整理按类型起名归档并找出重复；转换做改尺寸、换格式、压图片、处理 PDF；密音做提取、统一音量、降噪、人声分离；过滤剪掉说话的停顿，也能去口误和补录。</p>
-
-        <VideoPicker />
-
-        <div class="home-actions">
-          <t-button class="next-btn" theme="primary" :disabled="work.count === 0" @click="goSound">
-            <template #icon><t-icon name="microphone" /></template>
-            下一步 · 密音
-          </t-button>
-        </div>
       </div>
     </div>
   </div>
@@ -36,13 +27,10 @@ import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
 import ModuleGrid from './components/ModuleGrid.vue'
-import VideoPicker from './components/VideoPicker.vue'
 import { useAppStore } from '../../stores/app'
-import { useWorkStore } from '../../stores/work'
 
 const router = useRouter()
 const app = useAppStore()
-const work = useWorkStore()
 
 const modelText = computed(() => {
   const list = [app.models.separate, app.models.denoise, app.models.vad, app.models.asr]
@@ -60,33 +48,20 @@ const modelState = computed(() => {
   return ''
 })
 
-function onSelectModule(id: string): void {
-  if (id === 'convert') {
-    void router.push('/convert')
-    return
-  }
-  if (id === 'organize') {
-    void router.push('/organize')
-    return
-  }
-  if (id === 'filter') {
-    void router.push('/filter')
-    return
-  }
-  if (id !== 'sound') {
-    MessagePlugin.info('这个功能还在准备中。')
-    return
-  }
-  if (work.count === 0) {
-    MessagePlugin.info('先在下面添加要处理的视频或音频。')
-    return
-  }
-  void router.push('/sound')
+const MODULE_ROUTES: Record<string, string> = {
+  organize: '/organize',
+  convert: '/convert',
+  sound: '/sound',
+  filter: '/filter'
 }
 
-function goSound(): void {
-  if (work.count === 0) return
-  void router.push('/sound')
+function onSelectModule(id: string): void {
+  const route = MODULE_ROUTES[id]
+  if (route) {
+    void router.push(route)
+    return
+  }
+  MessagePlugin.info('这个功能还在准备中。')
 }
 </script>
 
@@ -105,18 +80,6 @@ function goSound(): void {
   font-size: 11px;
   line-height: 1.5;
   color: var(--fj-text-faint);
-}
-
-.home-actions {
-  display: flex;
-  padding-top: 2px;
-}
-
-.next-btn {
-  width: 100%;
-  height: 40px;
-  border-radius: var(--fj-radius-md);
-  font-size: 14px;
 }
 
 .model-pill {

@@ -1,18 +1,5 @@
 <template>
   <section class="sound-menu" aria-label="密音工具">
-    <div class="file-card fj-card">
-      <span class="file-icon"><t-icon name="video" /></span>
-      <div class="file-meta">
-        <strong class="file-name" :title="firstName">{{ firstName }}</strong>
-        <span class="file-sub">{{ subline }}</span>
-      </div>
-      <div class="file-actions">
-        <t-button size="small" variant="text" @click="pick('files')">添加文件</t-button>
-        <t-button size="small" variant="text" @click="pick('folder')">选择文件夹</t-button>
-        <t-button v-if="work.count > 0" size="small" variant="text" @click="work.clearFiles()">清空</t-button>
-      </div>
-    </div>
-
     <div class="tabs">
       <button
         v-for="tab in TABS"
@@ -37,10 +24,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
-import { useAppStore } from '../../../stores/app'
 import { useWorkStore } from '../../../stores/work'
-import { formatBytes, messageOf } from '../../../lib/format'
 import type { SoundAction } from '../../../../src-dashou/types'
 
 interface SoundTab {
@@ -58,40 +42,13 @@ const TABS: SoundTab[] = [
   { id: 'separate', name: '人声分离', desc: '人声、配乐各存一份', usage: '去背景音乐、要伴奏', icon: 'microphone' }
 ]
 
-const app = useAppStore()
 const work = useWorkStore()
-
-const firstName = computed(() => {
-  const first = work.files[0]
-  if (!first) return '还没有选择视频或音频'
-  return work.count > 1 ? `${first.name} 等 ${work.count} 个` : first.name
-})
-
-const subline = computed(() => {
-  if (work.count === 0) return '先添加视频、音频或文件夹，再开始处理'
-  return `视频或音频 · 共 ${work.count} 个 · ${formatBytes(work.totalSize)}`
-})
 
 const hint = computed(() => {
   const active = TABS.find((tab) => tab.id === work.action) ?? TABS[0]
   const folder = work.count > 1 ? '，多个文件放进新建文件夹' : ''
   return `${active.usage}；结果保存在原文件所在文件夹${folder}。`
 })
-
-async function pick(kind: 'files' | 'folder'): Promise<void> {
-  try {
-    const result = await app.pickVideos(kind)
-    if (result.canceled) return
-    if (result.files.length === 0) {
-      MessagePlugin.info('没有找到可以处理的视频或音频。')
-      return
-    }
-    const added = work.addFiles(result.files)
-    if (added === 0) MessagePlugin.info('这些文件已经在列表里了。')
-  } catch (error) {
-    MessagePlugin.error(messageOf(error))
-  }
-}
 </script>
 
 <style scoped>
@@ -99,56 +56,6 @@ async function pick(kind: 'files' | 'folder'): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.file-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  padding: 10px 12px;
-}
-
-.file-icon {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: var(--fj-radius-md);
-  background: var(--fj-accent-soft-hover);
-  color: var(--fj-accent);
-  font-size: 17px;
-}
-
-.file-meta {
-  flex: 1;
-  min-width: 120px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.file-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fj-text-strong);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.file-sub {
-  font-size: 11px;
-  color: var(--fj-text-faint);
-}
-
-.file-actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  margin-left: auto;
 }
 
 .tabs {

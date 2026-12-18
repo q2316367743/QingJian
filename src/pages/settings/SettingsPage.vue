@@ -2,7 +2,7 @@
   <div class="page settings-page">
     <WindowHeader title="设置" :back="true" @back="back">
       <template #right>
-        <t-button variant="text" shape="circle" title="回到首页" @click="back">
+        <t-button size="small" variant="text" shape="circle" title="回到首页" @click="back">
           <template #icon><t-icon name="home" /></template>
         </t-button>
       </template>

@@ -79,7 +79,7 @@ const GROUPS: ModuleGroup[] = [
   }
 ]
 
-defineProps<{ active: string }>()
+withDefaults(defineProps<{ active?: string }>(), { active: '' })
 defineEmits<{ (event: 'select', id: string): void }>()
 </script>
 
