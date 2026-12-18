@@ -11,7 +11,7 @@
           <div class="job-top">
             <span class="job-name" :title="job.name">{{ job.name }}</span>
             <span class="job-meta">
-              <t-tag size="small" variant="light">{{ modeLabel(job.mode) }}</t-tag>
+              <t-tag size="small" variant="light">{{ jobTag(job) }}</t-tag>
               <span class="job-status">{{ statusText(job) }}</span>
             </span>
           </div>
@@ -22,7 +22,7 @@
             size="small"
             :status="barStatus(job)"
           />
-          <p v-if="job.status === 'failed' && job.message" class="job-error">{{ job.message }}</p>
+          <p v-if="job.message && (job.status === 'failed' || job.status === 'done')" :class="[job.status === 'failed' ? 'job-error' : 'job-note']">{{ job.message }}</p>
           <div v-if="job.outputs.length > 0" class="job-outputs">
             <button
               v-for="path in job.outputs"
@@ -46,13 +46,13 @@
 <script setup lang="ts">
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../../../stores/app'
-import { jobProgressOf, messageOf, modeLabel, outputLabel, percentOf, statusLabel } from '../../../lib/format'
+import { jobProgressOf, jobTag, messageOf, outputLabel, percentOf, statusLabel } from '../../../lib/format'
 import type { JobItem, JobStatus } from '../../../../src-dashou/types'
 
 const app = useAppStore()
 
 function isActive(status: JobStatus): boolean {
-  return status === 'pending' || status === 'decoding' || status === 'separating' || status === 'encoding'
+  return status !== 'done' && status !== 'failed' && status !== 'canceled'
 }
 
 function statusText(job: JobItem): string {
@@ -205,6 +205,12 @@ async function clearFinished(): Promise<void> {
   margin: 0;
   font-size: 11px;
   color: var(--fj-danger);
+}
+
+.job-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--fj-text-muted);
 }
 
 .job-outputs {

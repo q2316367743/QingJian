@@ -7,7 +7,7 @@
         <span class="file-sub">{{ subline }}</span>
       </div>
       <div class="file-actions">
-        <t-button size="small" variant="text" @click="pick('files')">添加视频</t-button>
+        <t-button size="small" variant="text" @click="pick('files')">添加文件</t-button>
         <t-button size="small" variant="text" @click="pick('folder')">选择文件夹</t-button>
         <t-button v-if="work.count > 0" size="small" variant="text" @click="work.clearFiles()">清空</t-button>
       </div>
@@ -18,23 +18,20 @@
         v-for="tab in TABS"
         :key="tab.id"
         type="button"
-        :class="['tab-card', { active: tab.id === 'sound', soon: tab.soon }]"
-        :aria-pressed="tab.id === 'sound'"
-        :title="tab.soon ? `${tab.name} · 还在准备中` : `${tab.name} · ${tab.desc}`"
-        @click="onTab(tab.id)"
+        :class="['tab-card', { active: work.action === tab.id }]"
+        :aria-pressed="work.action === tab.id"
+        :title="`${tab.name} · ${tab.desc} · ${tab.usage}`"
+        @click="work.setAction(tab.id)"
       >
         <span class="tab-icon"><t-icon :name="tab.icon" /></span>
         <span class="tab-body">
-          <span class="tab-head">
-            <strong class="tab-name">{{ tab.name }}</strong>
-            <span v-if="tab.badge" class="tab-badge">{{ tab.badge }}</span>
-          </span>
+          <strong class="tab-name">{{ tab.name }}</strong>
           <span class="tab-desc">{{ tab.desc }}</span>
         </span>
       </button>
     </div>
 
-    <p class="menu-hint">结果保存在原视频所在文件夹，文件名带「人声」或「环境音」。</p>
+    <p class="menu-hint">{{ hint }}</p>
   </section>
 </template>
 
@@ -44,21 +41,21 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../../../stores/app'
 import { useWorkStore } from '../../../stores/work'
 import { formatBytes, messageOf } from '../../../lib/format'
+import type { SoundAction } from '../../../../src-dashou/types'
 
 interface SoundTab {
-  id: string
+  id: SoundAction
   name: string
   desc: string
+  usage: string
   icon: string
-  badge: string
-  soon: boolean
 }
 
 const TABS: SoundTab[] = [
-  { id: 'extract', name: '提取音频', desc: '保留声音，导出音频文件', icon: 'audio', badge: '', soon: true },
-  { id: 'volume', name: '音量统一', desc: '自动拉平片段响度', icon: 'chart-bar', badge: '直接开始', soon: true },
-  { id: 'denoise', name: '降噪', desc: '压低背景杂音', icon: 'filter', badge: '直接开始', soon: true },
-  { id: 'sound', name: '人声分离', desc: '人声与环境音分开导出', icon: 'microphone', badge: '不到 1 分钟', soon: false }
+  { id: 'extract', name: '提取音频', desc: '视频的声音存成 WAV', usage: '剪辑、配音用', icon: 'audio' },
+  { id: 'loudness', name: '音量统一', desc: '忽大忽小调成一样响', usage: '多条素材、合集', icon: 'chart-bar' },
+  { id: 'denoise', name: '降噪', desc: '去掉底噪、电流声', usage: '口播、录屏、网课', icon: 'filter' },
+  { id: 'separate', name: '人声分离', desc: '人声、配乐各存一份', usage: '去背景音乐、要伴奏', icon: 'microphone' }
 ]
 
 const app = useAppStore()
@@ -66,13 +63,19 @@ const work = useWorkStore()
 
 const firstName = computed(() => {
   const first = work.files[0]
-  if (!first) return '还没有选择视频'
+  if (!first) return '还没有选择视频或音频'
   return work.count > 1 ? `${first.name} 等 ${work.count} 个` : first.name
 })
 
 const subline = computed(() => {
-  if (work.count === 0) return '先添加视频或文件夹，再开始处理'
-  return `视频 · 共 ${work.count} 个 · ${formatBytes(work.totalSize)}`
+  if (work.count === 0) return '先添加视频、音频或文件夹，再开始处理'
+  return `视频或音频 · 共 ${work.count} 个 · ${formatBytes(work.totalSize)}`
+})
+
+const hint = computed(() => {
+  const active = TABS.find((tab) => tab.id === work.action) ?? TABS[0]
+  const folder = work.count > 1 ? '，多个文件放进新建文件夹' : ''
+  return `${active.usage}；结果保存在原文件所在文件夹${folder}。`
 })
 
 async function pick(kind: 'files' | 'folder'): Promise<void> {
@@ -80,19 +83,14 @@ async function pick(kind: 'files' | 'folder'): Promise<void> {
     const result = await app.pickVideos(kind)
     if (result.canceled) return
     if (result.files.length === 0) {
-      MessagePlugin.info('没有找到可以处理的视频。')
+      MessagePlugin.info('没有找到可以处理的视频或音频。')
       return
     }
     const added = work.addFiles(result.files)
-    if (added === 0) MessagePlugin.info('这些视频已经在列表里了。')
+    if (added === 0) MessagePlugin.info('这些文件已经在列表里了。')
   } catch (error) {
     MessagePlugin.error(messageOf(error))
   }
-}
-
-function onTab(id: string): void {
-  if (id === 'sound') return
-  MessagePlugin.info('这个功能还在准备中。')
 }
 </script>
 
@@ -214,13 +212,6 @@ function onTab(id: string): void {
   gap: 2px;
 }
 
-.tab-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
 .tab-name {
   font-size: 13px;
   font-weight: 600;
@@ -229,25 +220,6 @@ function onTab(id: string): void {
 }
 
 .tab-card.active .tab-name {
-  color: var(--fj-accent);
-}
-
-.tab-card.soon .tab-name {
-  color: var(--fj-text-muted);
-}
-
-.tab-badge {
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--fj-fill);
-  color: var(--fj-text-faint);
-  font-size: 9px;
-  line-height: 15px;
-  white-space: nowrap;
-}
-
-.tab-card.active .tab-badge {
-  background: var(--fj-accent-soft-hover);
   color: var(--fj-accent);
 }
 
@@ -263,6 +235,7 @@ function onTab(id: string): void {
 .menu-hint {
   margin: 0 2px;
   font-size: 11px;
+  line-height: 1.5;
   color: var(--fj-text-faint);
 }
 </style>

@@ -2,6 +2,8 @@ import { definePluginApi, type PluginContext } from '@dashou/core'
 import { Center } from './center'
 import type {
   CompleteFfmpegInput,
+  FfmpegProgressInput,
+  ModelPackId,
   StartJobsInput
 } from './types'
 
@@ -42,8 +44,11 @@ const plugin = definePluginApi({
       getCenter().clearFinished()
     },
     revealPath: async (_ctx, path: string) => getCenter().revealPath(path),
-    downloadModel: async () => getCenter().downloadModel(),
-    cancelDownloadModel: async () => getCenter().cancelDownloadModel(),
+    downloadModel: async (_ctx, pack: ModelPackId) => getCenter().downloadModel(pack),
+    cancelDownloadModel: async (_ctx, pack: ModelPackId) => getCenter().cancelDownloadModel(pack),
+    reportFfmpegProgress: async (_ctx, input: FfmpegProgressInput) => {
+      getCenter().reportFfmpegProgress(input)
+    },
     completeFfmpeg: async (_ctx, input: CompleteFfmpegInput) => {
       getCenter().completeFfmpeg(input)
     }

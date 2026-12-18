@@ -2,8 +2,8 @@
   <div class="page home-page">
     <WindowHeader :show-progress="true" :progress="app.overallProgress / 100" :busy="app.hasRunning">
       <template #right>
-        <button type="button" class="model-pill" title="人声分离模型" @click="router.push('/settings')">
-          <span :class="['model-dot', { ready: app.model.ready, downloading: app.model.downloading }]" />
+        <button type="button" class="model-pill" title="密音模型" @click="router.push('/settings')">
+          <span :class="['model-dot', modelState]" />
           <span>{{ modelText }}</span>
         </button>
         <t-button variant="text" shape="circle" title="设置" @click="router.push('/settings')">
@@ -15,14 +15,14 @@
     <div class="page-scroll">
       <div class="home-content">
         <ModuleGrid active="sound" @select="onSelectModule" />
-        <p class="module-tip">当前开放「密音 · 人声分离」，其余工具正在陆续准备中。</p>
+        <p class="module-tip">当前开放「密音」：提取音频、音量统一、降噪、人声分离。</p>
 
         <VideoPicker />
 
         <div class="home-actions">
           <t-button class="next-btn" theme="primary" :disabled="work.count === 0" @click="goSound">
             <template #icon><t-icon name="microphone" /></template>
-            下一步 · 人声分离
+            下一步 · 密音
           </t-button>
         </div>
       </div>
@@ -45,9 +45,19 @@ const app = useAppStore()
 const work = useWorkStore()
 
 const modelText = computed(() => {
-  if (app.model.downloading) return `模型下载 ${Math.round(app.model.progress * 100)}%`
-  if (app.model.ready) return '模型已就绪'
+  const list = [app.models.separate, app.models.denoise]
+  const downloading = list.find((item) => item.downloading)
+  if (downloading) return `模型下载 ${Math.round(downloading.progress * 100)}%`
+  if (list.every((item) => item.ready)) return '模型已就绪'
+  if (list.some((item) => item.ready)) return '模型部分就绪'
   return '模型未下载'
+})
+
+const modelState = computed(() => {
+  const list = [app.models.separate, app.models.denoise]
+  if (list.some((item) => item.downloading)) return 'downloading'
+  if (list.every((item) => item.ready)) return 'ready'
+  return ''
 })
 
 function onSelectModule(id: string): void {
@@ -56,7 +66,7 @@ function onSelectModule(id: string): void {
     return
   }
   if (work.count === 0) {
-    MessagePlugin.info('先在下面添加要处理的视频。')
+    MessagePlugin.info('先在下面添加要处理的视频或音频。')
     return
   }
   void router.push('/sound')

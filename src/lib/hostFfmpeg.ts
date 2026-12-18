@@ -4,27 +4,49 @@ import { invoke, listen, type UnlistenFn } from '@dashou/api'
  * 窗口侧宿主 ffmpeg 封装。
  *
  * `@dashou/api` 的 runFFmpeg() 不暴露退出码，而 core 需要靠退出码判断转码是否成功；
- * 这里直接走 `plugin:ffmpeg|run` 命令与原始事件，拿 runId / code / 日志。
+ * 这里直接走 `plugin:ffmpeg|run` 命令与原始事件，拿 runId / code / 日志 / 进度。
  */
 export interface FfmpegHandle {
   kill: () => Promise<boolean>
+}
+
+export interface HostFfmpegOptions {
+  maxLogBytes?: number
+  durationSeconds?: number
+  onProgress?: (percent: number) => void
 }
 
 interface HostEvent {
   runId?: unknown
   code?: unknown
   text?: unknown
+  time?: unknown
+  progress?: unknown
 }
 
-const MAX_LOG_BYTES = 64 * 1024
+const DEFAULT_MAX_LOG_BYTES = 64 * 1024
+const PROGRESS_INTERVAL_MS = 180
+
+function parseTime(value: unknown): number | null {
+  if (typeof value !== 'string') return null
+  const match = /^(-?)(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/.exec(value.trim())
+  if (!match) return null
+  const seconds = Number(match[2]) * 3600 + Number(match[3]) * 60 + Number(match[4])
+  if (!Number.isFinite(seconds)) return null
+  return match[1] === '-' ? -seconds : seconds
+}
 
 export function runFfmpegInWindow(
   args: string[],
+  options: HostFfmpegOptions,
   onExit: (code: number, logs: string) => void
 ): FfmpegHandle {
+  const maxLogBytes = Math.max(1, options.maxLogBytes ?? DEFAULT_MAX_LOG_BYTES)
   let runId = ''
   let finished = false
   let logs = ''
+  let lastProgressAt = 0
+  let lastPercent = -1
   const unlisteners: UnlistenFn[] = []
   const pending: Array<{ name: string; payload: HostEvent }> = []
 
@@ -33,10 +55,34 @@ export function runFfmpegInWindow(
     pending.length = 0
   }
 
+  const reportProgress = (value: number, force: boolean): void => {
+    if (options.onProgress === undefined) return
+    const percent = Math.min(1, Math.max(0, value))
+    if (percent <= lastPercent + 0.001) return
+    const now = Date.now()
+    if (!force && now - lastProgressAt < PROGRESS_INTERVAL_MS) return
+    lastProgressAt = now
+    lastPercent = percent
+    options.onProgress(percent)
+  }
+
   const handleEvent = (name: string, payload: HostEvent): void => {
     if (finished) return
     if (name === 'ffmpeg:log' && typeof payload.text === 'string') {
-      if (logs.length < MAX_LOG_BYTES) logs += payload.text
+      logs += payload.text
+      if (logs.length > maxLogBytes) logs = logs.slice(logs.length - maxLogBytes)
+      return
+    }
+    if (name === 'ffmpeg:progress') {
+      if (payload.progress === 'end') {
+        reportProgress(1, true)
+        return
+      }
+      const duration = options.durationSeconds
+      if (duration === undefined || duration <= 0) return
+      const seconds = parseTime(payload.time)
+      if (seconds === null) return
+      reportProgress(seconds / duration, false)
       return
     }
     if (name === 'ffmpeg:exit') {

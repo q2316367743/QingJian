@@ -6,6 +6,8 @@
 
 extern crate sherpa_onnx_sys as _;
 
+mod denoise;
+
 use std::env;
 use std::ffi::CString;
 use std::fs::{self, File, OpenOptions};
@@ -116,6 +118,9 @@ impl Drop for OutputGuard {
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
+    if args.len() >= 2 && args[1] == "denoise" {
+        return denoise::run(&args[2..]);
+    }
     if args.len() != 6 {
         eprintln!("参数不正确");
         return ExitCode::from(2);

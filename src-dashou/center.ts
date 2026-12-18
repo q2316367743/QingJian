@@ -1,18 +1,25 @@
+import { existsSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import type { PluginContext } from '@dashou/core'
 import { FfmpegBridge } from './ffmpeg'
 import { JobQueue } from './jobs'
-import { ModelManager } from './model'
+import { MODEL_PACK_IDS, ModelManager } from './model'
 import { pickVideos } from './pick'
+import { SOUND_ACTIONS, isSoundFile } from './features/sound/rules'
 import {
   type BootstrapState,
   type CompleteFfmpegInput,
+  type FfmpegProgressInput,
+  type ModelPackId,
   type PickedResult,
   type SeparateMode,
+  type SoundAction,
   type StartJobsInput,
   type StartJobsResult
 } from './types'
 
-const MODES: SeparateMode[] = ['vocals', 'accompaniment', 'both']
+const MODES: SeparateMode[] = ['vocals', 'music', 'both']
 
 export class Center {
   readonly model: ModelManager
@@ -34,20 +41,22 @@ export class Center {
 
   async bootstrap(): Promise<BootstrapState> {
     const info = await this.ctx.plugin.info()
+    const models = this.model.snapshots()
     return {
       version: info.version,
       platform: process.platform,
-      model: this.model.snapshot(),
+      model: models.separate,
+      models,
       jobs: this.queue.snapshot()
     }
   }
 
-  downloadModel(): ReturnType<ModelManager['startDownload']> {
-    return this.model.startDownload()
+  downloadModel(pack: ModelPackId): ReturnType<ModelManager['startDownload']> {
+    return this.model.startDownload(this.packOf(pack))
   }
 
-  cancelDownloadModel(): ReturnType<ModelManager['cancelDownload']> {
-    return this.model.cancelDownload()
+  cancelDownloadModel(pack: ModelPackId): ReturnType<ModelManager['cancelDownload']> {
+    return this.model.cancelDownload(this.packOf(pack))
   }
 
   pickVideos(kind: 'files' | 'folder'): Promise<PickedResult> {
@@ -55,10 +64,16 @@ export class Center {
   }
 
   startJobs(input: StartJobsInput): StartJobsResult {
-    const mode = MODES.includes(input?.mode) ? input.mode : null
-    if (mode === null) throw new Error('请选择要保留的内容。')
-    const files = Array.isArray(input?.files) ? input.files.filter((item) => typeof item === 'string') : []
-    return this.queue.start(files, mode)
+    if (!input || typeof input !== 'object') throw new Error('请选择要做的事。')
+    const action: SoundAction | null = SOUND_ACTIONS.includes(input.action) ? input.action : null
+    if (action === null) throw new Error('请选择要做的事。')
+    const mode = MODES.includes(input.mode) ? input.mode : 'both'
+    const files = Array.isArray(input.files)
+      ? input.files.filter(
+          (item) => typeof item === 'string' && isSoundFile(item) && existsSync(item)
+        )
+      : []
+    return this.queue.start(files, action, mode)
   }
 
   cancelJob(id: string): void {
@@ -74,8 +89,24 @@ export class Center {
   }
 
   async revealPath(path: string): Promise<void> {
-    if (typeof path !== 'string' || path === '') return
-    await this.ctx.opener.revealItemInDir(path)
+    if (typeof path !== 'string' || path.trim() === '') throw new Error('找不到要显示的文件。')
+    const target = resolve(path)
+    const known = this.queue.snapshot().jobs.some((job) =>
+      job.outputs.some((output) => resolve(output) === target)
+    )
+    if (!known) {
+      const info = await stat(target).catch(() => null)
+      if (info === null || !info.isFile()) throw new Error('找不到要显示的文件。')
+    }
+    await this.ctx.opener.revealItemInDir(target)
+  }
+
+  reportFfmpegProgress(input: FfmpegProgressInput): void {
+    if (!input || typeof input.runId !== 'string') return
+    this.bridge.progress({
+      runId: input.runId,
+      percent: typeof input.percent === 'number' ? input.percent : 0
+    })
   }
 
   completeFfmpeg(input: CompleteFfmpegInput): void {
@@ -89,5 +120,9 @@ export class Center {
 
   shutdown(): Promise<void> {
     return this.queue.shutdown()
+  }
+
+  private packOf(pack: ModelPackId): ModelPackId {
+    return MODEL_PACK_IDS.includes(pack) ? pack : 'separate'
   }
 }

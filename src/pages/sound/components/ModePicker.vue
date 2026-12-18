@@ -2,7 +2,7 @@
   <section class="mode-picker" aria-label="输出内容">
     <div class="section-head">
       <h3>保留什么</h3>
-      <span>选择要导出的内容，开始后按队列逐个处理。</span>
+      <span>导出的 WAV 名字带「人声」「伴奏」。</span>
     </div>
     <div class="mode-cards" role="radiogroup" aria-label="人声分离输出">
       <button
@@ -37,9 +37,9 @@ interface ModeOption {
 }
 
 const OPTIONS: ModeOption[] = [
-  { id: 'vocals', label: '只保留人声', desc: '去掉环境音，留下说话与演唱', icon: 'microphone' },
-  { id: 'accompaniment', label: '只保留环境音', desc: '去掉人声，留下配乐与现场声', icon: 'sound' },
-  { id: 'both', label: '两份都导出', desc: '人声和环境音各保存一份', icon: 'layers' }
+  { id: 'vocals', label: '只要人声', desc: '去掉背景音乐', icon: 'microphone' },
+  { id: 'music', label: '只要配乐', desc: '去掉说话声', icon: 'music' },
+  { id: 'both', label: '两份都要', desc: '各存一个 WAV', icon: 'layers' }
 ]
 
 const work = useWorkStore()

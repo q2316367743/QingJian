@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "typecheck": "vue-tsc -b",
+    "test": "node --test src-dashou/features/sound/rules.test.ts",
     "preview": "vite preview",
     "plugin:dev": "dashou-plugin dev",
     "plugin:build": "dashou-plugin build"

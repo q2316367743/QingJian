@@ -33,10 +33,13 @@
 
         <section class="panel fj-card">
           <div class="panel-head">
-            <h3>人声分离模型</h3>
-            <span>模型只保存在本机，视频不会上传。</span>
+            <h3>密音模型</h3>
+            <span>模型只保存在本机，文件不会上传。</span>
           </div>
-          <ModelBar />
+          <div class="model-list">
+            <ModelBar pack="separate" />
+            <ModelBar pack="denoise" />
+          </div>
         </section>
 
         <section class="panel fj-card">
@@ -44,7 +47,7 @@
             <h3>关于轻剪</h3>
             <span>版本 {{ versionText }}</span>
           </div>
-          <p class="about-text">把视频里的人声和环境音分开，导出音频保存在原视频所在文件夹。</p>
+          <p class="about-text">提取音频、统一音量、降噪，分离人声与配乐；结果保存在原文件所在文件夹。</p>
         </section>
       </div>
     </div>
@@ -125,6 +128,12 @@ function back(): void {
   font-size: 11px;
   color: var(--fj-text-faint);
   text-align: right;
+}
+
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .theme-options {

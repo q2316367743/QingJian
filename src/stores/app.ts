@@ -7,23 +7,33 @@ import {
   EVENTS,
   type JobItem,
   type JobState,
+  type ModelEventPayload,
+  type ModelPackId,
   type ModelState,
   type PickedResult,
   type StartJobsInput,
   type StartJobsResult
 } from '../../src-dashou/types'
 
-const MODEL_TOTAL = 66_762_795
+const PACK_TOTAL: Record<ModelPackId, number> = {
+  separate: 66_762_795,
+  denoise: 10_596_848
+}
 
-function emptyModel(): ModelState {
+function emptyModel(pack: ModelPackId): ModelState {
   return {
     ready: false,
     downloading: false,
     progress: 0,
     received: 0,
-    total: MODEL_TOTAL,
-    error: ''
+    total: PACK_TOTAL[pack],
+    error: '',
+    notice: ''
   }
+}
+
+function emptyModels(): Record<ModelPackId, ModelState> {
+  return { separate: emptyModel('separate'), denoise: emptyModel('denoise') }
 }
 
 export const useAppStore = defineStore('app', () => {
@@ -31,7 +41,8 @@ export const useAppStore = defineStore('app', () => {
   const bootError = ref('')
   const version = ref('')
   const platform = ref('')
-  const model = ref<ModelState>(emptyModel())
+  const models = ref<Record<ModelPackId, ModelState>>(emptyModels())
+  const model = computed(() => models.value.separate)
   const jobs = ref<JobItem[]>([])
   const running = ref(false)
   const currentId = ref<string | null>(null)
@@ -43,7 +54,6 @@ export const useAppStore = defineStore('app', () => {
     if (jobs.value.length === 0) return 0
     const total = jobs.value.reduce((sum, job) => {
       if (job.status === 'done') return sum + 1
-      if (job.status === 'failed' || job.status === 'canceled') return sum + job.progress
       return sum + job.progress
     }, 0)
     return Math.round((total / jobs.value.length) * 100)
@@ -56,8 +66,19 @@ export const useAppStore = defineStore('app', () => {
   )
   const hasRunning = computed(() => running.value || activeCount.value > 0)
 
-  function applyModel(next: ModelState): void {
-    model.value = next
+  function applyModel(next: ModelEventPayload): void {
+    const state: ModelState = {
+      ready: next.ready,
+      downloading: next.downloading,
+      progress: next.progress,
+      received: next.received,
+      total: next.total,
+      error: next.error,
+      notice: next.notice
+    }
+    if (next.packId === 'separate' || next.packId === 'denoise') {
+      models.value[next.packId] = state
+    }
   }
 
   function applyJobs(next: JobState): void {
@@ -71,7 +92,10 @@ export const useAppStore = defineStore('app', () => {
       const state = await api.bootstrap()
       version.value = state.version
       platform.value = state.platform
-      applyModel(state.model)
+      models.value = {
+        separate: state.models?.separate ?? state.model,
+        denoise: state.models?.denoise ?? emptyModel('denoise')
+      }
       applyJobs(state.jobs)
       ready.value = true
     } catch (error) {
@@ -81,7 +105,7 @@ export const useAppStore = defineStore('app', () => {
 
   async function subscribe(): Promise<void> {
     if (subscribed) return
-    const offModel = await listen<ModelState>(EVENTS.MODEL, (event) => applyModel(event.payload))
+    const offModel = await listen<ModelEventPayload>(EVENTS.MODEL, (event) => applyModel(event.payload))
     try {
       const offJobs = await listen<JobState>(EVENTS.JOB, (event) => applyJobs(event.payload))
       unlisteners.push(offModel, offJobs)
@@ -116,12 +140,15 @@ export const useAppStore = defineStore('app', () => {
     await api.revealPath(path)
   }
 
-  async function downloadModel(): Promise<void> {
-    model.value = await api.downloadModel()
+  async function downloadModel(pack: ModelPackId = 'separate'): Promise<ModelState> {
+    const next = await api.downloadModel(pack)
+    models.value[pack] = { ...next, notice: '' }
+    return next
   }
 
-  async function cancelDownloadModel(): Promise<void> {
-    model.value = await api.cancelDownloadModel()
+  async function cancelDownloadModel(pack: ModelPackId = 'separate'): Promise<void> {
+    const next = await api.cancelDownloadModel(pack)
+    models.value[pack] = next
   }
 
   return {
@@ -129,6 +156,7 @@ export const useAppStore = defineStore('app', () => {
     bootError,
     version,
     platform,
+    models,
     model,
     jobs,
     running,

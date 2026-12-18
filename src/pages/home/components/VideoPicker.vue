@@ -1,11 +1,11 @@
 <template>
-  <section class="picker" aria-label="待处理视频">
+  <section class="picker" aria-label="待处理文件">
     <div class="cards">
       <button type="button" class="pick-card fj-drop" @click="pickFiles">
         <span class="card-icon"><t-icon name="add" /></span>
         <span class="card-text">
-          <strong>添加视频</strong>
-          <span>点击选择单个或多个视频</span>
+          <strong>添加视频或音频</strong>
+          <span>点击选择单个或多个文件</span>
         </span>
       </button>
 
@@ -13,19 +13,19 @@
         <span class="card-icon target"><t-icon name="folder-open" /></span>
         <span class="card-text">
           <strong>导出位置</strong>
-          <span>结果保存在原视频所在文件夹</span>
+          <span>结果保存在原文件所在文件夹</span>
         </span>
       </div>
     </div>
 
     <p class="hint">
-      支持单个视频或多个视频，也可以
+      支持视频和音频，也可以
       <button type="button" class="link-btn" @click="pickFolder">选择整个文件夹</button>
     </p>
 
     <div v-if="work.count > 0" class="selected fj-card-flat">
       <div class="selected-head">
-        <span class="selected-title">已选 {{ work.count }} 个视频 · {{ formatBytes(work.totalSize) }}</span>
+        <span class="selected-title">已选 {{ work.count }} 个文件 · {{ formatBytes(work.totalSize) }}</span>
         <button type="button" class="link-btn" @click="work.clearFiles()">清空</button>
       </div>
       <div class="file-list">
@@ -56,11 +56,11 @@ async function pick(kind: 'files' | 'folder'): Promise<void> {
     const result = await app.pickVideos(kind)
     if (result.canceled) return
     if (result.files.length === 0) {
-      MessagePlugin.info('没有找到可以处理的视频。')
+      MessagePlugin.info('没有找到可以处理的视频或音频。')
       return
     }
     const added = work.addFiles(result.files)
-    if (added === 0) MessagePlugin.info('这些视频已经在上面的列表里了。')
+    if (added === 0) MessagePlugin.info('这些文件已经在上面的列表里了。')
   } catch (error) {
     MessagePlugin.error(messageOf(error))
   }

@@ -1,7 +1,7 @@
 <template>
   <div class="page sound-page">
     <WindowHeader
-      title="密音 · 人声分离"
+      :title="pageTitle"
       :back="true"
       :show-progress="true"
       :progress="app.overallProgress / 100"
@@ -18,14 +18,15 @@
     <div class="page-scroll">
       <div class="sound-content">
         <SoundMenu />
-        <ModePicker />
-        <ModelBar />
+        <ModePicker v-if="work.action === 'separate'" />
+        <ModelBar v-if="work.action === 'denoise'" pack="denoise" />
+        <ModelBar v-else-if="work.action === 'separate'" pack="separate" />
         <JobList />
       </div>
     </div>
 
     <footer class="sound-footer">
-      <span class="footer-note">结果保存在原视频所在文件夹</span>
+      <span class="footer-note">{{ footerNote }}</span>
       <div class="footer-actions">
         <t-button v-if="app.hasRunning" variant="outline" @click="cancelAll">取消全部</t-button>
         <t-button
@@ -35,8 +36,8 @@
           :loading="starting"
           @click="start"
         >
-          <template #icon><t-icon name="microphone" /></template>
-          开始分离{{ work.count > 0 ? `（${work.count}）` : '' }}
+          <template #icon><t-icon :name="startIcon" /></template>
+          {{ actionLabel(work.action) }}{{ work.count > 0 ? `（${work.count}）` : '' }}
         </t-button>
       </div>
     </footer>
@@ -44,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
@@ -54,12 +55,33 @@ import ModePicker from './components/ModePicker.vue'
 import JobList from './components/JobList.vue'
 import { useAppStore } from '../../stores/app'
 import { useWorkStore } from '../../stores/work'
-import { messageOf } from '../../lib/format'
+import { actionLabel, messageOf } from '../../lib/format'
+import type { ModelPackId } from '../../../src-dashou/types'
 
 const router = useRouter()
 const app = useAppStore()
 const work = useWorkStore()
 const starting = ref(false)
+
+const pageTitle = computed(() => `密音 · ${actionLabel(work.action)}`)
+const footerNote = computed(() =>
+  work.count > 1 ? '结果保存在原文件所在文件夹，多个文件放进新建文件夹' : '结果保存在原文件所在文件夹'
+)
+const startIcon = computed(() => {
+  if (work.action === 'extract') return 'audio'
+  if (work.action === 'loudness') return 'chart-bar'
+  if (work.action === 'denoise') return 'filter'
+  return 'microphone'
+})
+const modelPack = computed<ModelPackId | null>(() => {
+  if (work.action === 'separate') return 'separate'
+  if (work.action === 'denoise') return 'denoise'
+  return null
+})
+
+function missingModelText(): string {
+  return modelPack.value === 'denoise' ? '先下载降噪模型。' : '先下载人声分离模型。'
+}
 
 function back(): void {
   void router.push('/')
@@ -67,25 +89,27 @@ function back(): void {
 
 async function start(): Promise<void> {
   if (work.count === 0) {
-    MessagePlugin.info('先添加要处理的视频。')
+    MessagePlugin.info('先添加要处理的视频或音频。')
     return
   }
-  if (!app.model.ready) {
-    MessagePlugin.warning('先下载人声分离模型。')
+  const pack = modelPack.value
+  if (pack !== null && !app.models[pack].ready) {
+    MessagePlugin.warning(missingModelText())
     return
   }
   starting.value = true
   try {
     const result = await app.startJobs({
       files: work.files.map((file) => file.path),
+      action: work.action,
       mode: work.mode
     })
     if (!result.modelReady) {
-      MessagePlugin.warning('先下载人声分离模型。')
+      MessagePlugin.warning(missingModelText())
       return
     }
     if (result.jobIds.length === 0) {
-      MessagePlugin.info('没有可以处理的视频。')
+      MessagePlugin.info('没有可以处理的文件。')
       return
     }
     work.clearFiles()

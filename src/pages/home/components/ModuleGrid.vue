@@ -73,7 +73,7 @@ const GROUPS: ModuleGroup[] = [
     modules: [
       { id: 'organize', name: '整理', desc: '按类型起名归档', icon: 'folder', soon: true },
       { id: 'convert', name: '转换', desc: '换格式、压体积', icon: 'refresh', soon: true },
-      { id: 'sound', name: '密音', desc: '分开人声和环境音', icon: 'microphone', soon: false },
+      { id: 'sound', name: '密音', desc: '提取音频、统一音量、降噪、分离', icon: 'microphone', soon: false },
       { id: 'review', name: '审片', desc: '发出去前先查一遍', icon: 'play-circle', soon: true }
     ]
   }

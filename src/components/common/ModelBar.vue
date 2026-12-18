@@ -1,14 +1,14 @@
 <template>
-  <section class="model-bar fj-card-flat" :class="{ ready: app.model.ready }" aria-label="人声分离模型">
+  <section class="model-bar fj-card-flat" :class="{ ready: state.ready }" :aria-label="modelName">
     <div class="model-info">
       <span class="model-icon"><t-icon name="cloud" /></span>
       <div class="model-text">
         <strong>{{ title }}</strong>
         <span>{{ detail }}</span>
         <t-progress
-          v-if="app.model.downloading"
+          v-if="state.downloading"
           class="model-progress"
-          :percentage="percentOf(app.model.progress)"
+          :percentage="percentOf(state.progress)"
           :label="false"
           theme="line"
           size="small"
@@ -17,9 +17,9 @@
       </div>
     </div>
     <div class="model-actions">
-      <t-button v-if="app.model.downloading" variant="outline" size="small" @click="cancel">取消下载</t-button>
-      <t-button v-else-if="!app.model.ready" theme="primary" size="small" @click="download">
-        {{ app.model.error ? '重新下载' : '下载模型' }}
+      <t-button v-if="state.downloading" variant="outline" size="small" @click="cancel">取消下载</t-button>
+      <t-button v-else-if="!state.ready" theme="primary" size="small" @click="download">
+        {{ state.error ? '重新下载' : '下载模型' }}
       </t-button>
       <t-tag v-else theme="success" variant="light" size="small">已就绪</t-tag>
     </div>
@@ -31,28 +31,35 @@ import { computed } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../../stores/app'
 import { formatBytes, messageOf, percentOf } from '../../lib/format'
+import type { ModelPackId } from '../../../src-dashou/types'
 
+const props = withDefaults(defineProps<{ pack?: ModelPackId }>(), { pack: 'separate' })
 const app = useAppStore()
 
+const state = computed(() => app.models[props.pack])
+const modelName = computed(() => (props.pack === 'denoise' ? '降噪模型' : '人声分离模型'))
+const sizeHint = computed(() => (props.pack === 'denoise' ? '约 10 MB' : '约 64 MB'))
+
 const title = computed(() => {
-  if (app.model.ready) return '人声分离模型'
-  if (app.model.downloading) return '正在下载人声分离模型'
-  return '需要下载人声分离模型'
+  if (state.value.ready) return modelName.value
+  if (state.value.downloading) return `正在下载${modelName.value}`
+  return `需要下载${modelName.value}`
 })
 
 const detail = computed(() => {
-  if (app.model.downloading) {
-    const percent = percentOf(app.model.progress)
-    return `${percent}% · ${formatBytes(app.model.received)} / ${formatBytes(app.model.total)}`
+  if (state.value.downloading) {
+    const percent = percentOf(state.value.progress)
+    return `${percent}% · ${formatBytes(state.value.received)} / ${formatBytes(state.value.total)}`
   }
-  if (app.model.ready) return '模型已保存在本机，随时可以开始处理。'
-  if (app.model.error) return app.model.error
-  return '首次使用需要下载约 64 MB 的模型文件，之后无需再次下载。'
+  if (state.value.ready) return '模型已保存在本机，随时可以开始处理。'
+  if (state.value.error) return state.value.error
+  return `首次使用需要下载${sizeHint.value}的模型文件，之后无需再次下载。`
 })
 
 async function download(): Promise<void> {
   try {
-    await app.downloadModel()
+    const next = await app.downloadModel(props.pack)
+    if (next.notice) MessagePlugin.info(next.notice)
   } catch (error) {
     MessagePlugin.error(messageOf(error))
   }
@@ -60,7 +67,7 @@ async function download(): Promise<void> {
 
 async function cancel(): Promise<void> {
   try {
-    await app.cancelDownloadModel()
+    await app.cancelDownloadModel(props.pack)
   } catch (error) {
     MessagePlugin.error(messageOf(error))
   }

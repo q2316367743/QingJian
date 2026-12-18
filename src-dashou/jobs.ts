@@ -1,83 +1,41 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, rm, stat } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
-import { availableParallelism } from 'node:os'
+import { rm, stat } from 'node:fs/promises'
+import { basename, dirname } from 'node:path'
 import type { PluginContext } from '@dashou/core'
 import type { FfmpegBridge } from './ffmpeg'
 import type { ModelManager } from './model'
 import { SidecarRunner } from './sidecar'
-import { CanceledError, canceledError, errorText } from './lib/util'
+import { CanceledError, canceledError, conclusionText, errorText } from './lib/util'
+import { createUniqueFolder, fileExistsSync, pathKey, removeIfEmpty } from './lib/fsUtil'
+import { processSoundJob, type OutputContext } from './features/sound/service'
+import { MIYIN_BATCH_FOLDER_PREFIX, timestampedFolderName } from './features/sound/rules'
 import {
   EVENTS,
   type JobItem,
   type JobState,
   type SeparateMode,
+  type SoundAction,
   type StartJobsResult
 } from './types'
 
-const SAMPLE_RATE = '44100'
-const FFMPEG_TIMEOUT_MS = 15 * 60_000
 const EMIT_INTERVAL_MS = 120
-const STEM_LABELS: Record<'vocals' | 'accompaniment', string> = {
-  vocals: '人声',
-  accompaniment: '环境音'
+
+interface BatchState {
+  single: boolean
+  folder: string | null
+  reserved: Set<string>
+  remaining: number
 }
 
-type Stem = 'vocals' | 'accompaniment'
-
-function stemsOf(mode: SeparateMode): Stem[] {
-  if (mode === 'vocals') return ['vocals']
-  if (mode === 'accompaniment') return ['accompaniment']
-  return ['vocals', 'accompaniment']
+interface JobMeta {
+  batchId: string
 }
 
-function decodeArgs(input: string, output: string): string[] {
-  return [
-    '-y',
-    '-i',
-    input,
-    '-vn',
-    '-sn',
-    '-dn',
-    '-af',
-    'aresample=async=1:first_pts=0',
-    '-ac',
-    '2',
-    '-ar',
-    SAMPLE_RATE,
-    '-f',
-    'f32le',
-    '-c:a',
-    'pcm_f32le',
-    output
-  ]
-}
-
-function encodeArgs(input: string, output: string): string[] {
-  return [
-    '-y',
-    '-f',
-    'f32le',
-    '-ar',
-    SAMPLE_RATE,
-    '-ac',
-    '2',
-    '-i',
-    input,
-    '-c:a',
-    'pcm_s16le',
-    '-rf64',
-    'auto',
-    output
-  ]
-}
-
-function workerThreads(): number {
-  return Math.min(12, Math.max(2, availableParallelism() - 2))
-}
-
+/** 任务队列：逐个小文件顺序处理；同一次提交的多个文件共用同一个新建输出文件夹。 */
 export class JobQueue {
   private readonly jobs: JobItem[] = []
+  private readonly meta = new Map<string, JobMeta>()
+  private readonly batches = new Map<string, BatchState>()
   private readonly sidecar: SidecarRunner
   private loop: Promise<void> | null = null
   private currentId: string | null = null
@@ -100,14 +58,44 @@ export class JobQueue {
     }
   }
 
-  start(files: string[], mode: SeparateMode): StartJobsResult {
-    if (!this.model.isReady()) return { jobIds: [], modelReady: false }
-    const ids: string[] = []
+  start(files: string[], action: SoundAction, mode: SeparateMode): StartJobsResult {
+    const pack = action === 'separate' ? 'separate' : action === 'denoise' ? 'denoise' : null
+    if (pack !== null && !this.model.isReady(pack)) return { jobIds: [], modelReady: false }
+    const accepted: string[] = []
+    const seen = new Set<string>()
     for (const path of files) {
-      if (typeof path !== 'string' || path === '' || typeof mode !== 'string') continue
-      ids.push(this.enqueue(path, mode))
+      if (typeof path !== 'string' || path === '') continue
+      const key = pathKey(path)
+      if (seen.has(key)) continue
+      seen.add(key)
+      accepted.push(path)
     }
-    if (ids.length === 0) throw new Error('没有可处理的视频。')
+    if (accepted.length === 0) throw new Error('没有可以处理的视频或音频。')
+    const batchId = randomUUID()
+    const batch: BatchState = {
+      single: accepted.length === 1,
+      folder: null,
+      reserved: new Set<string>(),
+      remaining: accepted.length
+    }
+    this.batches.set(batchId, batch)
+    const ids: string[] = []
+    for (const path of accepted) {
+      const id = randomUUID()
+      this.jobs.push({
+        id,
+        path,
+        name: basename(path),
+        action,
+        mode,
+        status: 'pending',
+        progress: 0,
+        message: '',
+        outputs: []
+      })
+      this.meta.set(id, { batchId })
+      ids.push(id)
+    }
     this.emitJobs(true)
     if (this.loop === null) this.loop = this.runLoop()
     return { jobIds: ids, modelReady: true }
@@ -119,6 +107,7 @@ export class JobQueue {
     if (job.status === 'pending') {
       job.status = 'canceled'
       job.message = '已取消'
+      this.releaseBatch(job.id)
       this.emitJobs(true)
       return
     }
@@ -131,6 +120,7 @@ export class JobQueue {
       if (job.status === 'pending') {
         job.status = 'canceled'
         job.message = '已取消'
+        this.releaseBatch(job.id)
         changed = true
       }
     }
@@ -162,22 +152,6 @@ export class JobQueue {
     this.emitJobs(true)
   }
 
-  private enqueue(path: string, mode: SeparateMode): string {
-    const id = randomUUID()
-    const job: JobItem = {
-      id,
-      path,
-      name: basename(path),
-      mode,
-      status: 'pending',
-      progress: 0,
-      message: '',
-      outputs: []
-    }
-    this.jobs.push(job)
-    return id
-  }
-
   private async runLoop(): Promise<void> {
     try {
       for (;;) {
@@ -202,66 +176,70 @@ export class JobQueue {
     }
   }
 
+  private async folderOf(batch: BatchState, job: JobItem): Promise<string> {
+    if (batch.folder !== null) return batch.folder
+    if (batch.single) {
+      batch.folder = dirname(job.path)
+      return batch.folder
+    }
+    const folder = await createUniqueFolder(
+      dirname(job.path),
+      timestampedFolderName(MIYIN_BATCH_FOLDER_PREFIX, new Date())
+    )
+    batch.folder = folder
+    return folder
+  }
+
   private async process(job: JobItem, signal: AbortSignal): Promise<void> {
-    const workDir = join(this.ctx.paths.temp, `qingjian-${job.id}`)
-    const inputF32 = join(workDir, 'input.f32')
-    const stemsDir = join(workDir, 'stems')
+    const batch = this.batches.get(this.meta.get(job.id)?.batchId ?? '')
+    const jobReserved: string[] = []
     try {
-      await mkdir(stemsDir, { recursive: true })
-      this.setStage(job, 'decoding', 0.04)
-      await this.bridge.run(decodeArgs(job.path, inputF32), signal, FFMPEG_TIMEOUT_MS)
-      const decoded = await stat(inputF32).catch(() => null)
-      if (signal.aborted) throw canceledError()
-      if (!decoded || decoded.size < 8) throw new Error('无法读取这个视频，请换一个文件试试。')
-
-      this.setStage(job, 'separating', 0.08)
-      const stems = stemsOf(job.mode)
-      const modeArg = job.mode === 'both' ? 'both' : job.mode
-      const outcome = await this.sidecar.run(
-        [inputF32, this.model.filePath, stemsDir, modeArg, String(workerThreads())],
-        {
-          signal,
-          onProgress: (value) => {
-            if (signal.aborted) return
-            job.progress = Math.min(0.9, 0.08 + value * 0.82)
-            this.emitJobs(false)
-          }
+      if (!batch) throw new Error('任务状态丢失，请重新提交。')
+      const folder = await this.folderOf(batch, job)
+      const out: OutputContext = {
+        folder,
+        single: batch.single,
+        taken: (candidate) =>
+          batch.reserved.has(pathKey(candidate)) || fileExistsSync(candidate),
+        reserve: (path) => {
+          const key = pathKey(path)
+          batch.reserved.add(key)
+          jobReserved.push(key)
+        },
+        update: (status, progress, force) => {
+          job.status = status
+          job.progress = Math.min(1, Math.max(0, progress))
+          this.emitJobs(force === true)
         }
+      }
+      const result = await processSoundJob(
+        { ctx: this.ctx, bridge: this.bridge, sidecar: this.sidecar, model: this.model },
+        job,
+        signal,
+        out
       )
-      if (signal.aborted || outcome.aborted) throw canceledError()
-      if (outcome.stderr !== '') this.ctx.log(`分离器输出：${outcome.stderr.slice(0, 800)}`, 'warn')
-      if (outcome.code !== 0) throw new Error('人声分离失败，请重试。')
-
-      const stemFiles: Array<{ stem: Stem; path: string }> = []
-      for (const stem of stems) {
-        const stemPath = join(stemsDir, `${stem}.f32`)
-        const info = await stat(stemPath).catch(() => null)
-        if (!info || info.size < 8) throw new Error('人声分离失败，请重试。')
-        stemFiles.push({ stem, path: stemPath })
+      let invalid = false
+      for (const path of result.outputs) {
+        const info = await stat(path).catch(() => null)
+        if (info === null || info.size === 0) invalid = true
       }
-
-      this.setStage(job, 'encoding', 0.92)
-      for (let index = 0; index < stemFiles.length; index += 1) {
-        const item = stemFiles[index]
-        const outputPath = await this.uniqueOutputPath(job.path, STEM_LABELS[item.stem])
-        try {
-          await this.bridge.run(encodeArgs(item.path, outputPath), signal, FFMPEG_TIMEOUT_MS)
-          const info = await stat(outputPath).catch(() => null)
-          if (!info || info.size === 0) throw new Error('视频处理失败，请重试。')
-          job.outputs = [...job.outputs, outputPath]
-          job.progress = 0.92 + (0.08 * (index + 1)) / stemFiles.length
-          this.emitJobs(false)
-        } catch (error) {
-          await rm(outputPath, { force: true }).catch(() => undefined)
-          throw error
-        }
+      if (invalid) {
+        for (const path of result.outputs) await rm(path, { force: true }).catch(() => undefined)
+        throw new Error('文件没有保存成功，请重试。')
       }
-
+      if (signal.aborted) {
+        for (const path of result.outputs) await rm(path, { force: true }).catch(() => undefined)
+        throw canceledError()
+      }
+      job.outputs = result.outputs
       job.status = 'done'
       job.progress = 1
-      job.message = ''
+      job.message = result.message
       this.emitJobs(true)
     } catch (error) {
+      if (batch) {
+        for (const key of jobReserved) batch.reserved.delete(key)
+      }
       if (signal.aborted || error instanceof CanceledError) {
         job.status = 'canceled'
         job.message = '已取消'
@@ -269,33 +247,26 @@ export class JobQueue {
       } else {
         this.ctx.log(`处理失败 ${job.name}：${errorText(error)}`, 'error')
         job.status = 'failed'
-        job.message = errorText(error) || '处理失败，请重试。'
+        job.message = conclusionText(error)
         this.emitJobs(true)
       }
     } finally {
-      await rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+      this.releaseBatch(job.id)
     }
   }
 
-  private setStage(job: JobItem, status: JobItem['status'], progress: number): void {
-    job.status = status
-    job.progress = progress
-    this.emitJobs(true)
-  }
-
-  private async uniqueOutputPath(sourcePath: string, label: string): Promise<string> {
-    const dir = dirname(sourcePath)
-    const rawName = basename(sourcePath)
-    const dot = rawName.lastIndexOf('.')
-    const base = dot > 0 ? rawName.slice(0, dot) : rawName
-    for (let index = 0; index < 1000; index += 1) {
-      const suffix = index === 0 ? `_${label}.wav` : `_${label}_${index}.wav`
-      const candidate = join(dir, `${base}${suffix}`)
-      if (candidate === sourcePath) continue
-      const exists = await stat(candidate).then(() => true).catch(() => false)
-      if (!exists) return candidate
+  private releaseBatch(jobId: string): void {
+    const meta = this.meta.get(jobId)
+    if (!meta) return
+    this.meta.delete(jobId)
+    const batch = this.batches.get(meta.batchId)
+    if (!batch) return
+    batch.remaining -= 1
+    if (batch.remaining > 0) return
+    this.batches.delete(meta.batchId)
+    if (!batch.single && batch.folder !== null) {
+      void removeIfEmpty(batch.folder).catch(() => undefined)
     }
-    throw new Error('同一目录下同名文件太多，无法保存结果。')
   }
 
   private emitJobs(force: boolean): void {

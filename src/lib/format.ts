@@ -1,4 +1,4 @@
-import type { JobItem, JobStatus, SeparateMode } from '../../src-dashou/types'
+import type { JobItem, JobStatus, SeparateMode, SoundAction } from '../../src-dashou/types'
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
@@ -18,22 +18,41 @@ export function percentOf(value: number): number {
   return Math.round(Math.min(1, Math.max(0, value)) * 100)
 }
 
+export function actionLabel(action: SoundAction): string {
+  if (action === 'extract') return '提取音频'
+  if (action === 'loudness') return '音量统一'
+  if (action === 'denoise') return '降噪'
+  return '人声分离'
+}
+
 export function modeLabel(mode: SeparateMode): string {
-  if (mode === 'vocals') return '只保留人声'
-  if (mode === 'accompaniment') return '只保留环境音'
-  return '两份都导出'
+  if (mode === 'vocals') return '只要人声'
+  if (mode === 'music') return '只要配乐'
+  return '两份都要'
+}
+
+export function jobTag(job: JobItem): string {
+  return job.action === 'separate' ? modeLabel(job.mode) : actionLabel(job.action)
 }
 
 export function statusLabel(status: JobStatus): string {
   switch (status) {
     case 'pending':
       return '等待处理'
+    case 'measuring':
+      return '正在量音量'
     case 'decoding':
-      return '正在读取视频'
+      return '正在读取文件'
+    case 'adjusting':
+      return '正在调整音量'
+    case 'denoising':
+      return '正在降噪'
     case 'separating':
-      return '正在分离人声与环境音'
+      return '正在分离人声与配乐'
+    case 'extracting':
+      return '正在提取音频'
     case 'encoding':
-      return '正在生成音频文件'
+      return '正在保存结果'
     case 'done':
       return '已完成'
     case 'failed':
@@ -45,7 +64,10 @@ export function statusLabel(status: JobStatus): string {
 
 export function outputLabel(path: string): string {
   if (path.includes('_人声')) return '人声'
-  if (path.includes('_环境音')) return '环境音'
+  if (path.includes('_伴奏')) return '伴奏'
+  if (path.includes('_音量统一')) return '音量统一'
+  if (path.includes('_降噪')) return '降噪'
+  if (/\.(wav|mp3|flac|m4a|aac|ogg|opus)$/i.test(path)) return '音频'
   return '结果'
 }
 

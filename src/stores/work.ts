@@ -1,10 +1,11 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { PickedVideo, SeparateMode } from '../../src-dashou/types'
+import type { PickedVideo, SeparateMode, SoundAction } from '../../src-dashou/types'
 
 export const useWorkStore = defineStore('work', () => {
   const files = ref<PickedVideo[]>([])
-  const mode = ref<SeparateMode>('vocals')
+  const action = ref<SoundAction>('separate')
+  const mode = ref<SeparateMode>('both')
 
   const totalSize = computed(() => files.value.reduce((sum, file) => sum + file.size, 0))
   const count = computed(() => files.value.length)
@@ -29,9 +30,13 @@ export const useWorkStore = defineStore('work', () => {
     files.value = []
   }
 
+  function setAction(value: SoundAction): void {
+    action.value = value
+  }
+
   function setMode(value: SeparateMode): void {
     mode.value = value
   }
 
-  return { files, mode, totalSize, count, addFiles, removeFile, clearFiles, setMode }
+  return { files, action, mode, totalSize, count, addFiles, removeFile, clearFiles, setAction, setMode }
 })

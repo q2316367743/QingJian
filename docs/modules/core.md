@@ -4,29 +4,40 @@
 
 ```text
 QingJian/
-├── src/                     窗口代码（沙箱页面，无 Node）
-│   ├── components/common/   AppIcon（TDesign 图标本地映射）、ModelBar
-│   ├── components/shell/    WindowHeader（品牌 / 返回 / 中央进度 / 右侧插槽）
-│   ├── lib/                 backend（useApi 单例）、theme、format、hostFfmpeg、ffmpegBridge
+├── src/                             窗口代码（沙箱页面，无 Node）
+│   ├── components/common/           AppIcon（TDesign 图标本地映射）、ModelBar（按 pack 展示模型包）
+│   ├── components/shell/            WindowHeader（品牌 / 返回 / 中央进度 / 右侧插槽）
+│   ├── lib/                         backend（useApi 单例）、theme、format、hostFfmpeg、ffmpegBridge
 │   ├── pages/
-│   │   ├── home/            HomePage + ModuleGrid / VideoPicker
-│   │   ├── sound/           SoundPage + SoundMenu / ModePicker / JobList
-│   │   └── settings/        SettingsPage
-│   ├── router/              hash 路由：/、/sound、/settings
-│   ├── stores/              app（bootstrap / 模型 / 任务 / 事件）、work（已选文件 / 模式）
-│   └── styles/              tokens.css（设计变量）、glass.css（卡片/拖放区）、main.css（全局与按钮）
-├── src-dashou/              插件根（开发者工具选中的就是这一层）
-│   ├── plugin.json          唯一清单
-│   ├── index.ts             core 入口（definePluginApi）
-│   ├── center.ts            Center：装配 model / bridge / queue
-│   ├── jobs.ts              JobQueue：顺序队列与 ffmpeg / sidecar / 输出编码
-│   ├── model.ts             ModelManager：模型检查与下载
-│   ├── sidecar.ts           SidecarRunner：按 pid 收集子进程事件
-│   ├── ffmpeg.ts            FfmpegBridge：向窗口派发 ffmpeg 并等待回传
-│   ├── pick.ts              视频文件 / 文件夹选择
-│   ├── types.ts             窗口与 core 共享契约
-│   └── binaries/            qingjian-separate-* 变体（gitignore）
-├── sidecar/                 Rust 人声分离程序
+│   │   ├── home/                    HomePage + ModuleGrid / VideoPicker
+│   │   ├── sound/                   SoundPage + SoundMenu / ModePicker / JobList
+│   │   └── settings/                SettingsPage（外观 / 密音模型 / 关于）
+│   ├── router/                      hash 路由：/、/sound、/settings
+│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件）、work（已选文件 / 动作 / 模式）
+│   └── styles/                      tokens.css（设计变量）、glass.css（卡片/拖放区）、main.css（全局与按钮）
+├── src-dashou/                      插件根（开发者工具选中的就是这一层）
+│   ├── plugin.json                  唯一清单
+│   ├── index.ts                     core 入口（definePluginApi）
+│   ├── center.ts                    Center：装配 model / bridge / queue 与 API 校验
+│   ├── jobs.ts                      JobQueue：顺序队列、批次、输出文件夹、取消与清理
+│   ├── model.ts                     ModelManager：两个模型包的检查、下载与校验
+│   ├── sidecar.ts                   SidecarRunner：具名包装随包程序
+│   ├── ffmpeg.ts                    FfmpegBridge：向窗口派发 ffmpeg 并等待回传
+│   ├── pick.ts                      视频 / 音频文件与文件夹选择
+│   ├── types.ts                     窗口与 core 共享契约
+│   ├── features/sound/
+│   │   ├── rules.ts                 密音纯规则（动作信息、扩展名、容器矩阵、命名、响度、降噪、分离）
+│   │   ├── rules-extract.ts         提取音频与 8 种音频格式规则（无 I/O）
+│   │   ├── probe.ts                 ffmpeg 探针日志解析
+│   │   ├── service.ts               四个动作的任务流程、进度与错误文案
+│   │   └── rules.test.ts            node --test 规则测试（15 项）
+│   ├── lib/
+│   │   ├── fsUtil.ts                原子写、复制、唯一文件夹、空目录清理、pathKey
+│   │   ├── sidecarTool.ts           随包程序通用启动器（按 pid 收集事件、行协议解析）
+│   │   └── util.ts                  CanceledError / canceledError / errorText
+│   ├── binaries/                    qingjian-separate-* 变体（gitignore）
+│   └── ui/、dashou-dist/            生成物，不手改
+├── sidecar/                         Rust 随包程序：src/main.rs（人声分离）、src/denoise.rs（降噪）
 └── docs/
 ```
 
@@ -34,13 +45,17 @@ QingJian/
 
 | 路由 | 页面 | 说明 |
 |------|------|------|
-| `/` | `pages/home/HomePage.vue` | 模块网格、添加视频、进入密音 |
-| `/sound` | `pages/sound/SoundPage.vue` | 密音二级菜单、模式、模型、队列、开始 / 取消 |
-| `/settings` | `pages/settings/SettingsPage.vue` | 外观、模型、关于 |
+| `/` | `pages/home/HomePage.vue` | 模块网格、模型状态胶囊、添加视频或音频、已选列表、进入密音 |
+| `/sound` | `pages/sound/SoundPage.vue` | 密音四项动作、人声分离模式选择、对应模型条、任务队列、开始 / 取消 |
+| `/settings` | `pages/settings/SettingsPage.vue` | 外观三选、密音模型（人声分离 + 降噪）、关于与版本 |
 
-页面私有组件放各自 `pages/<page>/components/`（RL-07）；`ModelBar` 被密音与设置页共用，放
+页面私有组件放各自 `pages/<page>/components/`（RL-07）；`ModelBar` 被密音页与设置页共用，放
 `src/components/common/`。`App.vue` 负责启动态（bootstrap 中 / 失败重试）；`main.ts` 在
-`app.mount()` 前调用 `initTheme()`，挂载后订阅事件、拉取状态并安装 ffmpeg 窗口桥。
+`app.mount()` 前调用 `initTheme()`，挂载后订阅事件（`store.subscribe`）、拉取状态
+（`store.bootstrap`）并安装 ffmpeg 窗口桥（`installFfmpegBridge`，`pagehide` 时清理）。
+
+首页右上角模型胶囊读 `app.models.separate` 与 `app.models.denoise` 汇总文案（下载中百分比 /
+全部就绪 / 部分就绪 / 未下载），点击进设置页。
 
 ## 窗口与样式
 
@@ -68,56 +83,146 @@ QingJian/
   只用于实心 primary）、`.page` / `.page-scroll`、`.app-header` 与空状态；全局减少动态效果兜底。
 
 `ModuleGrid` 的分组（剪 / 包装 / 文件）与顺序对齐 feijian，「密音」对应 feijian 的「觅音」并保留
-轻剪现有产品名与搜索关键词，名称与一句说明按轻剪语境微调；仅「密音」为开放态（实心紫底白字），
-其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100% 之间显示，到 100%
-停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把 `meta theme-color`
-切到 `#f0f0f0` / `#16161a`。
+轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；仅「密音」为开放态
+（实心紫底白字），其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
+之间显示，到 100% 停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把
+`meta theme-color` 切到 `#f0f0f0` / `#16161a`。
 
 ## 共享契约（`src-dashou/types.ts`）
 
-窗口通过 `useApi<Api>()` 调 core；`types.ts` 的 `Api` 与 `definePluginApi` 的 `api` 表同形（每个方法首参是 `ctx`），
-`useApi` 会裁掉首参，所以窗口侧调用不传 `ctx`。
+窗口通过 `useApi<Api>()` 调 core；`types.ts` 的 `Api` 与 `definePluginApi` 的 `api` 表同形（每个方法
+首参是 `ctx`），`useApi` 会裁掉首参，所以窗口侧调用不传 `ctx`。窗口不能嵌套命名空间，每个能力都是
+平铺方法。
+
+### 类型
+
+| 类型 | 定义 |
+|---|---|
+| `ThemeMode` | `'system' \| 'light' \| 'dark'` |
+| `SoundAction` | `'extract' \| 'loudness' \| 'denoise' \| 'separate'` |
+| `SeparateMode` | `'vocals' \| 'music' \| 'both'`（传给 sidecar 时 `music` 映射为 `accompaniment`） |
+| `ModelPackId` | `'separate' \| 'denoise'` |
+| `JobStatus` | `'pending' \| 'measuring' \| 'decoding' \| 'adjusting' \| 'denoising' \| 'separating' \| 'extracting' \| 'encoding' \| 'done' \| 'failed' \| 'canceled'` |
+| `JobItem` | `{ id, path, name, action, mode, status, progress, message, outputs: string[] }` |
+| `JobState` | `{ jobs: JobItem[], running: boolean, currentId: string \| null }` |
+| `ModelState` | `{ ready, downloading, progress, received, total, error, notice }`（`notice` 为普通提示，不表示失败） |
+| `ModelEventPayload` | `ModelState & { packId: ModelPackId }` |
+| `PickedVideo` | `{ path, name, size }` |
+| `PickedResult` | `{ files: PickedVideo[], skipped: number, canceled: boolean }` |
+| `StartJobsInput` | `{ files: string[], action: SoundAction, mode: SeparateMode }` |
+| `StartJobsResult` | `{ jobIds: string[], modelReady: boolean }` |
+| `BootstrapState` | `{ version, platform, model: ModelState, models: Record<ModelPackId, ModelState>, jobs: JobState }`（`model` 兼容旧字段，等于 `models.separate`） |
+| `FfmpegResult` | `{ code: number, logs: string }` |
+| `FfmpegProgressInput` | `{ runId: string, percent: number }` |
+| `FfmpegRunPayload` | `{ runId: string, args: string[], durationSeconds?: number, maxLogBytes?: number }` |
+| `CompleteFfmpegInput` | `{ runId: string, code: number, logs: string }` |
+
+`EVENTS = { MODEL: 'qj:model', JOB: 'qj:job', FFMPEG_RUN: 'qj:ffmpeg-run', FFMPEG_CANCEL: 'qj:ffmpeg-cancel' }`。
 
 ### core API
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态、任务队列快照 |
-| `pickVideos` | `'files' \| 'folder'` | `PickedResult` | 弹系统选择框并过滤视频 |
-| `startJobs` | `{ files, mode }` | `StartJobsResult` | 模型未就绪时返回 `modelReady:false` 且不入队 |
+| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`）、任务队列快照 |
+| `pickVideos` | `kind: 'files' \| 'folder'` | `PickedResult` | 弹系统选择框并过滤视频 / 音频；文件夹递归最多 3 层、500 个，跳过 `.` 开头项目；文件多选时非声音文件计入 `skipped` |
+| `startJobs` | `StartJobsInput` | `StartJobsResult` | 校验 `action`（非法抛「请选择要做的事。」）与 `mode`（非法回退 `both`），过滤非字符串、非视频 / 音频扩展名或磁盘上不存在的路径；需要的模型包未就绪时返回 `modelReady:false` 且不入队 |
 | `cancelJob` | `id` | `void` | 取消等待或当前任务 |
 | `cancelAll` | — | `void` | 取消全部等待任务并中止当前任务 |
 | `clearFinished` | — | `void` | 删除已完成 / 失败 / 已取消的条目（保留当前任务） |
-| `revealPath` | `path` | `void` | 在系统文件管理器中显示 |
-| `downloadModel` | — | `ModelState` | 开始下载（幂等，立即返回当前状态） |
-| `cancelDownloadModel` | — | `ModelState` | 取消下载 |
-| `completeFfmpeg` | `{ runId, code, logs }` | `void` | 窗口回传一次宿主 ffmpeg 运行结果 |
+| `revealPath` | `path` | `void` | 在系统文件管理器中显示；仅允许本队列已知输出路径或磁盘上存在的普通文件，非法入参抛「找不到要显示的文件。」 |
+| `downloadModel` | `pack: ModelPackId` | `ModelState` | 开始下载对应模型包（幂等，立即返回当前状态；非法 pack 回退 `separate`；另一包下载中时返回 `error:''` 且 `notice:'先等当前模型下载完成。'`，不改包状态、不 emit） |
+| `cancelDownloadModel` | `pack: ModelPackId` | `ModelState` | 取消对应模型包下载（非法 pack 回退 `separate`） |
+| `reportFfmpegProgress` | `FfmpegProgressInput` | `void` | 窗口回传一次宿主 ffmpeg 运行进度（0..1） |
+| `completeFfmpeg` | `CompleteFfmpegInput` | `void` | 窗口回传一次宿主 ffmpeg 运行结果（`code` 非数字按 `-1`，`logs` 非字符串按 `''`） |
 
 ### core 事件（core emit → 窗口 listen）
 
-- `qj:model`：`ModelState`
-- `qj:job`：`JobState`（节流，强制事件在阶段切换时立即发）
-- `qj:ffmpeg-run`：`{ runId, args }` → 窗口启动宿主 ffmpeg
-- `qj:ffmpeg-cancel`：`{ runId }` → 窗口结束对应 ffmpeg
+- `qj:model`：`ModelEventPayload`（`{ packId, ...ModelState }`，非强制 emit 节流 140ms；`notice` 为空）。
+- `qj:job`：`JobState`（非强制 emit 节流 120ms；阶段切换与终态强制发）。
+- `qj:ffmpeg-run`：`FfmpegRunPayload`（`{ runId, args, durationSeconds?, maxLogBytes }`）→ 窗口启动宿主 ffmpeg。
+- `qj:ffmpeg-cancel`：`{ runId }` → 窗口结束对应 ffmpeg。
 
-窗口拿到结果后调用 `completeFfmpeg`，core 在 `FfmpegBridge` 里按 `runId` 收尾。
+窗口拿到进度调用 `reportFfmpegProgress`，结束后调用 `completeFfmpeg`，core 在 `FfmpegBridge` 里按
+`runId` 收尾。
+
+### 窗口 store（`src/stores/app.ts` / `work.ts`）
+
+- `app`：`models`（`Record<ModelPackId, ModelState>`，初始 `total` 分别 66,762,795 / 10,596,848）、
+  `model`（等于 `models.separate`）、`jobs`、`running`、`currentId`、`overallProgress`（全部任务按完成
+  1、其它按 progress 的均值）、`activeCount`、`finishedCount`、`hasRunning`；`bootstrap` 读
+  `state.models`（缺失时回退 `state.model` 与空状态）；`qj:model` 按 `packId` 更新对应包；
+  `downloadModel` / `cancelDownloadModel` 默认 `pack = 'separate'`，并用返回值覆盖该包状态；`downloadModel` 返回 `ModelState`，`ModelBar` 读取 `next.notice` 用普通信息提示展示，写入 store 时清空 `notice`。
+- `work`：`files`、`action`（默认 `'separate'`）、`mode`（默认 `'both'`）、`totalSize`、`count`；
+  `addFiles` 按 path 去重并返回新增数量；`setAction` / `setMode` / `removeFile` / `clearFiles`。
+
+## Core 模块（`src-dashou/`）
+
+- `index.ts`：`definePluginApi({ onReady, onBeforeQuit, onError, api })`；`onReady` 创建 `Center` 并
+  `init()`（模型检查），记信息日志「轻剪已启动」；`onBeforeQuit` → `center.shutdown()`；`onError`
+  写日志。`api` 各方法转调 `center`。
+- `center.ts`：`Center` 装配 `ModelManager`、`FfmpegBridge`（warn 日志回调）、`JobQueue`；负责参数
+  校验与类型守卫（`startJobs`、`reportFfmpegProgress`、`completeFfmpeg`、`revealPath`、`packOf`）。
+- `pick.ts`：`pickVideos`（函数名沿用，支持视频与音频）：`folder` 弹目录选择框后递归收集声音文件；
+  `files` 弹文件多选框，过滤器扩展名由 `VIDEO_EXTENSIONS + AUDIO_EXTENSIONS` 得到，不支持的选中项
+  计入 `skipped`；取消返回 `canceled:true`。
+- `jobs.ts`：队列、批次、输出文件夹（`非丨觅音导出_YYYYMMDD_HHMMSS`）、文件预留与防重、取消、清理、
+  `qj:job` 节流；详见 `sound.md`。
+- `features/sound/service.ts` 与 `rules.ts` / `rules-extract.ts` / `probe.ts`：四个动作的规则与流程；
+  详见 `sound.md`。
+- `model.ts`：两个模型包的状态机、多镜像顺序重试、裸模型 metadata 补写、大小 + SHA-256 校验、取消、
+  v1 旧路径兼容；每次下载尝试用独占 `.part-<随机>` 临时文件并由 `lib/downloadLease.ts` 管理归属，
+  详见 `model.md`。
+- `lib/fsUtil.ts`：`WRITING_PREFIX = '非剪写入中_'`；`pathKey = resolve(path).toLowerCase()`；
+  `writeOutput(finalPath, writeTemp, signal?)` 原子写（同目录独占临时文件 → 优先 `link` 落成品不覆盖；
+  文件系统不支持硬链接（`ENOTSUP/EOPNOTSUPP/ENOSYS/EINVAL/EXDEV/EPERM`）时回退 `copyFile(COPYFILE_EXCL)`；
+  始终删本次临时文件；失败 / 取消映射受控结论文案）、`copyOutput`、`createUniqueFolder(base, name)`
+  （`名字`、`名字_2`…`_1001`）、`removeIfEmpty`、`fileExistsSync`；详见 `sound.md`。
+- `lib/sidecarTool.ts` 与 `sidecar.ts`：`SidecarTool` 通用随包程序启动器与 `SidecarRunner` 具名包装；
+  详见 `sidecar.md`。
 
 ## ffmpeg 桥
 
-core 没有 ffmpeg 命名空间，只通过宿主 `plugin:ffmpeg|run` / `plugin:ffmpeg|kill` 在窗口侧执行：
-`src/lib/hostFfmpeg.ts` 调 `invoke` 并监听 `ffmpeg:progress` / `ffmpeg:log` / `ffmpeg:exit`，
-汇总退出码与日志；`src/lib/ffmpegBridge.ts` 监听 core 的派发事件、缓存 `runId` 到达前的事件、
-返回清理函数（页面 `pagehide` 时取消监听并 kill 未完成句柄）。
+core 没有 ffmpeg 命名空间，只通过宿主 `plugin:ffmpeg|run` / `plugin:ffmpeg|kill` 在窗口侧执行。
+
+### core 侧 `FfmpegBridge`（`src-dashou/ffmpeg.ts`）
+
+- `run(args, signal, options?)`：`options = { timeoutMs?, durationSeconds?, maxLogBytes?, onProgress? }`；
+  默认超时 `15 * 60_000`，默认日志上限 `64 * 1024`。`signal` 已 abort 直接 reject `canceledError()`；
+  生成 `runId` 后 emit `qj:ffmpeg-run`，payload 为 `{ runId, args, durationSeconds, maxLogBytes }`。
+- abort：清理 pending、emit `qj:ffmpeg-cancel { runId }`、reject `canceledError()`；超时同样发 cancel
+  并 reject `new Error('处理超时，请重试。')`。
+- `progress({ runId, percent })`：仅有 pending 且配置了 `onProgress`、`percent` 有限时，clamp 到 0..1
+  后回调。
+- `complete({ runId, code, logs })`：清理 pending；`code !== 0` 时通过日志回调写
+  `ffmpeg 退出码 <code>：<logs 末 1500 字>`（warn）；**resolve `{ code, logs }`，非零退出不抛错**，
+  由调用方按动作判断。
+- `cancelAll()`：清理全部 pending、逐个 emit cancel、全部 reject `canceledError()`。
+
+### 窗口侧（`src/lib/hostFfmpeg.ts` / `ffmpegBridge.ts`）
+
+- `hostFfmpeg.ts` 的 `runFfmpegInWindow(args, options, onExit)`：`invoke('plugin:ffmpeg|run', { args, cwd: '' })`；
+  监听 `ffmpeg:progress` / `ffmpeg:log` / `ffmpeg:exit`，缓存拿到 `runId` 之前的事件并按 `runId` 过滤；
+  `ffmpeg:log` 的 `text` 按 `maxLogBytes` 滚动保留最近尾部（失败时也能看到末尾报错）；`ffmpeg:progress` 中 `progress === 'end'` 强制上报 1，
+  其它按 `durationSeconds` 把 `time`（`hh:mm:ss(.mmm)`）换算成 0..1，节流 180ms 且只接受单调增长
+  （> 上次 + 0.001）；`ffmpeg:exit` 回调 `(code（非数字按 -1）, logs)`；`plugin:ffmpeg|run` 失败时
+  `onExit(-1, <错误信息>)`；`kill()` 调 `plugin:ffmpeg|kill { runId }`。
+- `ffmpegBridge.ts` 的 `installFfmpegBridge()`：监听 `qj:ffmpeg-run` → `runFfmpegInWindow`，进度回调里
+  调 `api.reportFfmpegProgress({ runId, percent })`，结束回调调
+  `api.completeFfmpeg({ runId, code, logs })`；监听 `qj:ffmpeg-cancel` → kill 对应句柄；返回清理函数
+  （取消监听并 kill 全部未完成句柄，`pagehide` 时调用）。
 
 ## Sidecar 运行方式
 
-core 通过 `ctx.shell.spawn('binaries/qingjian-separate', args, {})` 启动随包程序，事件为
-`shell:stdout` / `shell:stderr` / `shell:exit`。宿主给 core 起进程时事件里的 `runId` 是空串，
-因此 `SidecarRunner` 一律按 `pid` 匹配，并缓存 `spawn` 返回 pid 之前早到的事件。
-
-`spawn` 失败时向日志写真实错误，向界面抛出「分离组件不可用，请重新安装轻剪。」（RL-08 / RL-12）。
+core 通过 `ctx.shell.spawn('binaries/qingjian-separate', args, {})` 启动随包程序（人声分离与降噪共用
+同一程序，降噪加 `denoise` 子命令），事件为 `shell:stdout` / `shell:stderr` / `shell:exit`。宿主给
+core 起进程时事件里的 `runId` 是空串，因此 `SidecarTool` 一律按 `pid` 匹配，并缓存 `spawn` 返回 pid
+之前早到的事件（最多 64 条）；stdout 解析 `PROGRESS <0..1>` 与预留的 `LOG <文本>` 行；stderr 逐行累积，
+按 UTF-8 字节上限 8 KB 保留尾部（裁掉开头时跳过残缺多字节字符）。`spawn` 失败时向日志写真实错误，向界面抛出「音频组件不可用，请重新安装轻剪。」（RL-08 /
+RL-12）。协议与算法见 `sidecar.md`。
 
 ## 权限清单（`plugin.json`）
+
+本阶段未改动 `plugin.json`（版本仍为 `1.0.0`，清单权限已满足四项密音能力）：
 
 - `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
@@ -125,15 +230,33 @@ core 通过 `ctx.shell.spawn('binaries/qingjian-separate', args, {})` 启动随�
 - core-base 不写 capability 的 `shell` 白名单：core 侧 `ctx.shell.spawn` 不受该白名单约束，
   随包程序名称命中 `bundle.externalBin` 即按随包程序解析；当前 SDK 校验能力声明时也未传入
   `bundle.externalBin`，写了反而会被误判为未声明。
-- `bundle.externalBin` 只声明 `binaries/qingjian-separate`；模型不进包，运行时下载到 `ctx.paths.data/models/`。
+- `bundle.externalBin` 只声明 `binaries/qingjian-separate`（同一个二进制含降噪子命令，无需新增条目）；
+  模型不进包，运行时下载到 `ctx.paths.data/models/sound-v1/`。
+- `csp`：`img-src 'self' plugin: data: blob:; worker-src blob:`。
+
+## 构建与测试
+
+- `package.json` scripts：`dev`（vite）、`build`（`vue-tsc -b && vite build`）、`typecheck`
+  （`vue-tsc -b`）、`test`（`node --test src-dashou/features/sound/rules.test.ts`）、`preview`、
+  `plugin:dev`、`plugin:build`。
+- `tsconfig.dashou.json`：`composite`、`emitDeclarationOnly`，`rootDir` 为 `src-dashou`、输出到
+  `node_modules/.cache/tsbuild/dashou`，开启 `allowImportingTsExtensions`（配合 `node --test` 直接
+  运行带 `.ts` 后缀导入的 TS 规则文件），`exclude` 掉 `dashou-dist` / `ui` 生成物。
+- `pnpm test`：15 项测试（文件类型识别、输出格式矩阵、音量统一 / 降噪 / 人声分离命名与防重、提取
+  参数与批量目录前缀、响度解析与达标边界与滤镜参数、分离解码编码参数、降噪声道与参数、sidecar 参数、
+  探针解析、错误映射、下载归属、原子写）；不启动 ffmpeg 与 sidecar。
+- 浏览器 mock 验证：`pnpm exec dashou-plugin dev --mock`（默认 `http://localhost:5227`），UI 在浏览器
+  预览、core 的 Node 照常执行；真实 ffmpeg / sidecar 流程以真机为准。
 
 ## 排障
 
 | 现象 | 先查 |
 |------|------|
 | 启动失败提示「还没有准备好」 | `onReady` 是否抛错；`ctx.paths.temp` / `data` 是否可写 |
-| 视频处理失败 | core 日志里 `ffmpeg 退出码 ...` 或窗口桥是否收到 `qj:ffmpeg-run` |
-| 分离组件不可用 | `src-dashou/binaries/qingjian-separate-macos-arm64` 是否存在；开发版按变体解析，打包后为 base 名 |
-| 模型下载失败 | 三个镜像是否可达；日志里有每个镜像的失败原因 |
+| 任务失败「无法读取这个文件，可能已损坏。」 | core 日志里 `ffmpeg 退出码 ...` 与日志末段；窗口桥是否收到 `qj:ffmpeg-run` |
+| 降噪 / 分离失败 | core 日志里 `降噪组件输出：…` / `分离组件输出：…`（sidecar stderr）；模型文件大小与 SHA-256 |
+| 音频组件不可用 | `src-dashou/binaries/qingjian-separate-macos-arm64` 是否存在且有执行位；开发版按变体解析，打包后为 base 名 |
+| 模型下载失败 | 日志里每个地址的失败原因（`…下载地址不可用：host（原因）`）与最后错误；同时只允许下载一个模型包 |
+| 模型已存在但仍提示未就绪 | `init` 只核对大小是否在 `sizes` 表内；检查文件名与路径（新路径或 v1 旧路径） |
 | 窗口收不到事件 | `main-ui` 是否声明 `core:event:allow-listen`；core 是否声明 `core:event:allow-emit` |
 | mock 下起不到 sidecar | `binaries/qingjian-separate-macos-arm64` 变体是否存在，以及 `bundle.externalBin` 是否声明 |
