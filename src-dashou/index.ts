@@ -27,6 +27,11 @@ import type {
   SplitStartInput
 } from './contracts/split.ts'
 import type {
+  MixSetExportInput,
+  MixSetOptionsInput,
+  MixStartInput
+} from './contracts/mix.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -160,7 +165,25 @@ const plugin = definePluginApi({
     splitClearFinished: async () => {
       getCenter().splitClearFinished()
     },
-    splitRevealPath: async (_ctx, path: string) => getCenter().splitRevealPath(path)
+    splitRevealPath: async (_ctx, path: string) => getCenter().splitRevealPath(path),
+    mixBootstrap: async () => getCenter().mixBootstrap(),
+    mixPickSource: async () => getCenter().mixPickSource(),
+    mixPickExport: async () => getCenter().mixPickExport(),
+    mixSetExport: async (_ctx, input: MixSetExportInput) => getCenter().mixSetExport(input),
+    mixSetOptions: async (_ctx, input: MixSetOptionsInput) => {
+      getCenter().mixSetOptions(input)
+    },
+    mixRun: async (_ctx, input: MixStartInput) => getCenter().mixRun(input),
+    mixCancelJob: async (_ctx, id: string) => {
+      getCenter().mixCancelJob(id)
+    },
+    mixCancelAll: async () => {
+      getCenter().mixCancelAll()
+    },
+    mixClearFinished: async () => {
+      getCenter().mixClearFinished()
+    },
+    mixRevealPath: async (_ctx, path: string) => getCenter().mixRevealPath(path)
   }
 })
 

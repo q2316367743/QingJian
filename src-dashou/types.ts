@@ -33,6 +33,13 @@ import type {
   FilterScanInput
 } from './contracts/filter.ts'
 import type {
+  MixBootstrap,
+  MixPickSourceResult,
+  MixSetExportInput,
+  MixSetOptionsInput,
+  MixStartInput
+} from './contracts/mix.ts'
+import type {
   SplitBootstrap,
   SplitPickResult,
   SplitSetInput,
@@ -134,6 +141,8 @@ export interface BootstrapState {
   filter: FilterBootstrap
   /** 分割模块的输入、输出位置、任务与结果 */
   split: SplitBootstrap
+  /** 混剪模块的素材、选项、任务与结果 */
+  mix: MixBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -166,7 +175,8 @@ export const EVENTS = {
   FFMPEG_CANCEL: 'qj:ffmpeg-cancel',
   ORGANIZE: 'qj:organize',
   FILTER: 'qj:filter',
-  SPLIT: 'qj:split'
+  SPLIT: 'qj:split',
+  MIX: 'qj:mix'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -231,4 +241,14 @@ export type Api = {
   splitCancelAll: () => Promise<void>
   splitClearFinished: () => Promise<void>
   splitRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  mixBootstrap: () => Promise<MixBootstrap>
+  mixPickSource: () => Promise<MixPickSourceResult>
+  mixPickExport: () => Promise<string | null>
+  mixSetExport: (_ctx: unknown, input: MixSetExportInput) => Promise<void>
+  mixSetOptions: (_ctx: unknown, input: MixSetOptionsInput) => Promise<void>
+  mixRun: (_ctx: unknown, input: MixStartInput) => Promise<void>
+  mixCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  mixCancelAll: () => Promise<void>
+  mixClearFinished: () => Promise<void>
+  mixRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

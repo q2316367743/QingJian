@@ -19,6 +19,9 @@ export interface SplitMediaProbe {
   hasAudio: boolean
   width: number
   height: number
+  /** 按像素宽高比还原、取偶并按旋转转正后的显示宽高（混剪画布用） */
+  displayWidth: number
+  displayHeight: number
   /** 源帧率字符串（用于镜头检测与帧精确裁剪） */
   frameRate: string
   fps: number
@@ -43,6 +46,8 @@ export function parseSplitProbe(log: string): SplitMediaProbe | null {
     hasAudio: base.hasAudio,
     width: base.width ?? 0,
     height: base.height ?? 0,
+    displayWidth: base.displayWidth ?? 0,
+    displayHeight: base.displayHeight ?? 0,
     frameRate: usableFps ? (fpsMatch?.[1] ?? '30') : '30',
     fps: usableFps ? parsedFps : 30
   }

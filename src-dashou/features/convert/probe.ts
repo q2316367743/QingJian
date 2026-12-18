@@ -22,6 +22,11 @@ export interface ConvertProbe {
   bits: number | null
   width: number | null
   height: number | null
+  /** 像素宽高比（SAR）：1 为正方形像素，DV 720×576 常见 64:45 */
+  sampleAspect: number
+  /** 按像素宽高比还原、取偶并按旋转转正后的显示宽高 */
+  displayWidth: number | null
+  displayHeight: number | null
   alphaChannel: boolean
   rotation: number
   displayP3Hint: boolean
@@ -40,6 +45,8 @@ const STREAM_START_PATTERN = /\bstart\s+(-?\d+(?:\.\d+)?)/
 const STREAM_DURATION_PATTERN = /\bDURATION\s*:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/i
 const SIZE_PATTERN = /(\d{2,5})x(\d{2,5})/g
 const ROTATION_PATTERN = /rotation of\s*(-?\d+(?:\.\d+)?)\s*degrees|rotate\s*:\s*(-?\d+)/
+const SAR_PATTERN = /\bSAR\s+(\d+)\s*:\s*(\d+)\b/i
+const SAMPLE_ASPECT_PATTERN = /\bsample_aspect_ratio\s*[:=]\s*(\d+)\s*:\s*(\d+)\b/i
 const PIX_PATTERN = /^[^,]+,\s*([a-zA-Z0-9_]+)/
 const ALPHA_PIX = /^(?:yuva|gbrap|rgba|argb|bgra|abgr|ya8|ya16|pal8)/
 const OUT_TIME_US = /out_time_us=(-?\d+)/g
@@ -85,6 +92,26 @@ function parseSize(videoLine: string): [number | null, number | null] {
   return [width, height]
 }
 
+function parseSampleAspect(videoLine: string, block: string): number {
+  const matched =
+    SAR_PATTERN.exec(videoLine) ??
+    SAMPLE_ASPECT_PATTERN.exec(videoLine) ??
+    SAMPLE_ASPECT_PATTERN.exec(block)
+  if (matched === null) return 1
+  const numerator = Number(matched[1])
+  const denominator = Number(matched[2])
+  return Number.isFinite(numerator) &&
+    Number.isFinite(denominator) &&
+    numerator > 0 &&
+    denominator > 0
+    ? numerator / denominator
+    : 1
+}
+
+function evenDimension(value: number): number {
+  return Math.max(2, Math.round(value / 2) * 2)
+}
+
 /** 解析探测日志；判断有没有画面、尺寸、透明通道和旋转。 */
 export function parseConvertProbe(log: string): ConvertProbe | null {
   const base = parseProbe(log)
@@ -92,6 +119,9 @@ export function parseConvertProbe(log: string): ConvertProbe | null {
   if (base === null && videoMatch === null && !log.includes('Input #')) return null
   let width: number | null = null
   let height: number | null = null
+  let sampleAspect = 1
+  let displayWidth: number | null = null
+  let displayHeight: number | null = null
   let alphaChannel = false
   let displayP3Hint = false
   let videoDurationSeconds: number | null = null
@@ -105,12 +135,24 @@ export function parseConvertProbe(log: string): ConvertProbe | null {
     alphaChannel = pix !== null && ALPHA_PIX.test(pix[1])
     displayP3Hint = /\bsmpte432\b/.test(videoLine)
     const rotation = parseRotation(log)
+    const block = videoMetadata(log, videoMatch)
+    sampleAspect = parseSampleAspect(videoLine, block)
+    if (rawWidth !== null && rawHeight !== null) {
+      const evenWidth = evenDimension(rawWidth * (sampleAspect > 0 ? sampleAspect : 1))
+      const evenHeight = evenDimension(rawHeight)
+      if (Math.abs(rotation) % 180 === 90) {
+        displayWidth = evenHeight
+        displayHeight = evenWidth
+      } else {
+        displayWidth = evenWidth
+        displayHeight = evenHeight
+      }
+    }
     if (width !== null && height !== null && Math.abs(rotation) % 180 === 90) {
       const swap = width
       width = height
       height = swap
     }
-    const block = videoMetadata(log, videoMatch)
     const streamDuration = parseTimestamp(STREAM_DURATION_PATTERN.exec(block))
     if (streamDuration !== null && streamDuration > 0) videoDurationSeconds = streamDuration
     const streamStartMatch = STREAM_START_PATTERN.exec(videoLine)
@@ -133,6 +175,9 @@ export function parseConvertProbe(log: string): ConvertProbe | null {
     bits: base?.bits ?? null,
     width,
     height,
+    sampleAspect,
+    displayWidth,
+    displayHeight,
     alphaChannel,
     rotation: parseRotation(log),
     displayP3Hint

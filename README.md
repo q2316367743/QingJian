@@ -1,15 +1,15 @@
 # 轻剪
 
 处理视频、音频里的声音素材：提取音频、统一音量、降噪、分离人声与配乐，按停顿自动过滤剪辑；也能按上传时间整理素材、
-去重与相似配对，把视频改尺寸、转格式、做成 GIF，按镜头或时长把视频切成多段，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
+去重与相似配对，把视频改尺寸、转格式、做成 GIF，按镜头或时长把视频切成多段或把素材拼成一批成片，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
 拆分与合并 PDF。搭手插件版，
 Vue 3 + Vite 7 + TypeScript + TDesign Vue Next + Pinia + Vue Router；音频处理由宿主
-ffmpeg 在窗口侧代跑（整理、转换、过滤与分割同理），人声分离、降噪、说话占比与去口误识别由随包 Rust
+ffmpeg 在窗口侧代跑（整理、转换、过滤、分割与混剪同理），人声分离、降噪、说话占比与去口误识别由随包 Rust
 sidecar + sherpa-onnx 完成；
 PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负责规则、队列与落盘。
 
-当前版本 **1.1.1**。首页开放「整理」「转换」「过滤」「密音」与「分割」五个模块（密音对应 feijian 的「觅音」），
-其余 7 个模块均为占位，点击提示「还在准备中」。
+当前版本 **1.1.1**。首页开放「整理」「转换」「过滤」「密音」「分割」与「混剪」六个模块（密音对应 feijian 的「觅音」），
+其余 6 个模块均为占位，点击提示「还在准备中」。
 
 界面按 feijian 的视觉语言重做：浅灰窗口底、白色圆角卡片、紫色主色与顶部进度条，主窗口
 520×590（最小 480×520），标题栏隐藏、左上角留给红绿灯，自定义标题栏内容与交通灯中线对齐；三组网格的分组与顺序对齐 feijian
@@ -54,6 +54,13 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
     运行前探测硬件编码器（macOS VideoToolbox / Windows NVENC·AMF·QSV），失败自动改用 CPU 并计入结果提示；
     并发 1，实时进度与阶段文案，可取消全部（立即中止并清理本次已生成片段与新建文件夹，原视频不改动）。
   - 正常结束且未取消的结果只自动弹出一次结果弹窗（状态刷新不重复弹出），只给结论（保存位置文件夹名、完成 / 部分完成 / 失败、片段数、失败项、提示最多 4 条并折叠），可打开结果文件夹；取消不弹结果窗，只在页面结果区说明并清理本次生成文件；页面结果区可显示结果目录或单个片段。
+- **混剪**（`/mix`）：通过「选择文件夹」选择素材目录（读取里面和一级子文件夹里的视频，跳过 `.` 开头项与非视频文件，按相对路径自然排序并自动读取时长）与保存位置（默认桌面，可自选或恢复默认），填写单个成片时长并校验（「请填写单个合成时长！」「请输入有效的时长数值！」「合成时长必须大于0！」「单个合成时长至少 1 秒！」，下限 1 秒），页面按时长与可用画面预估可合成数量：
+  - **穿插**（默认）：自动逐素材分析镜头切点与黑场 / 定格废片段，跳过废片段并从可用画面中抽段，尽量让相邻片段来自不同素材，每段使用一次不重复；节奏快（1–2 秒）/ 适中（2–4 秒，默认）/ 舒缓（4–7 秒）。
+  - **首尾相接**：不检测镜头，素材按顺序或乱序（默认乱序）连续取满每条成片，零头弃用。
+  - 合成参数默认对齐飞剪：穿插 / 适中 / 跳过废片段 / 乱序 / 模糊背景 / 保留原声；画面比例不一致时按「模糊背景」垫模糊或「黑边」留黑，可静音导出。
+  - 成片保存进所选位置下新建的 `合成结果_YYYYMMDD_HHMMSS` 文件夹，命名 `montage_N.mp4`（N 从 1 起）；每段素材画面按帧精确截取，统一尺寸帧率后与音频拼接重新编码为 H.264 + AAC 128k（无音轨补静音，静音导出用 `-an`，faststart）。
+  - 运行前探测硬件编码器，失败自动回退 CPU；逐条串行渲染，实时进度与阶段文案（正在分析镜头 / 正在生成成片），可停止并清理本次产物（原视频不改动）；单条片段过多时自动拆成多条输出。
+  - 非取消结果只自动弹出一次结果弹窗，只给结论（保存位置、方式与选用素材数、跳过时长、生成条数、未成功条目）并可打开文件夹；取消不弹结果窗。
 - 模型包：四个独立模型包（人声分离约 64 MB、降噪约 10 MB、整理识别组件约 630 KB、去口误组件约
   310 MB），按需下载，
   多个镜像自动重试（顺序见 `docs/modules/model.md`），按文件大小 + SHA-256 严格校验，可取消；
@@ -130,6 +137,15 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 原视频不改动；片段统一另存进本次新建的结果文件夹，取消或全部失败时清理本次生成的内容（含空文件夹）。
 - 片段固定重新编码为 H.264 / AAC 的 `.mp4`（无音轨仅视频），不承诺无损快切。
 
+### 混剪输出（详见 `docs/modules/mix.md`）
+
+| 项目 | 规则 |
+|---|---|
+| 结果文件夹 | 所选保存位置（未选时默认桌面）下新建 `合成结果_YYYYMMDD_HHMMSS`（重名加 `_2`…） |
+| 成片文件 | `montage_N.mp4`（N 从 1 起）；单条片段超过 60 段时自动拆成多条文件 |
+| 编码与音轨 | H.264 + AAC 128k，faststart；素材无音轨时补静音，开启静音导出时不带音轨；硬件编码失败自动回退 CPU |
+| 取消与失败 | 停止立即中止并清理本次已生成成片与新建文件夹；未取消结果默认只弹出一次结果弹窗，可打开结果文件夹 |
+
 ### 转换输出（详见 `docs/modules/convert.md`）
 
 | 动作 | 输出文件名 | 位置 |
@@ -172,6 +188,11 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   5M/8M/10M，CPU 为 x264 veryfast CRF 23），音频输出 AAC 128k；取消会清理本次已生成片段（飞剪保留已完成项），
   默认保存位置也改为原视频所在目录 / 输入文件夹而非桌面。镜头检测帧通过宿主 ffmpeg 分块写临时 rawvideo 文件读取
   （每块 ≤ 8MB / 60 秒，读完即删），依赖宿主 ffmpeg 可用；未做真机 ffmpeg 验证的部分见 `docs/modules/split.md`。
+- 混剪 v1 不实现 VideoRate 档位，硬件编码参数固定 5M/8M/10M，CPU 为 x264 veryfast CRF 18；结果文件夹按本任务约定为
+  `合成结果_YYYYMMDD_HHMMSS`（带下划线，飞剪无下划线），默认保存到桌面而非原素材目录；单条成片片段超过 60 段会拆成
+  多条输出，取消即停并清理本次产物（飞剪保留已完成项），取消不弹结果窗；镜头与废片分析共用同一批检测小图，分析失败
+  时按单镜头无废片降级；v1 不处理 HDR 素材，HDR/HLG/PQ 可能颜色偏差；v1 不支持从首页携带素材目录直接进入，需在混剪页选目录；
+  非方形像素按 SAR 还原显示宽高（旋转与显示比例参与画布与比例判断）；未做真机 ffmpeg 验证的部分见 `docs/modules/mix.md`。
 - 音量统一、降噪处理视频时保留原画面轨、只替换音轨；音轨编码为 AAC 256k。
 
 ## 进入方式
@@ -182,7 +203,8 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   关键词打开主窗口。
 - 首页点「整理」tile 进入 `/organize`（选文件夹开始扫描）；点「密音」tile 直接进入 `/sound`
   （在密音页添加 / 更换文件）；点「转换」tile 进入 `/convert`（在转换页内添加 / 更换文件）；
-  点「过滤」tile 进入 `/filter`；点「分割」tile 进入 `/split`（在分割页选择视频或文件夹与分割方式）。
+  点「过滤」tile 进入 `/filter`；点「分割」tile 进入 `/split`（在分割页选择视频或文件夹与分割方式）；
+  点「混剪」tile 进入 `/mix`（在混剪页选择素材目录与保存位置并填写单个成片时长）。
 - 右上角可进 `/settings` 管理四个模型 / 组件。
 
 ## 开发
@@ -190,16 +212,18 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 ```bash
 pnpm install
 pnpm typecheck      # vue-tsc -b（窗口 + core 类型）
-pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 模型缓存测试（共 122 项）
+pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 混剪 + 模型缓存测试（共 152 项）
 pnpm plugin:dev
 ```
 
-`pnpm test` 直接运行密音、转换、整理、过滤、分割与模型缓存的 19 个测试文件（`src-dashou/features/sound/rules.test.ts`、
+`pnpm test` 直接运行密音、转换、整理、过滤、分割、混剪与模型缓存的 22 个测试文件（`src-dashou/features/sound/rules.test.ts`、
 `src-dashou/features/convert/` 下 5 个测试文件、`src-dashou/features/organize/` 下 6 个测试文件、
 `src-dashou/features/filter/rules.test.ts`、`src-dashou/features/filter/patch.test.ts`、
 `src-dashou/features/filter/runtime.test.ts`、`src-dashou/features/split/rules.test.ts`、
-`src-dashou/features/split/shot.test.ts`、`src-dashou/features/split/media.test.ts` 与
-`src-dashou/model-cache.test.ts`，共 122 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
+`src-dashou/features/split/shot.test.ts`、`src-dashou/features/split/media.test.ts`、
+`src-dashou/features/mix/rules.test.ts`、`src-dashou/features/mix/rules-smart.test.ts`、
+`src-dashou/features/mix/rules-sar.test.ts` 与
+`src-dashou/model-cache.test.ts`，共 152 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
 防覆盖、提取参数与批量目录、响度 JSON 解析 / 达标边界 / 滤镜参数、人声分离解码与成对命名、降噪声道
 与参数、sidecar 参数顺序、探针解析、错误映射、下载临时文件归属、原子写清理；转换覆盖归类分组、
 视频 / GIF / 音频 / 图片 / PDF 规则与命名冲突、能力与探测日志解析（含视频流时长与起点偏移）、路径
@@ -214,7 +238,12 @@ pnpm plugin:dev
 目录与片段命名及冲突编号、自然排序与帧率解析、镜头切点合并与间隔兜底、旧版 scene 解析、表单校验文案、
 模式与灵敏度契约、编码器候选/探测/编码参数矩阵、`subclipArgs` 帧精确预卷/变速/无音轨/偏移/HEVC、
 `ShotDetector` 合成帧序列（硬切/闪光过滤/叠化中点/静止与缓慢平移不切/坏帧）、媒体探测日志解析、
-第一层视频列表与显示白名单；模型缓存覆盖
+第一层视频列表与显示白名单；混剪覆盖素材收集与隐藏项跳过、可合成数量、目录 / 文件名与默认参数、
+时长校验与参数合并、首尾相接顺序 / 乱序 / 零头与音轨、分辨率偶数化与缺省、非方形像素 SAR 还原显示宽高与显示比例排版、
+`montageArgs` 预卷 / 滤镜图 /
+累计帧与采样分配 / 极短片段只留声音 / 偏移 / 静音 / 硬件参数 / 模糊与黑边 / 60 段拆条、`subtractRanges`、
+`shotsFromCuts`、`usableRanges`、`WasteDetector` 黑场 / 定格与边界序列、`planSmartMontage` 时长 / 不重复 /
+不连用 / 可用范围 / 单素材 / 条数与可复现；模型缓存覆盖
 大小 + 修改时间命中、同大小损坏判无效与修改后重算。真实 ffmpeg / sidecar / PDF / 宿主 AI 运行时流程
 不包含在单测内。
 
@@ -260,7 +289,7 @@ CLI 会选中 `binaries/qingjian-separate-macos-arm64`，重命名为 `binaries/
 
 ## 文档
 
-见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，去口误见 `docs/modules/asr.md`）。
+见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，混剪见 `docs/modules/mix.md`，去口误见 `docs/modules/asr.md`）。
 
 ## 许可证
 

@@ -43,7 +43,7 @@ interface ModuleGroup {
 }
 
 /**
- * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；当前开放「整理」「转换」「密音」「过滤」与「分割」。
+ * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；当前开放「整理」「转换」「密音」「过滤」「分割」与「混剪」。
  * 轻剪保留现有产品名「密音」（对应 feijian 的「觅音」），其余名称与一句说明按轻剪语境微调。
  */
 const GROUPS: ModuleGroup[] = [
@@ -52,7 +52,7 @@ const GROUPS: ModuleGroup[] = [
     label: '剪',
     modules: [
       { id: 'split', name: '分割', desc: '按镜头或时长切段', icon: 'cut', soon: false },
-      { id: 'mix', name: '混剪', desc: '素材拼成一批成片', icon: 'swap', soon: true },
+      { id: 'mix', name: '混剪', desc: '素材拼成一批成片', icon: 'swap', soon: false },
       { id: 'filter', name: '过滤', desc: '去掉说话的停顿', icon: 'filter', soon: false },
       { id: 'camera', name: '机位', desc: '按声音对齐多机位', icon: 'camera', soon: true }
     ]

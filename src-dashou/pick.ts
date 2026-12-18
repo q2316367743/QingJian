@@ -246,3 +246,22 @@ export async function pickOrganizeSource(ctx: PluginContext): Promise<OrganizePi
   const target = resolve(folder)
   return { canceled: false, root: target, name: basename(target) }
 }
+
+/** 混剪选择入口：素材目录与导出目录都只选一个文件夹。 */
+export async function pickMixSourceDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择素材目录',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
+
+export async function pickMixExportDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择导出文件夹',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
