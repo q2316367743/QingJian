@@ -1,3 +1,18 @@
+import type {
+  ConvertBinary,
+  ConvertBootstrap,
+  ConvertCapabilities,
+  ConvertChunk,
+  ConvertFinishInput,
+  ConvertPreparedImage,
+  ConvertReadChunkInput,
+  ConvertStartInput,
+  ConvertStartResult,
+  ConvertWritePageInput,
+  ConvertWritePdfInput,
+  ConvertWriteResult
+} from './contracts/convert.ts'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 /** 密音四张动作卡 */
@@ -84,6 +99,8 @@ export interface BootstrapState {
   model: ModelState
   models: Record<ModelPackId, ModelState>
   jobs: JobState
+  /** 转换模块的任务与宿主能力 */
+  convert: ConvertBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -129,4 +146,19 @@ export type Api = {
   cancelDownloadModel: (_ctx: unknown, pack: ModelPackId) => Promise<ModelState>
   reportFfmpegProgress: (_ctx: unknown, input: FfmpegProgressInput) => Promise<void>
   completeFfmpeg: (_ctx: unknown, input: CompleteFfmpegInput) => Promise<void>
+  convertBootstrap: () => Promise<ConvertBootstrap>
+  convertProbeCapabilities: () => Promise<ConvertCapabilities>
+  convertPick: (_ctx: unknown, kind: 'files' | 'folder') => Promise<PickedResult>
+  convertPickOutput: (_ctx: unknown) => Promise<string | null>
+  convertStart: (_ctx: unknown, input: ConvertStartInput) => Promise<ConvertStartResult>
+  convertCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  convertCancelAll: () => Promise<void>
+  convertClearFinished: () => Promise<void>
+  convertRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  convertReadSource: (_ctx: unknown, path: string) => Promise<ConvertBinary>
+  convertReadChunk: (_ctx: unknown, input: ConvertReadChunkInput) => Promise<ConvertChunk>
+  convertWritePage: (_ctx: unknown, input: ConvertWritePageInput) => Promise<ConvertWriteResult>
+  convertWritePdf: (_ctx: unknown, input: ConvertWritePdfInput) => Promise<ConvertWriteResult>
+  convertPrepareImage: (_ctx: unknown, input: { jobId: string; path: string }) => Promise<ConvertPreparedImage>
+  convertFinishJob: (_ctx: unknown, input: ConvertFinishInput) => Promise<void>
 }

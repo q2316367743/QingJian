@@ -5,8 +5,25 @@ import type { PluginContext } from '@dashou/core'
 import { FfmpegBridge } from './ffmpeg'
 import { JobQueue } from './jobs'
 import { MODEL_PACK_IDS, ModelManager } from './model'
-import { pickVideos } from './pick'
+import { pickConvertFiles, pickConvertOutputDir, pickVideos } from './pick'
 import { SOUND_ACTIONS, isSoundFile } from './features/sound/rules'
+import { FfmpegCapabilities } from './features/convert/capabilities.ts'
+import { ConvertQueue } from './features/convert/queue.ts'
+import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
+import type {
+  ConvertBinary,
+  ConvertBootstrap,
+  ConvertCapabilities,
+  ConvertChunk,
+  ConvertFinishInput,
+  ConvertPreparedImage,
+  ConvertReadChunkInput,
+  ConvertStartInput,
+  ConvertStartResult,
+  ConvertWritePageInput,
+  ConvertWritePdfInput,
+  ConvertWriteResult
+} from './contracts/convert.ts'
 import {
   type BootstrapState,
   type CompleteFfmpegInput,
@@ -25,6 +42,8 @@ export class Center {
   readonly model: ModelManager
   readonly bridge: FfmpegBridge
   readonly queue: JobQueue
+  readonly capabilities: FfmpegCapabilities
+  readonly convert: ConvertQueue
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -33,6 +52,10 @@ export class Center {
     this.model = new ModelManager(ctx, emit)
     this.bridge = new FfmpegBridge(emit, (message) => ctx.log(message, 'warn'))
     this.queue = new JobQueue(ctx, this.model, this.bridge)
+    this.capabilities = new FfmpegCapabilities(this.bridge, (snapshot) => {
+      emit(CONVERT_CAPABILITIES_EVENT, snapshot)
+    })
+    this.convert = new ConvertQueue(ctx, this.bridge)
   }
 
   async init(): Promise<void> {
@@ -47,8 +70,76 @@ export class Center {
       platform: process.platform,
       model: models.separate,
       models,
-      jobs: this.queue.snapshot()
+      jobs: this.queue.snapshot(),
+      convert: this.convertBootstrap()
     }
+  }
+
+  convertBootstrap(): ConvertBootstrap {
+    return {
+      jobs: this.convert.snapshot(),
+      capabilities: this.capabilities.current()
+    }
+  }
+
+  probeCapabilities(): Promise<ConvertCapabilities> {
+    return this.capabilities.ensure()
+  }
+
+  async pickConvert(kind: 'files' | 'folder'): Promise<PickedResult> {
+    const result = await pickConvertFiles(this.ctx, kind)
+    this.convert.rememberSources(result.files.map((file) => file.path))
+    return result
+  }
+
+  async pickConvertOutput(): Promise<string | null> {
+    const dir = await pickConvertOutputDir(this.ctx)
+    this.convert.rememberOutputDir(dir)
+    return dir
+  }
+
+  convertStart(input: ConvertStartInput): Promise<ConvertStartResult> {
+    return this.convert.start(input)
+  }
+
+  convertCancelJob(id: string): void {
+    if (typeof id === 'string') this.convert.cancelJob(id)
+  }
+
+  convertCancelAll(): void {
+    this.convert.cancelAll()
+  }
+
+  convertClearFinished(): void {
+    this.convert.clearFinished()
+  }
+
+  convertRevealPath(path: string): Promise<void> {
+    return this.revealPath(path)
+  }
+
+  convertReadSource(path: string): Promise<ConvertBinary> {
+    return this.convert.readSource(path)
+  }
+
+  convertReadChunk(input: ConvertReadChunkInput): Promise<ConvertChunk> {
+    return this.convert.readChunk(input.path, input.offset, input.length)
+  }
+
+  convertWritePage(input: ConvertWritePageInput): Promise<ConvertWriteResult> {
+    return this.convert.writePage(input)
+  }
+
+  convertWritePdf(input: ConvertWritePdfInput): Promise<ConvertWriteResult> {
+    return this.convert.writePdf(input)
+  }
+
+  convertPrepareImage(input: { jobId: string; path: string }): Promise<ConvertPreparedImage> {
+    return this.convert.prepareImage(input)
+  }
+
+  convertFinishJob(input: ConvertFinishInput): Promise<void> {
+    return this.convert.finishJob(input)
   }
 
   downloadModel(pack: ModelPackId): ReturnType<ModelManager['startDownload']> {
@@ -91,9 +182,10 @@ export class Center {
   async revealPath(path: string): Promise<void> {
     if (typeof path !== 'string' || path.trim() === '') throw new Error('找不到要显示的文件。')
     const target = resolve(path)
-    const known = this.queue.snapshot().jobs.some((job) =>
-      job.outputs.some((output) => resolve(output) === target)
-    )
+    const known =
+      this.queue.snapshot().jobs.some((job) =>
+        job.outputs.some((output) => resolve(output) === target)
+      ) || this.convert.hasOutput(target)
     if (!known) {
       const info = await stat(target).catch(() => null)
       if (info === null || !info.isFile()) throw new Error('找不到要显示的文件。')
@@ -119,7 +211,7 @@ export class Center {
   }
 
   shutdown(): Promise<void> {
-    return this.queue.shutdown()
+    return Promise.all([this.queue.shutdown(), this.convert.shutdown()]).then(() => undefined)
   }
 
   private packOf(pack: ModelPackId): ModelPackId {

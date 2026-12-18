@@ -1,6 +1,13 @@
 import { definePluginApi, type PluginContext } from '@dashou/core'
 import { Center } from './center'
 import type {
+  ConvertFinishInput,
+  ConvertReadChunkInput,
+  ConvertStartInput,
+  ConvertWritePageInput,
+  ConvertWritePdfInput
+} from './contracts/convert.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -51,7 +58,34 @@ const plugin = definePluginApi({
     },
     completeFfmpeg: async (_ctx, input: CompleteFfmpegInput) => {
       getCenter().completeFfmpeg(input)
-    }
+    },
+    convertBootstrap: async () => getCenter().convertBootstrap(),
+    convertProbeCapabilities: async () => getCenter().probeCapabilities(),
+    convertPick: async (_ctx, kind: 'files' | 'folder') =>
+      getCenter().pickConvert(kind === 'folder' ? 'folder' : 'files'),
+    convertPickOutput: async () => getCenter().pickConvertOutput(),
+    convertStart: async (_ctx, input: ConvertStartInput) => getCenter().convertStart(input),
+    convertCancelJob: async (_ctx, id: string) => {
+      getCenter().convertCancelJob(id)
+    },
+    convertCancelAll: async () => {
+      getCenter().convertCancelAll()
+    },
+    convertClearFinished: async () => {
+      getCenter().convertClearFinished()
+    },
+    convertRevealPath: async (_ctx, path: string) => getCenter().convertRevealPath(path),
+    convertReadSource: async (_ctx, path: string) => getCenter().convertReadSource(path),
+    convertReadChunk: async (_ctx, input: ConvertReadChunkInput) =>
+      getCenter().convertReadChunk(input),
+    convertWritePage: async (_ctx, input: ConvertWritePageInput) =>
+      getCenter().convertWritePage(input),
+    convertWritePdf: async (_ctx, input: ConvertWritePdfInput) =>
+      getCenter().convertWritePdf(input),
+    convertPrepareImage: async (_ctx, input: { jobId: string; path: string }) =>
+      getCenter().convertPrepareImage(input),
+    convertFinishJob: async (_ctx, input: ConvertFinishInput) =>
+      getCenter().convertFinishJob(input)
   }
 })
 

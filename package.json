@@ -3,12 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "轻剪：把视频里的人声和环境音分开，处理剪映前后的音频工作。",
+  "description": "轻剪：音频与文件转换工具箱，处理剪映前后的音频工作，也能改视频尺寸格式、压缩图片、拆分合并 PDF。",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "typecheck": "vue-tsc -b",
-    "test": "node --test src-dashou/features/sound/rules.test.ts",
+    "test": "node --test src-dashou/features/sound/rules.test.ts src-dashou/features/convert/rules.test.ts src-dashou/features/convert/rules-image.test.ts src-dashou/features/convert/rules-gif-pdf.test.ts src-dashou/features/convert/capabilities-probe.test.ts src-dashou/features/convert/safety.test.ts",
     "preview": "vite preview",
     "plugin:dev": "dashou-plugin dev",
     "plugin:build": "dashou-plugin build"
@@ -27,5 +27,9 @@
     "vue": "^3.5.30",
     "vue-router": "^4.6.4",
     "vue-tsc": "^3.3.1"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
   }
 }

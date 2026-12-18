@@ -3,6 +3,8 @@ import { readdir, stat } from 'node:fs/promises'
 import type { PluginContext } from '@dashou/core'
 import type { PickedResult, PickedVideo } from './types'
 import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules'
+import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media'
+import { gaihuaVideoExtensions } from './features/convert/rules-video'
 
 const MAX_FILES = 500
 const MAX_DEPTH = 3
@@ -75,4 +77,70 @@ async function collectSoundFiles(root: string): Promise<string[]> {
   }
   await walk(root, 0)
   return result
+}
+
+/** 转换选择入口：视频、音频、图片、PDF 都能选。 */
+export async function pickConvertFiles(
+  ctx: PluginContext,
+  kind: 'files' | 'folder'
+): Promise<PickedResult> {
+  if (kind === 'folder') {
+    const picked = await ctx.dialog.open({
+      title: '选择包含要转换文件的文件夹',
+      directory: true,
+      multiple: false
+    })
+    const folder = picked[0]
+    if (!folder) return { files: [], skipped: 0, canceled: true }
+    const result: string[] = []
+    const walk = async (dir: string, depth: number): Promise<void> => {
+      if (depth > MAX_DEPTH || result.length >= MAX_FILES) return
+      const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+      for (const entry of entries) {
+        if (entry.name.startsWith('.') || result.length >= MAX_FILES) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) await walk(full, depth + 1)
+        else if (entry.isFile() && convertKindOf(entry.name) !== null) result.push(full)
+      }
+    }
+    await walk(folder, 0)
+    const files: PickedVideo[] = []
+    let skipped = 0
+    for (const path of result) {
+      const file = await fileOf(path)
+      if (file) files.push(file)
+      else skipped += 1
+    }
+    return { files, skipped, canceled: false }
+  }
+  const extensions = new Set<string>([
+    ...gaihuaVideoExtensions,
+    ...AUDIO_EXTENSIONS,
+    ...IMAGE_EXTENSIONS,
+    '.pdf'
+  ])
+  const picked = await ctx.dialog.open({
+    title: '选择要转换的文件',
+    directory: false,
+    multiple: true,
+    filters: [{ name: '可转换的文件', extensions: [...extensions].map((ext) => ext.replace(/^\./, '')) }]
+  })
+  if (picked.length === 0) return { files: [], skipped: 0, canceled: true }
+  const files: PickedVideo[] = []
+  let skipped = 0
+  for (const path of picked) {
+    const file = convertKindOf(path) !== null ? await fileOf(path) : null
+    if (file) files.push(file)
+    else skipped += 1
+  }
+  return { files, skipped, canceled: false }
+}
+
+export async function pickConvertOutputDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择输出文件夹',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
 }

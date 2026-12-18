@@ -1,0 +1,225 @@
+/**
+ * 转换页通用样式：卡片、分段开关、组标题与说明。
+ * 只使用 tokens.css 里的 --fj-* 变量，浅色与暗色自动适配。
+ */
+
+.cv-content {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cv-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cv-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.cv-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+  white-space: nowrap;
+}
+
+.cv-head span {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fj-text-faint);
+  text-align: right;
+}
+
+.cv-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.cv-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cv-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cv-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+  color: var(--fj-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    border-color var(--fj-dur-fast) var(--fj-ease-out),
+    box-shadow var(--fj-dur-fast) var(--fj-ease-out);
+}
+
+.cv-card:hover {
+  border-color: var(--fj-accent-border);
+  background: var(--fj-accent-soft-surface);
+}
+
+.cv-card.active {
+  border-color: var(--fj-accent);
+  background: var(--fj-accent-soft-surface);
+  box-shadow: var(--fj-shadow-hover);
+}
+
+.cv-card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cv-name {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-card.active .cv-name {
+  color: var(--fj-accent);
+}
+
+.cv-desc {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--fj-text-faint);
+}
+
+.cv-usage {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--fj-text-muted);
+}
+
+.cv-check {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fj-separator);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 9px;
+}
+
+.cv-card.active .cv-check {
+  border-color: var(--fj-accent-solid);
+  background: var(--fj-accent-solid);
+  color: var(--fj-on-accent);
+}
+
+.cv-segment {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+}
+
+.cv-segment button {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: var(--fj-radius-md);
+  background: transparent;
+  color: var(--fj-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--fj-dur-fast) var(--fj-ease-out),
+    color var(--fj-dur-fast) var(--fj-ease-out);
+}
+
+.cv-segment button:hover {
+  background: var(--fj-fill);
+  color: var(--fj-text-strong);
+}
+
+.cv-segment button.active {
+  background: var(--fj-accent-solid);
+  color: var(--fj-on-accent);
+  box-shadow: var(--fj-shadow-accent);
+}
+
+.cv-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cv-group-label {
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fj-text-muted);
+}
+
+.cv-hint {
+  margin: 0 2px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--fj-text-faint);
+}
+
+.cv-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+  color: var(--fj-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cv-note strong {
+  color: var(--fj-text-strong);
+  font-weight: 600;
+}
+
+.cv-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fj-accent);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cv-link:hover {
+  text-decoration: underline;
+}

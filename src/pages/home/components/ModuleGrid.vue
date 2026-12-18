@@ -43,7 +43,7 @@ interface ModuleGroup {
 }
 
 /**
- * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；当前只开放「密音」。
+ * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；当前开放「密音」与「转换」。
  * 轻剪保留现有产品名「密音」（对应 feijian 的「觅音」），其余名称与一句说明按轻剪语境微调。
  */
 const GROUPS: ModuleGroup[] = [
@@ -72,7 +72,7 @@ const GROUPS: ModuleGroup[] = [
     label: '文件',
     modules: [
       { id: 'organize', name: '整理', desc: '按类型起名归档', icon: 'folder', soon: true },
-      { id: 'convert', name: '转换', desc: '换格式、压体积', icon: 'refresh', soon: true },
+      { id: 'convert', name: '转换', desc: '换格式、压体积、处理 PDF', icon: 'refresh', soon: false },
       { id: 'sound', name: '密音', desc: '提取音频、统一音量、降噪、分离', icon: 'microphone', soon: false },
       { id: 'review', name: '审片', desc: '发出去前先查一遍', icon: 'play-circle', soon: true }
     ]

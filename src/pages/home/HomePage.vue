@@ -15,7 +15,7 @@
     <div class="page-scroll">
       <div class="home-content">
         <ModuleGrid active="sound" @select="onSelectModule" />
-        <p class="module-tip">当前开放「密音」：提取音频、音量统一、降噪、人声分离。</p>
+        <p class="module-tip">当前开放「密音」「转换」：密音做提取、统一音量、降噪、人声分离；转换做改尺寸、换格式、压图片、处理 PDF。</p>
 
         <VideoPicker />
 
@@ -61,6 +61,10 @@ const modelState = computed(() => {
 })
 
 function onSelectModule(id: string): void {
+  if (id === 'convert') {
+    void router.push('/convert')
+    return
+  }
   if (id !== 'sound') {
     MessagePlugin.info('这个功能还在准备中。')
     return

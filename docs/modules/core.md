@@ -11,26 +11,34 @@ QingJian/
 │   ├── pages/
 │   │   ├── home/                    HomePage + ModuleGrid / VideoPicker
 │   │   ├── sound/                   SoundPage + SoundMenu / ModePicker / JobList
+│   │   ├── convert/                 ConvertPage + FileBar / KindTabs / 各面板 / OutputPlace / ResultList / ResultItem 与 lib/{pdfRun,pdfBytes,pdfRender,pdfEdit}
 │   │   └── settings/                SettingsPage（外观 / 密音模型 / 关于）
-│   ├── router/                      hash 路由：/、/sound、/settings
-│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件）、work（已选文件 / 动作 / 模式）
+│   ├── router/                      hash 路由：/、/sound、/convert、/settings
+│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件 / 转换）、work（已选文件 / 动作 / 模式）、convert（转换页选择状态）
 │   └── styles/                      tokens.css（设计变量）、glass.css（卡片/拖放区）、main.css（全局与按钮）
 ├── src-dashou/                      插件根（开发者工具选中的就是这一层）
 │   ├── plugin.json                  唯一清单
 │   ├── index.ts                     core 入口（definePluginApi）
 │   ├── center.ts                    Center：装配 model / bridge / queue 与 API 校验
 │   ├── jobs.ts                      JobQueue：顺序队列、批次、输出文件夹、取消与清理
+│   ├── contracts/convert.ts         转换共享类型、选项表、扩展名归类与 PDF 尺寸纯函数
 │   ├── model.ts                     ModelManager：两个模型包的检查、下载与校验
 │   ├── sidecar.ts                   SidecarRunner：具名包装随包程序
 │   ├── ffmpeg.ts                    FfmpegBridge：向窗口派发 ffmpeg 并等待回传
-│   ├── pick.ts                      视频 / 音频文件与文件夹选择
-│   ├── types.ts                     窗口与 core 共享契约
+│   ├── pick.ts                      视频 / 音频 / 可转换文件与文件夹选择
+│   ├── types.ts                     窗口与 core 共享契约（重导出 contracts/convert.ts）
 │   ├── features/sound/
 │   │   ├── rules.ts                 密音纯规则（动作信息、扩展名、容器矩阵、命名、响度、降噪、分离）
 │   │   ├── rules-extract.ts         提取音频与 8 种音频格式规则（无 I/O）
 │   │   ├── probe.ts                 ffmpeg 探针日志解析
 │   │   ├── service.ts               四个动作的任务流程、进度与错误文案
 │   │   └── rules.test.ts            node --test 规则测试（15 项）
+│   ├── features/convert/            转换规则与流程（详见 convert.md）
+│   │   ├── rules-media.ts / rules-video.ts / rules-gif.ts / rules-audio.ts / rules-image.ts / rules-pdf.ts   纯规则
+│   │   ├── capabilities.ts / probe.ts   ffmpeg 能力探测与媒体 / 图片探测
+│   │   ├── safety.ts   路径白名单、文件名净化、输出边界与取消丢弃判定
+│   │   ├── plan.ts / queue.ts / runtime.ts / service.ts / gif.ts / image.ts / pdfIO.ts   计划、队列、执行与 PDF 读写
+│   │   └── rules.test.ts / rules-image.test.ts / rules-gif-pdf.test.ts / capabilities-probe.test.ts / safety.test.ts   规则测试（33 项）
 │   ├── lib/
 │   │   ├── fsUtil.ts                原子写、复制、唯一文件夹、空目录清理、pathKey
 │   │   ├── sidecarTool.ts           随包程序通用启动器（按 pid 收集事件、行协议解析）
@@ -47,6 +55,7 @@ QingJian/
 |------|------|------|
 | `/` | `pages/home/HomePage.vue` | 模块网格、模型状态胶囊、添加视频或音频、已选列表、进入密音 |
 | `/sound` | `pages/sound/SoundPage.vue` | 密音四项动作、人声分离模式选择、对应模型条、任务队列、开始 / 取消 |
+| `/convert` | `pages/convert/ConvertPage.vue` | 转换：视频改尺寸 / 转格式（含 GIF）、音频转格式、图片转格式 / 压缩 / ICO / 合成 PDF、PDF 转图 / 拆页 / 合并（详见 [convert.md](convert.md)） |
 | `/settings` | `pages/settings/SettingsPage.vue` | 外观三选、密音模型（人声分离 + 降噪）、关于与版本 |
 
 页面私有组件放各自 `pages/<page>/components/`（RL-07）；`ModelBar` 被密音页与设置页共用，放
@@ -83,8 +92,8 @@ QingJian/
   只用于实心 primary）、`.page` / `.page-scroll`、`.app-header` 与空状态；全局减少动态效果兜底。
 
 `ModuleGrid` 的分组（剪 / 包装 / 文件）与顺序对齐 feijian，「密音」对应 feijian 的「觅音」并保留
-轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；仅「密音」为开放态
-（实心紫底白字），其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
+轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；开放「密音」与「转换」
+两个 tile（实心紫底白字，转换点按进 `/convert`），其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
 之间显示，到 100% 停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把
 `meta theme-color` 切到 `#f0f0f0` / `#16161a`。
 
@@ -123,7 +132,7 @@ QingJian/
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`）、任务队列快照 |
+| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`）、密音任务队列快照、`convert`（转换任务 + 能力快照） |
 | `pickVideos` | `kind: 'files' \| 'folder'` | `PickedResult` | 弹系统选择框并过滤视频 / 音频；文件夹递归最多 3 层、500 个，跳过 `.` 开头项目；文件多选时非声音文件计入 `skipped` |
 | `startJobs` | `StartJobsInput` | `StartJobsResult` | 校验 `action`（非法抛「请选择要做的事。」）与 `mode`（非法回退 `both`），过滤非字符串、非视频 / 音频扩展名或磁盘上不存在的路径；需要的模型包未就绪时返回 `modelReady:false` 且不入队 |
 | `cancelJob` | `id` | `void` | 取消等待或当前任务 |
@@ -134,6 +143,12 @@ QingJian/
 | `cancelDownloadModel` | `pack: ModelPackId` | `ModelState` | 取消对应模型包下载（非法 pack 回退 `separate`） |
 | `reportFfmpegProgress` | `FfmpegProgressInput` | `void` | 窗口回传一次宿主 ffmpeg 运行进度（0..1） |
 | `completeFfmpeg` | `CompleteFfmpegInput` | `void` | 窗口回传一次宿主 ffmpeg 运行结果（`code` 非数字按 `-1`，`logs` 非字符串按 `''`） |
+
+转换专属的类型、选项表与 15 个 `convert*` 方法（`convertBootstrap`、`convertProbeCapabilities`、`convertPick`、
+`convertPickOutput`、`convertStart`、`convertCancelJob`、`convertCancelAll`、`convertClearFinished`、
+`convertRevealPath`、`convertReadSource`、`convertReadChunk`、`convertWritePage`、`convertWritePdf`、
+`convertPrepareImage`、`convertFinishJob`）及事件 `qj:convert` / `qj:convert-capabilities` 见
+[convert.md](convert.md)。
 
 ### core 事件（core emit → 窗口 listen）
 
@@ -154,21 +169,32 @@ QingJian/
   `downloadModel` / `cancelDownloadModel` 默认 `pack = 'separate'`，并用返回值覆盖该包状态；`downloadModel` 返回 `ModelState`，`ModelBar` 读取 `next.notice` 用普通信息提示展示，写入 store 时清空 `notice`。
 - `work`：`files`、`action`（默认 `'separate'`）、`mode`（默认 `'both'`）、`totalSize`、`count`；
   `addFiles` 按 path 去重并返回新增数量；`setAction` / `setMode` / `removeFile` / `clearFiles`。
+- `convert`（`src/stores/convert.ts`）：`files`、`activeKind`、`outputDir`、`preErrors`、`manualBusy` 与各面板
+  选项（`videoTask` / `videoRatio` / `videoFormat` / `audioFormat` / `imageTask` / `imageFormat` / `pdfTask`）；
+  `app` store 另有 `convertJobs` / `convertRunning` / `convertCurrentId` / `convertCapabilities` 及
+  `convert*` 桥接方法，详见 [convert.md](convert.md)。
 
 ## Core 模块（`src-dashou/`）
 
 - `index.ts`：`definePluginApi({ onReady, onBeforeQuit, onError, api })`；`onReady` 创建 `Center` 并
   `init()`（模型检查），记信息日志「轻剪已启动」；`onBeforeQuit` → `center.shutdown()`；`onError`
   写日志。`api` 各方法转调 `center`。
-- `center.ts`：`Center` 装配 `ModelManager`、`FfmpegBridge`（warn 日志回调）、`JobQueue`；负责参数
-  校验与类型守卫（`startJobs`、`reportFfmpegProgress`、`completeFfmpeg`、`revealPath`、`packOf`）。
+- `center.ts`：`Center` 装配 `ModelManager`、`FfmpegBridge`（warn 日志回调）、`JobQueue`、`ConvertQueue` 与
+  能力探测；负责参数校验与类型守卫（`startJobs`、`reportFfmpegProgress`、`completeFfmpeg`、`revealPath`、
+  `packOf`、各 `convert*`）。
 - `pick.ts`：`pickVideos`（函数名沿用，支持视频与音频）：`folder` 弹目录选择框后递归收集声音文件；
   `files` 弹文件多选框，过滤器扩展名由 `VIDEO_EXTENSIONS + AUDIO_EXTENSIONS` 得到，不支持的选中项
-  计入 `skipped`；取消返回 `canceled:true`。
+  计入 `skipped`；取消返回 `canceled:true`。`pickConvertFiles` 与 `pickConvertOutputDir` 供转换页选择
+  可转换文件（视频 / 音频 / 图片 / PDF，文件夹递归最多 3 层、500 个，跳过 `.` 开头项）与输出文件夹；
+  `Center` 把所选来源文件与输出目录登记进 `ConvertQueue` 白名单。
 - `jobs.ts`：队列、批次、输出文件夹（`非丨觅音导出_YYYYMMDD_HHMMSS`）、文件预留与防重、取消、清理、
   `qj:job` 节流；详见 `sound.md`。
 - `features/sound/service.ts` 与 `rules.ts` / `rules-extract.ts` / `probe.ts`：四个动作的规则与流程；
   详见 `sound.md`。
+- `features/convert/` 与 `contracts/convert.ts`：转换规则（文件归类、视频 / GIF / 音频 / 图片 / PDF）、
+  ffmpeg 能力探测与媒体 / 图片探测、`safety.ts` 路径白名单与净化、`plan.ts` 计划、`queue.ts` 队列（含手
+  动任务协议与批次 / 冲突 / 取消 / 写入后状态复查）、`pdfIO.ts` 手动写入提交后清理、`service.ts` / `gif.ts` / `image.ts` 执行与
+  `pdfIO.ts` 安全读写；详见 [convert.md](convert.md)。
 - `model.ts`：两个模型包的状态机、多镜像顺序重试、裸模型 metadata 补写、大小 + SHA-256 校验、取消、
   v1 旧路径兼容；每次下载尝试用独占 `.part-<随机>` 临时文件并由 `lib/downloadLease.ts` 管理归属，
   详见 `model.md`。
@@ -222,7 +248,8 @@ RL-12）。协议与算法见 `sidecar.md`。
 
 ## 权限清单（`plugin.json`）
 
-本阶段未改动 `plugin.json`（版本仍为 `1.0.0`，清单权限已满足四项密音能力）：
+本阶段未新增宿主权限、未改版本号（仍为 `1.0.0`）；转换页与 PDF 复用已有权限，`plugin.json` 只补充了
+描述与搜索关键词：
 
 - `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
@@ -232,19 +259,23 @@ RL-12）。协议与算法见 `sidecar.md`。
   `bundle.externalBin`，写了反而会被误判为未声明。
 - `bundle.externalBin` 只声明 `binaries/qingjian-separate`（同一个二进制含降噪子命令，无需新增条目）；
   模型不进包，运行时下载到 `ctx.paths.data/models/sound-v1/`。
-- `csp`：`img-src 'self' plugin: data: blob:; worker-src blob:`。
+- `csp`：`img-src 'self' plugin: data: blob:; worker-src blob:`（转换的 pdf.js worker 以 Blob URL 启动，
+  已由 `worker-src blob:` 满足；转换模块不新增权限）。
 
 ## 构建与测试
 
 - `package.json` scripts：`dev`（vite）、`build`（`vue-tsc -b && vite build`）、`typecheck`
-  （`vue-tsc -b`）、`test`（`node --test src-dashou/features/sound/rules.test.ts`）、`preview`、
-  `plugin:dev`、`plugin:build`。
+  （`vue-tsc -b`）、`test`（`node --test` 依次跑密音与转换的 6 个测试文件）、`preview`、`plugin:dev`、
+  `plugin:build`。依赖新增窗口侧动态加载的 `pdfjs-dist` 与 `pdf-lib`。
 - `tsconfig.dashou.json`：`composite`、`emitDeclarationOnly`，`rootDir` 为 `src-dashou`、输出到
   `node_modules/.cache/tsbuild/dashou`，开启 `allowImportingTsExtensions`（配合 `node --test` 直接
   运行带 `.ts` 后缀导入的 TS 规则文件），`exclude` 掉 `dashou-dist` / `ui` 生成物。
-- `pnpm test`：15 项测试（文件类型识别、输出格式矩阵、音量统一 / 降噪 / 人声分离命名与防重、提取
-  参数与批量目录前缀、响度解析与达标边界与滤镜参数、分离解码编码参数、降噪声道与参数、sidecar 参数、
-  探针解析、错误映射、下载归属、原子写）；不启动 ffmpeg 与 sidecar。
+- `pnpm test`：48 项测试通过（密音 15 项 + 转换 33 项；转换覆盖图片 / 视频 / 音频 / GIF / PDF 规则、归类
+  分组、输出命名与冲突、能力与探测日志解析、路径白名单与净化、PDF 批量目录页数判定、取消丢弃判定）；
+  不启动 ffmpeg、sidecar 或 PDF 运行时。密音 15 项含文件
+  类型识别、输出格式矩阵、音量统一 / 降噪 / 人声分离命名与防重、提取参数与批量目录前缀、响度解析与
+  达标边界与滤镜参数、分离解码编码参数、降噪声道与参数、sidecar 参数、探针解析、错误映射、下载归属、
+  原子写；详见 `sound.md` 与 [convert.md](convert.md)。
 - 浏览器 mock 验证：`pnpm exec dashou-plugin dev --mock`（默认 `http://localhost:5227`），UI 在浏览器
   预览、core 的 Node 照常执行；真实 ffmpeg / sidecar 流程以真机为准。
 
@@ -260,3 +291,4 @@ RL-12）。协议与算法见 `sidecar.md`。
 | 模型已存在但仍提示未就绪 | `init` 只核对大小是否在 `sizes` 表内；检查文件名与路径（新路径或 v1 旧路径） |
 | 窗口收不到事件 | `main-ui` 是否声明 `core:event:allow-listen`；core 是否声明 `core:event:allow-emit` |
 | mock 下起不到 sidecar | `binaries/qingjian-separate-macos-arm64` 变体是否存在，以及 `bundle.externalBin` 是否声明 |
+| 转换选项缺失或任务失败 | 能力探测日志与 `qj:convert-capabilities`；core 日志 `转换失败 <文件名>：…`；PDF 密码 / 损坏文案见 `convert.md` |
