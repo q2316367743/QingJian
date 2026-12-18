@@ -88,6 +88,7 @@
         "core:event:allow-listen",
         "log:allow-log",
         "dialog:allow-open",
+        "opener:allow-open-path",
         "opener:allow-reveal-item-in-dir",
         "shell:allow-spawn",
         "shell:allow-kill",

@@ -3,11 +3,13 @@ import { readdir, stat } from 'node:fs/promises'
 import type { PluginContext } from '@dashou/core'
 import type { PickedResult, PickedVideo } from './types'
 import type { OrganizePickSourceResult } from './contracts/organize.ts'
+import type { CameraPickResult } from './contracts/camera.ts'
 import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules'
 import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media'
 import { gaihuaVideoExtensions } from './features/convert/rules-video'
 import { FILTER_AUDIO_EXTENSIONS, FILTER_VIDEO_EXTENSIONS, isFilterMedia, isFilterOutput } from './features/filter/rules'
 import { SPLIT_VIDEO_EXTENSIONS } from './features/split/rules.ts'
+import { collectCamera } from './features/camera/collect.ts'
 
 const MAX_FILES = 500
 const MAX_DEPTH = 3
@@ -260,6 +262,43 @@ export async function pickMixSourceDir(ctx: PluginContext): Promise<string | nul
 export async function pickMixExportDir(ctx: PluginContext): Promise<string | null> {
   const picked = await ctx.dialog.open({
     title: '选择导出文件夹',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
+
+/** 机位选择入口：同一场的多个视频/录音，或装着它们的文件夹（按文件夹归组设备）。 */
+export async function pickCamera(
+  ctx: PluginContext,
+  kind: 'files' | 'folder'
+): Promise<CameraPickResult> {
+  const picked =
+    kind === 'folder'
+      ? await ctx.dialog.open({
+          title: '选择包含视频或录音的文件夹',
+          directory: true,
+          multiple: false
+        })
+      : await ctx.dialog.open({
+          title: '选择同一场录的视频或录音',
+          directory: false,
+          multiple: true,
+          filters: [
+            {
+              name: '视频和音频',
+              extensions: [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS].map((ext) => ext.slice(1))
+            }
+          ]
+        })
+  if (picked.length === 0) return { canceled: true, files: [], skipped: 0 }
+  const collected = await collectCamera(picked)
+  return { canceled: false, files: collected.files, skipped: collected.skipped }
+}
+
+export async function pickCameraExportDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择保存位置',
     directory: true,
     multiple: false
   })

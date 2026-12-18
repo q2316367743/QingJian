@@ -9,6 +9,7 @@
 - [过滤](modules/filter.md)：三模式去停顿、已有 WAV 补录（替换/插入）、去口误、批量输出目录与命名、窗口、`filter*` API 与 `qj:filter` 事件。
 - [分割](modules/split.md)：按时长随机切分与按镜头检测切分、时长区间校验、镜头灵敏度、随机变速、片段命名与结果目录、硬件编码器探测与 CPU 回退、取消清理、`split*` API 与 `qj:split` 事件。
 - [混剪](modules/mix.md)：穿插与首尾相接两种方式、节奏与废片段跳过、镜头与黑场 / 定格分析、可用范围与穿插规划、分辨率与填充、长滤镜脚本兼容、片段上限拆条、取消清理、`mix*` API 与 `qj:mix` 事件。
+- [机位](modules/camera.md)：同一场多路视频 / 录音按声音对齐、拿不准片段试听与改选 / 弃用、设备分行与输出命名、对齐检查拼屏与字体降级、`camera*` API 与 `qj:camera` 事件。
 - [去口误识别（ASR）](modules/asr.md)：`asr` 模型包（5 文件/镜像/校验）、sidecar `asr` 子命令流程、构建与单测、未验证项与降级。
 - [模型管理](modules/model.md)：四个模型包（人声分离 / 降噪 / 整理识别组件 / 去口误组件）的文件、镜像顺序、下载与校验、取消与重试、界面展示。
 - [随包音频程序（sidecar）](modules/sidecar.md)：统一程序 `qingjian-separate` 的人声分离、降噪、`vad` 与 `asr` 子命令协议、FFI 与算法、构建与打包变体。

@@ -27,6 +27,15 @@ import type {
   SplitStartInput
 } from './contracts/split.ts'
 import type {
+  CameraAnalyzeInput,
+  CameraChooseInput,
+  CameraDropInput,
+  CameraPathsInput,
+  CameraPickInput,
+  CameraPreviewInput,
+  CameraSetOutputInput
+} from './contracts/camera.ts'
+import type {
   MixSetExportInput,
   MixSetOptionsInput,
   MixStartInput
@@ -183,7 +192,26 @@ const plugin = definePluginApi({
     mixClearFinished: async () => {
       getCenter().mixClearFinished()
     },
-    mixRevealPath: async (_ctx, path: string) => getCenter().mixRevealPath(path)
+    mixRevealPath: async (_ctx, path: string) => getCenter().mixRevealPath(path),
+    cameraBootstrap: async () => getCenter().cameraIpc.cameraBootstrap(),
+    cameraPick: async (_ctx, input: CameraPickInput) => getCenter().cameraIpc.cameraPick(input),
+    cameraCollectPaths: async (_ctx, input: CameraPathsInput) => getCenter().cameraIpc.cameraCollectPaths(input),
+    cameraAnalyze: async (_ctx, input: CameraAnalyzeInput) => getCenter().cameraIpc.cameraAnalyze(input),
+    cameraChoose: async (_ctx, input: CameraChooseInput) => getCenter().cameraIpc.cameraChoose(input),
+    cameraDrop: async (_ctx, input: CameraDropInput) => getCenter().cameraIpc.cameraDrop(input),
+    cameraPreview: async (_ctx, input: CameraPreviewInput) => getCenter().cameraIpc.cameraPreview(input),
+    cameraPickOutput: async () => getCenter().cameraIpc.cameraPickOutput(),
+    cameraSetOutput: async (_ctx, input: CameraSetOutputInput) =>
+      getCenter().cameraIpc.cameraSetOutput(input),
+    cameraRun: async () => getCenter().cameraIpc.cameraRun(),
+    cameraCancel: async () => {
+      getCenter().cameraIpc.cameraCancel()
+    },
+    cameraClearResult: async () => {
+      getCenter().cameraIpc.cameraClearResult()
+    },
+    cameraRevealPath: async (_ctx, path: string) => getCenter().cameraIpc.cameraRevealPath(path),
+    cameraOpenCheck: async () => getCenter().cameraIpc.cameraOpenCheck()
   }
 })
 

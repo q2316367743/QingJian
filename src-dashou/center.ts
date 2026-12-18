@@ -14,6 +14,8 @@ import { OrganizeService } from './features/organize/service.ts'
 import { FilterService } from './features/filter/service.ts'
 import { SplitService } from './features/split/service.ts'
 import { MixService } from './features/mix/service.ts'
+import { CameraService } from './features/camera/service.ts'
+import { cameraCenter, type CameraCenter } from './features/camera/ipc.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -45,6 +47,7 @@ import {
   type SplitSetOutputInput,
   type SplitStartInput
 } from './contracts/split.ts'
+import { CAMERA_EVENT } from './contracts/camera.ts'
 import {
   MIX_EVENT,
   type MixBootstrap,
@@ -91,6 +94,8 @@ export class Center {
   readonly filter: FilterService
   readonly split: SplitService
   readonly mix: MixService
+  readonly camera: CameraService
+  readonly cameraIpc: CameraCenter
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -125,6 +130,13 @@ export class Center {
       this.capabilities,
       (state) => emit(MIX_EVENT, state)
     )
+    this.camera = new CameraService(
+      ctx,
+      this.bridge,
+      this.capabilities,
+      (state) => emit(CAMERA_EVENT, state)
+    )
+    this.cameraIpc = cameraCenter(this.camera)
   }
 
   async init(): Promise<void> {
@@ -146,7 +158,8 @@ export class Center {
       organize: this.organize.bootstrap(),
       filter: this.filter.bootstrap(),
       split: this.split.bootstrap(),
-      mix: this.mix.bootstrap()
+      mix: this.mix.bootstrap(),
+      camera: this.camera.bootstrap()
     }
   }
 
@@ -470,7 +483,8 @@ export class Center {
       this.organize.shutdown(),
       this.filter.shutdown(),
       this.split.shutdown(),
-      this.mix.shutdown()
+      this.mix.shutdown(),
+      this.camera.shutdown()
     ]).then(
       () => undefined
     )

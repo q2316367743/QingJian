@@ -40,6 +40,17 @@ import type {
   MixStartInput
 } from './contracts/mix.ts'
 import type {
+  CameraAnalyzeInput,
+  CameraBootstrap,
+  CameraChooseInput,
+  CameraDropInput,
+  CameraPathsInput,
+  CameraPickInput,
+  CameraPickResult,
+  CameraPreviewInput,
+  CameraSetOutputInput
+} from './contracts/camera.ts'
+import type {
   SplitBootstrap,
   SplitPickResult,
   SplitSetInput,
@@ -143,6 +154,8 @@ export interface BootstrapState {
   split: SplitBootstrap
   /** 混剪模块的素材、选项、任务与结果 */
   mix: MixBootstrap
+  /** 机位模块的对齐状态与结果 */
+  camera: CameraBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -176,7 +189,8 @@ export const EVENTS = {
   ORGANIZE: 'qj:organize',
   FILTER: 'qj:filter',
   SPLIT: 'qj:split',
-  MIX: 'qj:mix'
+  MIX: 'qj:mix',
+  CAMERA: 'qj:camera'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -251,4 +265,18 @@ export type Api = {
   mixCancelAll: () => Promise<void>
   mixClearFinished: () => Promise<void>
   mixRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  cameraBootstrap: () => Promise<CameraBootstrap>
+  cameraPick: (_ctx: unknown, input: CameraPickInput) => Promise<CameraPickResult>
+  cameraCollectPaths: (_ctx: unknown, input: CameraPathsInput) => Promise<CameraPickResult>
+  cameraAnalyze: (_ctx: unknown, input: CameraAnalyzeInput) => Promise<void>
+  cameraChoose: (_ctx: unknown, input: CameraChooseInput) => Promise<void>
+  cameraDrop: (_ctx: unknown, input: CameraDropInput) => Promise<void>
+  cameraPreview: (_ctx: unknown, input: CameraPreviewInput) => Promise<boolean>
+  cameraPickOutput: () => Promise<string | null>
+  cameraSetOutput: (_ctx: unknown, input: CameraSetOutputInput) => Promise<void>
+  cameraRun: () => Promise<void>
+  cameraCancel: () => Promise<void>
+  cameraClearResult: () => Promise<void>
+  cameraRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  cameraOpenCheck: () => Promise<void>
 }
