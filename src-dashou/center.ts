@@ -12,6 +12,7 @@ import { FfmpegCapabilities } from './features/convert/capabilities.ts'
 import { ConvertQueue } from './features/convert/queue.ts'
 import { OrganizeService } from './features/organize/service.ts'
 import { FilterService } from './features/filter/service.ts'
+import { SplitService } from './features/split/service.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -35,6 +36,14 @@ import {
   type FilterRunInput,
   type FilterScanInput
 } from './contracts/filter.ts'
+import {
+  SPLIT_EVENT,
+  type SplitBootstrap,
+  type SplitPickResult,
+  type SplitSetInput,
+  type SplitSetOutputInput,
+  type SplitStartInput
+} from './contracts/split.ts'
 import type {
   ConvertBinary,
   ConvertBootstrap,
@@ -71,6 +80,7 @@ export class Center {
   readonly convert: ConvertQueue
   readonly organize: OrganizeService
   readonly filter: FilterService
+  readonly split: SplitService
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -98,6 +108,7 @@ export class Center {
       this.capabilities,
       (state) => emit(FILTER_EVENT, state)
     )
+    this.split = new SplitService(ctx, this.bridge, (state) => emit(SPLIT_EVENT, state))
   }
 
   async init(): Promise<void> {
@@ -117,7 +128,8 @@ export class Center {
       jobs: this.queue.snapshot(),
       convert: this.convertBootstrap(),
       organize: this.organize.bootstrap(),
-      filter: this.filter.bootstrap()
+      filter: this.filter.bootstrap(),
+      split: this.split.bootstrap()
     }
   }
 
@@ -286,6 +298,46 @@ export class Center {
     return this.filter.revealPath(path)
   }
 
+  splitBootstrap(): SplitBootstrap {
+    return this.split.bootstrap()
+  }
+
+  splitPickInput(kind: 'file' | 'folder'): Promise<SplitPickResult> {
+    return this.split.pickInput(kind === 'folder' ? 'folder' : 'file')
+  }
+
+  splitSetInput(input: SplitSetInput): Promise<void> {
+    return this.split.setInput(input)
+  }
+
+  splitPickOutput(): Promise<string | null> {
+    return this.split.pickOutput()
+  }
+
+  splitSetOutput(input: SplitSetOutputInput): Promise<void> {
+    return this.split.setOutputDir(input)
+  }
+
+  splitRun(input: SplitStartInput): Promise<void> {
+    return this.split.run(input)
+  }
+
+  splitCancelJob(id: string): void {
+    if (typeof id === 'string') this.split.cancelJob(id)
+  }
+
+  splitCancelAll(): void {
+    this.split.cancelAll()
+  }
+
+  splitClearFinished(): void {
+    this.split.clearFinished()
+  }
+
+  splitRevealPath(path: string): Promise<void> {
+    return this.split.revealPath(path)
+  }
+
   downloadModel(pack: ModelPackId): ReturnType<ModelManager['startDownload']> {
     return this.model.startDownload(this.packOf(pack))
   }
@@ -359,7 +411,8 @@ export class Center {
       this.queue.shutdown(),
       this.convert.shutdown(),
       this.organize.shutdown(),
-      this.filter.shutdown()
+      this.filter.shutdown(),
+      this.split.shutdown()
     ]).then(
       () => undefined
     )

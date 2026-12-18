@@ -22,6 +22,11 @@ import type {
   FilterScanInput
 } from './contracts/filter.ts'
 import type {
+  SplitSetInput,
+  SplitSetOutputInput,
+  SplitStartInput
+} from './contracts/split.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -138,7 +143,24 @@ const plugin = definePluginApi({
     filterClearFinished: async () => {
       getCenter().filterClearFinished()
     },
-    filterRevealPath: async (_ctx, path: string) => getCenter().filterRevealPath(path)
+    filterRevealPath: async (_ctx, path: string) => getCenter().filterRevealPath(path),
+    splitBootstrap: async () => getCenter().splitBootstrap(),
+    splitPickInput: async (_ctx, kind: 'file' | 'folder') =>
+      getCenter().splitPickInput(kind === 'folder' ? 'folder' : 'file'),
+    splitSetInput: async (_ctx, input: SplitSetInput) => getCenter().splitSetInput(input),
+    splitPickOutput: async () => getCenter().splitPickOutput(),
+    splitSetOutput: async (_ctx, input: SplitSetOutputInput) => getCenter().splitSetOutput(input),
+    splitRun: async (_ctx, input: SplitStartInput) => getCenter().splitRun(input),
+    splitCancelJob: async (_ctx, id: string) => {
+      getCenter().splitCancelJob(id)
+    },
+    splitCancelAll: async () => {
+      getCenter().splitCancelAll()
+    },
+    splitClearFinished: async () => {
+      getCenter().splitClearFinished()
+    },
+    splitRevealPath: async (_ctx, path: string) => getCenter().splitRevealPath(path)
   }
 })
 

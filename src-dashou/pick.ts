@@ -7,6 +7,7 @@ import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/soun
 import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media'
 import { gaihuaVideoExtensions } from './features/convert/rules-video'
 import { FILTER_AUDIO_EXTENSIONS, FILTER_VIDEO_EXTENSIONS, isFilterMedia, isFilterOutput } from './features/filter/rules'
+import { SPLIT_VIDEO_EXTENSIONS } from './features/split/rules.ts'
 
 const MAX_FILES = 500
 const MAX_DEPTH = 3
@@ -188,6 +189,40 @@ export async function pickFilterFiles(
     else skipped += 1
   }
   return { files, skipped, canceled: false }
+}
+
+/** 分割选择入口：单个视频（只选一个，限视频扩展名）或包含视频的文件夹。 */
+export async function pickSplitVideo(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择要分割的视频',
+    directory: false,
+    multiple: false,
+    filters: [
+      {
+        name: '视频',
+        extensions: SPLIT_VIDEO_EXTENSIONS.map((ext) => ext.replace(/^\./, ''))
+      }
+    ]
+  })
+  return picked[0] ?? null
+}
+
+export async function pickSplitFolder(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择包含视频的文件夹',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
+
+export async function pickSplitOutputDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择输出文件夹',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
 }
 
 export async function pickConvertOutputDir(ctx: PluginContext): Promise<string | null> {

@@ -6,6 +6,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/convert', component: () => import('../pages/convert/ConvertPage.vue') },
   { path: '/organize', component: () => import('../pages/organize/OrganizePage.vue') },
   { path: '/filter', component: () => import('../pages/filter/FilterPage.vue') },
+  { path: '/split', component: () => import('../pages/split/SplitPage.vue') },
   { path: '/settings', component: () => import('../pages/settings/SettingsPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]

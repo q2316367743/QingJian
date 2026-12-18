@@ -32,6 +32,13 @@ import type {
   FilterRunInput,
   FilterScanInput
 } from './contracts/filter.ts'
+import type {
+  SplitBootstrap,
+  SplitPickResult,
+  SplitSetInput,
+  SplitSetOutputInput,
+  SplitStartInput
+} from './contracts/split.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -125,6 +132,8 @@ export interface BootstrapState {
   organize: OrganizeBootstrap
   /** 过滤模块的条目、任务与结果 */
   filter: FilterBootstrap
+  /** 分割模块的输入、输出位置、任务与结果 */
+  split: SplitBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -156,7 +165,8 @@ export const EVENTS = {
   FFMPEG_RUN: 'qj:ffmpeg-run',
   FFMPEG_CANCEL: 'qj:ffmpeg-cancel',
   ORGANIZE: 'qj:organize',
-  FILTER: 'qj:filter'
+  FILTER: 'qj:filter',
+  SPLIT: 'qj:split'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -211,4 +221,14 @@ export type Api = {
   filterCancelAll: () => Promise<void>
   filterClearFinished: () => Promise<void>
   filterRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  splitBootstrap: () => Promise<SplitBootstrap>
+  splitPickInput: (_ctx: unknown, kind: 'file' | 'folder') => Promise<SplitPickResult>
+  splitSetInput: (_ctx: unknown, input: SplitSetInput) => Promise<void>
+  splitPickOutput: (_ctx: unknown) => Promise<string | null>
+  splitSetOutput: (_ctx: unknown, input: SplitSetOutputInput) => Promise<void>
+  splitRun: (_ctx: unknown, input: SplitStartInput) => Promise<void>
+  splitCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  splitCancelAll: () => Promise<void>
+  splitClearFinished: () => Promise<void>
+  splitRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

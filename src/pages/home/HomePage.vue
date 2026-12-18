@@ -15,7 +15,7 @@
     <div class="page-scroll">
       <div class="home-content">
         <ModuleGrid @select="onSelectModule" />
-        <p class="module-tip">当前开放「整理」「转换」「密音」「过滤」：整理按类型起名归档并找出重复；转换做改尺寸、换格式、压图片、处理 PDF；密音做提取、统一音量、降噪、人声分离；过滤剪掉说话的停顿，也能去口误和补录。</p>
+        <p class="module-tip">当前开放「整理」「转换」「密音」「过滤」「分割」：整理按类型起名归档并找出重复；转换做改尺寸、换格式、压图片、处理 PDF；密音做提取、统一音量、降噪、人声分离；过滤剪掉说话的停顿，也能去口误和补录；分割按镜头或时长把视频切成多段。</p>
       </div>
     </div>
   </div>
@@ -49,10 +49,11 @@ const modelState = computed(() => {
 })
 
 const MODULE_ROUTES: Record<string, string> = {
+  split: '/split',
+  filter: '/filter',
   organize: '/organize',
   convert: '/convert',
-  sound: '/sound',
-  filter: '/filter'
+  sound: '/sound'
 }
 
 function onSelectModule(id: string): void {

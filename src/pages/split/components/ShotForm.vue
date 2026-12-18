@@ -1,0 +1,86 @@
+<template>
+  <t-dialog
+    :visible="visible"
+    header="按镜头分割"
+    placement="center"
+    :close-on-overlay-click="false"
+    @update:visible="onVisible"
+  >
+    <div class="sp-form">
+      <p class="sp-form-lead">自动检测镜头切换点进行切分</p>
+      <p class="sp-form-note">快速运动不误切，闪光、叠化转场也能识别。</p>
+
+      <div class="sp-option">
+        <div class="sp-option-text">
+          <strong>灵敏度</strong>
+          <span>越高切得越细</span>
+        </div>
+        <div class="sp-seg" role="group" aria-label="灵敏度">
+          <button
+            v-for="item in SHOT_SENSITIVITIES"
+            :key="item.id"
+            type="button"
+            class="sp-seg-item"
+            :class="{ active: split.sensitivity === item.id }"
+            :aria-pressed="split.sensitivity === item.id"
+            @click="split.setSensitivity(item.id)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
+
+      <div class="sp-option">
+        <div class="sp-option-text">
+          <strong>随机变速</strong>
+          <span>{{ randomSpeed ? SPEED_HINT : '关闭时按原速度生成' }}</span>
+        </div>
+        <t-switch v-model="randomSpeed" />
+      </div>
+
+      <p class="sp-form-note">原视频不会改动，片段会另存到新建文件夹。</p>
+    </div>
+
+    <template #footer>
+      <t-button variant="outline" :disabled="split.busy" @click="onVisible(false)">取消</t-button>
+      <t-button theme="primary" :loading="split.busy" @click="submit">开始分割</t-button>
+    </template>
+  </t-dialog>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { MessagePlugin } from 'tdesign-vue-next'
+import { SHOT_SENSITIVITIES } from '../../../../src-dashou/contracts/split'
+import { useSplitStore } from '../../../stores/split'
+import { SPEED_HINT, safeMessage } from '../lib'
+
+const props = defineProps<{ visible: boolean }>()
+const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
+const split = useSplitStore()
+const randomSpeed = ref(false)
+
+watch(
+  () => props.visible,
+  (value) => {
+    if (value) randomSpeed.value = false
+  }
+)
+
+function onVisible(value: boolean): void {
+  emit('update:visible', value)
+}
+
+async function submit(): Promise<void> {
+  try {
+    await split.run({
+      mode: 'shot',
+      sensitivity: split.sensitivity,
+      randomSpeed: randomSpeed.value
+    })
+    onVisible(false)
+  } catch (error) {
+    MessagePlugin.error(safeMessage(error))
+  }
+}
+</script>
