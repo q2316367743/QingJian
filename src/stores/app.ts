@@ -34,7 +34,8 @@ import {
 
 const PACK_TOTAL: Record<ModelPackId, number> = {
   separate: 66_762_795,
-  denoise: 10_596_848
+  denoise: 10_596_848,
+  vad: 643_854
 }
 
 function emptyModel(pack: ModelPackId): ModelState {
@@ -50,7 +51,11 @@ function emptyModel(pack: ModelPackId): ModelState {
 }
 
 function emptyModels(): Record<ModelPackId, ModelState> {
-  return { separate: emptyModel('separate'), denoise: emptyModel('denoise') }
+  return {
+    separate: emptyModel('separate'),
+    denoise: emptyModel('denoise'),
+    vad: emptyModel('vad')
+  }
 }
 
 function emptyConvertJobs(): ConvertJobState {
@@ -126,7 +131,7 @@ export const useAppStore = defineStore('app', () => {
       error: next.error,
       notice: next.notice
     }
-    if (next.packId === 'separate' || next.packId === 'denoise') {
+    if (next.packId === 'separate' || next.packId === 'denoise' || next.packId === 'vad') {
       models.value[next.packId] = state
     }
   }
@@ -161,7 +166,8 @@ export const useAppStore = defineStore('app', () => {
       platform.value = state.platform
       models.value = {
         separate: state.models?.separate ?? state.model,
-        denoise: state.models?.denoise ?? emptyModel('denoise')
+        denoise: state.models?.denoise ?? emptyModel('denoise'),
+        vad: state.models?.vad ?? emptyModel('vad')
       }
       applyJobs(state.jobs)
       if (state.convert) {

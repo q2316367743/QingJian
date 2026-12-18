@@ -1,14 +1,15 @@
 # 模型管理
 
 模型不随插件安装包分发，运行时下载到插件私有数据目录 `ctx.paths.data/models/sound-v1/`（宿主当前
-拒绝非空 `bundle.resources`；模型文件不写进安装包）。当前有两个独立模型包：
+拒绝非空 `bundle.resources`；模型文件不写进安装包）。当前有三个独立模型包：
 
 | `ModelPackId` | 名称 | 相对路径 | 大小（`total`） |
 |---|---|---|---|
 | `separate` | 人声分离模型 | `separate/UVR-MDX-NET-Voc_FT.onnx` | `66_762_795` 字节（约 63.7 MiB） |
 | `denoise` | 降噪模型 | `denoise/dpdfnet2_48khz_hr.onnx` | `10_596_848` 字节（约 10.1 MiB） |
+| `vad` | 识别组件 | `vad/silero_vad.onnx` | `643_854` 字节（约 630 KB） |
 
-`MODEL_PACK_IDS = ['separate', 'denoise']`；每个包的状态见「状态与事件」。
+`MODEL_PACK_IDS = ['separate', 'denoise', 'vad']`；每个包的状态见「状态与事件」。
 
 ## 文件清单与校验
 
@@ -59,6 +60,20 @@
   3. `https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2_48khz_hr.onnx`
 - 无裸模型补丁、无兼容旧路径。
 
+### 识别组件（`vad`，`SILERO_VAD`）
+
+整理判断口播 / 成片时用到的 silero VAD（与飞剪随包文件字节一致）。
+
+- 可接受：大小 `643_854` → SHA-256
+  `9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6`。
+- 只接受该大小与摘要：官方 Release 当前返回的 589,437 字节文件 protobuf 解析失败，已放弃，不列入
+  `sizes`；下载到大小不符的文件会在写入阶段直接按「文件大小不符」失败。
+- 镜像顺序（`urls`，依次重试）：
+  1. `https://gh-proxy.com/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx`
+  2. `https://ghproxy.net/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx`
+  3. `https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx`
+- 无裸模型补丁、无兼容旧路径；模型不进安装包，首次使用需联网下载，下载事件仍为 `qj:model`。
+
 ## 状态与事件
 
 `ModelState`：`ready`、`downloading`、`progress`（0..1）、`received`、`total`、`error`、
@@ -67,7 +82,7 @@
 - 事件 `qj:model`（`EVENTS.MODEL`）：payload 为 `ModelEventPayload = { packId, ...ModelState }`。
 - 非强制 emit 节流 140ms（下载进度按块刷新）；状态切换（开始 / 取消 / 成功 / 失败）强制 emit；
   排队冲突不修改包状态、不 emit，仅通过返回值带出 `notice`。
-- `bootstrap()` 返回 `models: { separate, denoise }`，同时保留 `model = models.separate` 兼容旧字段。
+- `bootstrap()` 返回 `models: { separate, denoise, vad }`，同时保留 `model = models.separate` 兼容旧字段。
 
 ## 下载生命周期
 
@@ -118,7 +133,7 @@
 
 ## 界面
 
-### `ModelBar.vue`（密音页与设置页共用）
+### `ModelBar.vue`（密音页、设置页与整理页识别组件提示共用）
 
 props `pack: ModelPackId`（默认 `separate`），读取 `app.models[pack]`：
 
@@ -127,20 +142,22 @@ props `pack: ModelPackId`（默认 `separate`），读取 `app.models[pack]`：
 | 下载中 | `正在下载<名称>` | `N% · 已下载 / 总量` + 进度条 | 「取消下载」 |
 | 已就绪 | `<名称>` | 模型已保存在本机，随时可以开始处理。 | 「已就绪」标签 |
 | 未就绪且有 error | `需要下载<名称>` | 显示 `state.error` | 「重新下载」 |
-| 未就绪 | `需要下载<名称>` | `首次使用需要下载<约 64 MB / 约 10 MB>的模型文件，之后无需再次下载。` | 「下载模型」 |
+| 未就绪 | `需要下载<名称>` | `首次使用需要下载<约 64 MB / 约 10 MB / 约 630 KB>的模型文件，之后无需再次下载。` | 「下载模型」 |
 
 - 排队冲突：`downloadModel` 返回值 `notice` 非空时用 `MessagePlugin.info` 作为普通提示展示
   「先等当前模型下载完成。」；store 覆盖状态时清空 `notice`，`error` 保持为空，说明与按钮文案维持
   未就绪默认样式（「下载模型」）。
-- 名称：`separate` →「人声分离模型」，`denoise` →「降噪模型」；大小提示分别约 64 MB / 约 10 MB。
-- 设置页「密音模型」分区并列展示 `pack="separate"` 与 `pack="denoise"` 两条；密音页只显示当前动作
-  对应的模型条（`separate` / `denoise`）。
+- 名称：`separate` →「人声分离模型」，`denoise` →「降噪模型」，`vad` →「识别组件」；大小提示分别约
+  64 MB / 约 10 MB / 约 630 KB。
+- 设置页「模型与组件」分区并列展示 `pack="separate"`、`pack="denoise"` 与 `pack="vad"` 三条；密音页只
+  显示当前动作对应的模型条（`separate` / `denoise`）；整理页用 `VadNotice` 显示识别组件状态（文案
+  「分成口播和成片需要先准备好识别组件」），支持下载 / 取消 / 重试。
 
 ### 首页模型状态胶囊
 
-- 任一包下载中：`模型下载 N%`（取正在下载的包）；两包都就绪：`模型已就绪`；仅一包就绪：`模型部分就绪`；
+- 任一包下载中：`模型下载 N%`（取正在下载的包）；三个包都就绪：`模型已就绪`；部分就绪：`模型部分就绪`；
   都未就绪：`模型未下载`；圆点颜色随下载中 / 全就绪变化；点击进入设置页。
-- 窗口 store：`models` 初始 total 分别为 `66_762_795` / `10_596_848`，空状态 `notice` 为 `''`；
+- 窗口 store：`models` 初始 total 分别为 `66_762_795` / `10_596_848` / `643_854`，空状态 `notice` 为 `''`；
   `bootstrap` 优先读 `state.models`，`model` 计算属性等同 `models.separate`；`qj:model` 事件按
   `packId` 更新对应包；`downloadModel(pack)` / `cancelDownloadModel(pack)` 用接口返回值立即覆盖对应包
   状态（默认 `pack` 为 `separate`）；`downloadModel` 返回 `ModelState` 供 `ModelBar` 读取 `notice`

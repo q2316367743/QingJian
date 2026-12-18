@@ -12,6 +12,16 @@ import type {
   ConvertWritePdfInput,
   ConvertWriteResult
 } from './contracts/convert.ts'
+import type {
+  OrganizeBootstrap,
+  OrganizeExecuteInput,
+  OrganizePickSourceResult,
+  OrganizePlanInput,
+  OrganizePlanView,
+  OrganizeReviewInput,
+  OrganizeScanInput,
+  OrganizeUpdatePlanInput
+} from './contracts/organize.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -21,7 +31,7 @@ export type SoundAction = 'extract' | 'loudness' | 'denoise' | 'separate'
 /** 人声分离保留哪一份：只要人声 / 只要配乐 / 两份都要 */
 export type SeparateMode = 'vocals' | 'music' | 'both'
 
-export type ModelPackId = 'separate' | 'denoise'
+export type ModelPackId = 'separate' | 'denoise' | 'vad'
 
 export type JobStatus =
   | 'pending'
@@ -101,6 +111,8 @@ export interface BootstrapState {
   jobs: JobState
   /** 转换模块的任务与宿主能力 */
   convert: ConvertBootstrap
+  /** 整理模块的任务、方案与上次目录 */
+  organize: OrganizeBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -130,7 +142,8 @@ export const EVENTS = {
   MODEL: 'qj:model',
   JOB: 'qj:job',
   FFMPEG_RUN: 'qj:ffmpeg-run',
-  FFMPEG_CANCEL: 'qj:ffmpeg-cancel'
+  FFMPEG_CANCEL: 'qj:ffmpeg-cancel',
+  ORGANIZE: 'qj:organize'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -161,4 +174,15 @@ export type Api = {
   convertWritePdf: (_ctx: unknown, input: ConvertWritePdfInput) => Promise<ConvertWriteResult>
   convertPrepareImage: (_ctx: unknown, input: { jobId: string; path: string }) => Promise<ConvertPreparedImage>
   convertFinishJob: (_ctx: unknown, input: ConvertFinishInput) => Promise<void>
+  organizeBootstrap: () => Promise<OrganizeBootstrap>
+  organizePickSource: (_ctx: unknown) => Promise<OrganizePickSourceResult>
+  organizeScan: (_ctx: unknown, input: OrganizeScanInput) => Promise<void>
+  organizePlan: (_ctx: unknown, input: OrganizePlanInput) => Promise<OrganizePlanView>
+  organizeUpdatePlan: (_ctx: unknown, input: OrganizeUpdatePlanInput) => Promise<OrganizePlanView>
+  organizeReview: (_ctx: unknown, input: OrganizeReviewInput) => Promise<void>
+  organizeExecute: (_ctx: unknown, input: OrganizeExecuteInput) => Promise<void>
+  organizeCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  organizeCancelAll: () => Promise<void>
+  organizeClearFinished: () => Promise<void>
+  organizeRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

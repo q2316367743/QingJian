@@ -3,12 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "轻剪：音频与文件转换工具箱，处理剪映前后的音频工作，也能改视频尺寸格式、压缩图片、拆分合并 PDF。",
+  "description": "轻剪：音频与文件整理工具箱，处理剪映前后的音频工作，也能按时间来整理素材、去重与相似配对、改视频尺寸格式、压缩图片、拆分合并 PDF。",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "typecheck": "vue-tsc -b",
-    "test": "node --test src-dashou/features/sound/rules.test.ts src-dashou/features/convert/rules.test.ts src-dashou/features/convert/rules-image.test.ts src-dashou/features/convert/rules-gif-pdf.test.ts src-dashou/features/convert/capabilities-probe.test.ts src-dashou/features/convert/safety.test.ts",
+    "test": "node --test src-dashou/features/sound/rules.test.ts src-dashou/features/convert/rules.test.ts src-dashou/features/convert/rules-image.test.ts src-dashou/features/convert/rules-gif-pdf.test.ts src-dashou/features/convert/capabilities-probe.test.ts src-dashou/features/convert/safety.test.ts src-dashou/features/organize/rules.test.ts src-dashou/features/organize/rules-plan.test.ts src-dashou/features/organize/view.test.ts src-dashou/features/organize/scanner.test.ts src-dashou/features/organize/move.test.ts",
     "preview": "vite preview",
     "plugin:dev": "dashou-plugin dev",
     "plugin:build": "dashou-plugin build"

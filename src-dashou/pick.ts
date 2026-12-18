@@ -1,7 +1,8 @@
-import { basename, join } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { readdir, stat } from 'node:fs/promises'
 import type { PluginContext } from '@dashou/core'
 import type { PickedResult, PickedVideo } from './types'
+import type { OrganizePickSourceResult } from './contracts/organize.ts'
 import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules'
 import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media'
 import { gaihuaVideoExtensions } from './features/convert/rules-video'
@@ -143,4 +144,17 @@ export async function pickConvertOutputDir(ctx: PluginContext): Promise<string |
     multiple: false
   })
   return picked[0] ?? null
+}
+
+/** 整理选择入口：只选一个要整理的文件夹。 */
+export async function pickOrganizeSource(ctx: PluginContext): Promise<OrganizePickSourceResult> {
+  const picked = await ctx.dialog.open({
+    title: '选择要整理的文件夹',
+    directory: true,
+    multiple: false
+  })
+  const folder = picked[0]
+  if (!folder) return { canceled: true, root: '', name: '' }
+  const target = resolve(folder)
+  return { canceled: false, root: target, name: basename(target) }
 }

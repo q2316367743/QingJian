@@ -6,7 +6,7 @@ import type { PluginContext } from '@dashou/core'
 import { attemptPartPath, createDownloadLease, type DownloadOwner } from './lib/downloadLease'
 import { EVENTS, type ModelEventPayload, type ModelPackId, type ModelState } from './types'
 
-export const MODEL_PACK_IDS: ModelPackId[] = ['separate', 'denoise']
+export const MODEL_PACK_IDS: ModelPackId[] = ['separate', 'denoise', 'vad']
 
 interface BareFile {
   size: number
@@ -41,6 +41,21 @@ const DPDFNET: ModelFileDef = {
     'https://hf-mirror.com/Ceva-IP/DPDFNet/resolve/main/onnx/dpdfnet2_48khz_hr.onnx',
     'https://huggingface.co/Ceva-IP/DPDFNet/resolve/main/onnx/dpdfnet2_48khz_hr.onnx',
     'https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2_48khz_hr.onnx'
+  ]
+}
+
+/**
+ * 整理判断口播 / 成片用的 silero VAD（约 630 KB，与飞剪随包版本字节一致）。
+ */
+const SILERO_VAD: ModelFileDef = {
+  path: 'vad/silero_vad.onnx',
+  sizes: {
+    643854: '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6'
+  },
+  urls: [
+    'https://gh-proxy.com/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx',
+    'https://ghproxy.net/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx',
+    'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx'
   ]
 }
 
@@ -138,6 +153,15 @@ export class ModelManager {
           total: Math.max(...Object.keys(DPDFNET.sizes).map(Number))
         },
         root
+      ),
+      vad: this.makePack(
+        {
+          id: 'vad',
+          title: '识别组件',
+          file: SILERO_VAD,
+          total: Math.max(...Object.keys(SILERO_VAD.sizes).map(Number))
+        },
+        root
       )
     }
   }
@@ -191,7 +215,8 @@ export class ModelManager {
   snapshots(): Record<ModelPackId, ModelState> {
     return {
       separate: this.snapshot('separate'),
-      denoise: this.snapshot('denoise')
+      denoise: this.snapshot('denoise'),
+      vad: this.snapshot('vad')
     }
   }
 

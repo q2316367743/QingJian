@@ -8,6 +8,13 @@ import type {
   ConvertWritePdfInput
 } from './contracts/convert.ts'
 import type {
+  OrganizeExecuteInput,
+  OrganizePlanInput,
+  OrganizeReviewInput,
+  OrganizeScanInput,
+  OrganizeUpdatePlanInput
+} from './contracts/organize.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -85,7 +92,26 @@ const plugin = definePluginApi({
     convertPrepareImage: async (_ctx, input: { jobId: string; path: string }) =>
       getCenter().convertPrepareImage(input),
     convertFinishJob: async (_ctx, input: ConvertFinishInput) =>
-      getCenter().convertFinishJob(input)
+      getCenter().convertFinishJob(input),
+    organizeBootstrap: async () => getCenter().organizeBootstrap(),
+    organizePickSource: async () => getCenter().organizePickSource(),
+    organizeScan: async (_ctx, input: OrganizeScanInput) => getCenter().organizeScan(input),
+    organizePlan: async (_ctx, input: OrganizePlanInput) => getCenter().organizePlan(input),
+    organizeUpdatePlan: async (_ctx, input: OrganizeUpdatePlanInput) =>
+      getCenter().organizeUpdatePlan(input),
+    organizeReview: async (_ctx, input: OrganizeReviewInput) => getCenter().organizeReview(input),
+    organizeExecute: async (_ctx, input: OrganizeExecuteInput) =>
+      getCenter().organizeExecute(input),
+    organizeCancelJob: async (_ctx, id: string) => {
+      getCenter().organizeCancelJob(id)
+    },
+    organizeCancelAll: async () => {
+      getCenter().organizeCancelAll()
+    },
+    organizeClearFinished: async () => {
+      getCenter().organizeClearFinished()
+    },
+    organizeRevealPath: async (_ctx, path: string) => getCenter().organizeRevealPath(path)
   }
 })
 

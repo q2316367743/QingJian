@@ -7,6 +7,7 @@
 extern crate sherpa_onnx_sys as _;
 
 mod denoise;
+mod vad;
 
 use std::env;
 use std::ffi::CString;
@@ -120,6 +121,9 @@ fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
     if args.len() >= 2 && args[1] == "denoise" {
         return denoise::run(&args[2..]);
+    }
+    if args.len() >= 2 && args[1] == "vad" {
+        return vad::run(&args[2..]);
     }
     if args.len() != 6 {
         eprintln!("参数不正确");

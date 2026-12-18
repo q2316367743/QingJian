@@ -4,14 +4,18 @@
   "id": "com.dashou.qingjian",
   "name": "轻剪",
   "version": "1.0.0",
-  "description": "从视频和音频里提取声音、统一音量、降噪，分离人声与配乐；也能改视频尺寸与格式、转换音频、压缩图片、处理 PDF。",
-  "author": { "name": "落雨不悔" },
+  "description": "从视频和音频里提取声音、统一音量、降噪，分离人声与配乐；也能按素材串分批整理、去重与相似配对，改视频尺寸与格式、转换音频、压缩图片、处理 PDF。",
+  "author": {
+    "name": "落雨不悔"
+  },
   "license": "AGPL-3.0",
   "icon": "assets/icon.png",
   "core": "core.mjs",
   "activation": "onCommand",
   "resident": false,
-  "platforms": ["macos"],
+  "platforms": [
+    "macos"
+  ],
   "windows": [
     {
       "label": "main",
@@ -33,8 +37,38 @@
     {
       "id": "open",
       "title": "打开轻剪",
-      "description": "提取音频、统一音量、降噪，分离人声与配乐；也能改视频尺寸与格式、转换音频、压缩图片、处理 PDF",
-      "keywords": ["轻剪", "qingjian", "密音", "人声分离", "提取人声", "去人声", "伴奏", "配乐", "提取音频", "音量统一", "降噪", "音频", "转换", "文件转换", "视频转格式", "改尺寸", "GIF", "音频转换", "图片压缩", "PDF", "PDF转图片", "拆分PDF", "合并PDF"],
+      "description": "提取音频、统一音量、降噪，分离人声与配乐；也能整理素材、去重与相似配对，改视频尺寸与格式、转换音频、压缩图片、处理 PDF",
+      "keywords": [
+        "轻剪",
+        "qingjian",
+        "密音",
+        "人声分离",
+        "提取人声",
+        "去人声",
+        "伴奏",
+        "配乐",
+        "提取音频",
+        "音量统一",
+        "降噪",
+        "音频",
+        "转换",
+        "文件转换",
+        "视频转格式",
+        "改尺寸",
+        "GIF",
+        "音频转换",
+        "图片压缩",
+        "PDF",
+        "PDF转图片",
+        "拆分PDF",
+        "合并PDF",
+        "整理",
+        "素材整理",
+        "整理素材",
+        "去重",
+        "重复文件",
+        "归档"
+      ],
       "mode": "window",
       "window": "main"
     }
@@ -42,7 +76,9 @@
   "capabilities": [
     {
       "identifier": "main-ui",
-      "targets": ["main"],
+      "targets": [
+        "main"
+      ],
       "local": true,
       "permissions": [
         "core:event:allow-listen",
@@ -52,7 +88,9 @@
     },
     {
       "identifier": "core-base",
-      "targets": ["core"],
+      "targets": [
+        "core"
+      ],
       "local": true,
       "permissions": [
         "core:event:allow-emit",
@@ -61,12 +99,16 @@
         "dialog:allow-open",
         "opener:allow-reveal-item-in-dir",
         "shell:allow-spawn",
-        "shell:allow-kill"
+        "shell:allow-kill",
+        "ai:allow-chat",
+        "ai:allow-models"
       ]
     }
   ],
   "bundle": {
-    "externalBin": ["binaries/qingjian-separate"]
+    "externalBin": [
+      "binaries/qingjian-separate"
+    ]
   },
   "csp": "img-src 'self' plugin: data: blob:; worker-src blob:",
   "build": {

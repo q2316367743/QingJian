@@ -19,7 +19,7 @@
     <div class="model-actions">
       <t-button v-if="state.downloading" variant="outline" size="small" @click="cancel">取消下载</t-button>
       <t-button v-else-if="!state.ready" theme="primary" size="small" @click="download">
-        {{ state.error ? '重新下载' : '下载模型' }}
+        {{ actionLabel }}
       </t-button>
       <t-tag v-else theme="success" variant="light" size="small">已就绪</t-tag>
     </div>
@@ -37,8 +37,20 @@ const props = withDefaults(defineProps<{ pack?: ModelPackId }>(), { pack: 'separ
 const app = useAppStore()
 
 const state = computed(() => app.models[props.pack])
-const modelName = computed(() => (props.pack === 'denoise' ? '降噪模型' : '人声分离模型'))
-const sizeHint = computed(() => (props.pack === 'denoise' ? '约 10 MB' : '约 64 MB'))
+const modelName = computed(() => {
+  if (props.pack === 'denoise') return '降噪模型'
+  if (props.pack === 'vad') return '识别组件'
+  return '人声分离模型'
+})
+const sizeHint = computed(() => {
+  if (props.pack === 'denoise') return '约 10 MB'
+  if (props.pack === 'vad') return '约 630 KB'
+  return '约 64 MB'
+})
+const actionLabel = computed(() => {
+  if (props.pack === 'vad') return state.value.error ? '重新准备' : '准备识别组件'
+  return state.value.error ? '重新下载' : '下载模型'
+})
 
 const title = computed(() => {
   if (state.value.ready) return modelName.value
@@ -53,7 +65,9 @@ const detail = computed(() => {
   }
   if (state.value.ready) return '模型已保存在本机，随时可以开始处理。'
   if (state.value.error) return state.value.error
-  return `首次使用需要下载${sizeHint.value}的模型文件，之后无需再次下载。`
+  return props.pack === 'vad'
+    ? `首次使用需要准备${sizeHint.value}的识别组件，之后无需再次下载。`
+    : `首次使用需要下载${sizeHint.value}的模型文件，之后无需再次下载。`
 })
 
 async function download(): Promise<void> {

@@ -5,11 +5,24 @@ import type { PluginContext } from '@dashou/core'
 import { FfmpegBridge } from './ffmpeg'
 import { JobQueue } from './jobs'
 import { MODEL_PACK_IDS, ModelManager } from './model'
-import { pickConvertFiles, pickConvertOutputDir, pickVideos } from './pick'
+import { pickConvertFiles, pickConvertOutputDir, pickOrganizeSource, pickVideos } from './pick'
+import { SidecarRunner } from './sidecar'
 import { SOUND_ACTIONS, isSoundFile } from './features/sound/rules'
 import { FfmpegCapabilities } from './features/convert/capabilities.ts'
 import { ConvertQueue } from './features/convert/queue.ts'
+import { OrganizeService } from './features/organize/service.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
+import {
+  ORGANIZE_EVENT,
+  type OrganizeBootstrap,
+  type OrganizeExecuteInput,
+  type OrganizePickSourceResult,
+  type OrganizePlanInput,
+  type OrganizePlanView,
+  type OrganizeReviewInput,
+  type OrganizeScanInput,
+  type OrganizeUpdatePlanInput
+} from './contracts/organize.ts'
 import type {
   ConvertBinary,
   ConvertBootstrap,
@@ -44,6 +57,7 @@ export class Center {
   readonly queue: JobQueue
   readonly capabilities: FfmpegCapabilities
   readonly convert: ConvertQueue
+  readonly organize: OrganizeService
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -56,10 +70,18 @@ export class Center {
       emit(CONVERT_CAPABILITIES_EVENT, snapshot)
     })
     this.convert = new ConvertQueue(ctx, this.bridge)
+    this.organize = new OrganizeService(
+      ctx,
+      this.bridge,
+      new SidecarRunner(ctx),
+      this.model,
+      (state) => emit(ORGANIZE_EVENT, state)
+    )
   }
 
   async init(): Promise<void> {
     await this.model.init()
+    await this.organize.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -71,7 +93,8 @@ export class Center {
       model: models.separate,
       models,
       jobs: this.queue.snapshot(),
-      convert: this.convertBootstrap()
+      convert: this.convertBootstrap(),
+      organize: this.organize.bootstrap()
     }
   }
 
@@ -140,6 +163,52 @@ export class Center {
 
   convertFinishJob(input: ConvertFinishInput): Promise<void> {
     return this.convert.finishJob(input)
+  }
+
+  organizeBootstrap(): OrganizeBootstrap {
+    return this.organize.bootstrap()
+  }
+
+  async organizePickSource(): Promise<OrganizePickSourceResult> {
+    const picked = await pickOrganizeSource(this.ctx)
+    if (!picked.canceled) await this.organize.rememberSource(picked.root)
+    return picked
+  }
+
+  organizeScan(input: OrganizeScanInput): Promise<void> {
+    return this.organize.startScan(input)
+  }
+
+  organizePlan(input: OrganizePlanInput): OrganizePlanView {
+    return this.organize.openPlan(input)
+  }
+
+  organizeUpdatePlan(input: OrganizeUpdatePlanInput): OrganizePlanView {
+    return this.organize.updatePlan(input)
+  }
+
+  organizeReview(input: OrganizeReviewInput): Promise<void> {
+    return this.organize.reviewPlan(input)
+  }
+
+  organizeExecute(input: OrganizeExecuteInput): Promise<void> {
+    return this.organize.executePlan(input)
+  }
+
+  organizeCancelJob(id: string): void {
+    if (typeof id === 'string') this.organize.cancelJob(id)
+  }
+
+  organizeCancelAll(): void {
+    this.organize.cancelAll()
+  }
+
+  organizeClearFinished(): void {
+    this.organize.clearFinished()
+  }
+
+  organizeRevealPath(path: string): Promise<void> {
+    return this.organize.revealPath(path)
   }
 
   downloadModel(pack: ModelPackId): ReturnType<ModelManager['startDownload']> {
@@ -211,7 +280,9 @@ export class Center {
   }
 
   shutdown(): Promise<void> {
-    return Promise.all([this.queue.shutdown(), this.convert.shutdown()]).then(() => undefined)
+    return Promise.all([this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown()]).then(
+      () => undefined
+    )
   }
 
   private packOf(pack: ModelPackId): ModelPackId {

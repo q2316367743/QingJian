@@ -1,0 +1,92 @@
+/**
+ * 整理页通用布局：紧凑单列卡片，只用 tokens.css 的 --fj-* 变量。
+ */
+
+.og-content {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.og-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.og-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.og-section-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+  white-space: nowrap;
+}
+
+.og-section-head > span {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fj-text-faint);
+  text-align: right;
+}
+
+.og-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fj-accent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.og-link:hover {
+  text-decoration: underline;
+}
+
+.og-hint {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--fj-text-faint);
+}
+
+.og-note {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+  color: var(--fj-text-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.og-card-flat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+}
+
+.og-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

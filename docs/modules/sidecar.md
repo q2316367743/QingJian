@@ -1,10 +1,12 @@
 # 随包音频程序（sidecar）
 
 `sidecar/` 是独立的 Rust 二进制工程，产出 `qingjian-separate`，打包进插件后由 core 通过
-`ctx.shell.spawn('binaries/qingjian-separate', ...)` 启动。同一个程序承载两种推理：
+`ctx.shell.spawn('binaries/qingjian-separate', ...)` 启动。同一个程序承载三种推理：
 
 - 无子命令时：人声分离（`sidecar/src/main.rs`，sherpa-onnx 源分离接口）。
 - 第一个参数为 `denoise` 时：降噪子命令（`sidecar/src/denoise.rs`，sherpa-onnx 在线降噪 DPDFNet 模型）。
+- 第一个参数为 `vad` 时：说话占比子命令（`sidecar/src/vad.rs`，sherpa-onnx silero VAD 接口），供整理
+  判断口播 / 成片。
 
 源码由 `src-dashou/sidecar.ts` 包装为 `SidecarRunner`：程序名常量 `SIDECAR_PROGRAM =
 'binaries/qingjian-separate'`，启动失败时给用户的结论式文案 `SIDECAR_UNAVAILABLE = '音频组件不可用，
@@ -54,6 +56,22 @@ qingjian-separate denoise <in.f32> <model.onnx> <out.f32> <threads> [channels]
 - 单测：`sidecar/src/denoise.rs` 的 `parse_channels` 覆盖默认 2 声道、显式 1/2 声道与非法值；
   `rules.test.ts` 覆盖 service 传给 sidecar 的参数顺序。
 
+### 说话占比（`vad` 子命令）
+
+```text
+qingjian-separate vad <in.pcm> <model.onnx>
+```
+
+- 调用方（整理扫描 `scanner.ts`）传 `['vad', pcm, model]`，即 `vad` 之后 2 个参数；`main.rs` 把
+  `&args[2..]` 交给 `vad::run`。参数个数不符时 stderr 输出「参数不正确」，退出码 `2`。
+- 输入：16kHz、单声道、16-bit 小端 PCM（由整理扫描用 ffmpeg 抽前 90 秒得到）；模型为
+  `vad/silero_vad.onnx`（643,854 字节，一次性下载并校验，见 `model.md`）。
+- 输出：stdout 按行协议输出 `LOG SPEECH <0..1>`（6 位小数）；`SidecarTool` 去掉 `LOG ` 前缀后以
+  `SPEECH <ratio>` 交给 `onLog`，整理扫描解析为说话占比。空输入（0 采样）输出 `LOG SPEECH 0.000000`。
+- 退出码：参数不符 `2`；读取 PCM 失败 / 模型路径或创建失败等为 `1`（stderr 结论如「无法读取解码后的
+  音频」「识别组件路径不正确」「识别组件暂时用不了」「识别组件加载失败」）；成功 `0`。
+- 单测：`sidecar/src/vad.rs` 的 4 项覆盖空音频比例、比例截断、s16le 采样读取与参数个数检查。
+
 ## stdout 行协议与 `SidecarTool`
 
 core 侧 `src-dashou/lib/sidecarTool.ts` 的 `SidecarTool` 负责启动程序并收集事件：
@@ -62,15 +80,16 @@ core 侧 `src-dashou/lib/sidecarTool.ts` 的 `SidecarTool` 负责启动程序并
   为空串，所以一律按 `pid` 匹配；`spawn` 返回 pid 之前到达的事件先缓存（最多 64 条，超出丢弃最旧），
   pid 确定后回放。
 - stdout 行协议：`PROGRESS <0..1>` → 回调 `onProgress`（截断到 0..1）；`LOG <文本>` → 回调
-  `onLog`（去首尾空白）；其它行忽略。当前 Rust 程序只输出 `PROGRESS`，`LOG` 为通用预留。
+  `onLog`（去首尾空白）；其它行忽略。人声分离与降噪输出 `PROGRESS`，`vad` 输出 `LOG SPEECH <ratio>`，
+  `SidecarTool` 交给 `onLog` 的文本为 `SPEECH <ratio>`。
 - stderr：逐行追加到本次运行记录，按 UTF-8 字节上限 8 KB 保留尾部；超出时从开头裁掉并跳过残缺的
   多字节字符，保证不因中文字符超过字节上限或截断半个字符（供失败时写日志诊断）。
 - 退出：resolve 为 `ToolOutcome { code, signal, stderr, aborted }`（`code` / `signal` 非数字时为
   `null`）。
 - 取消：`signal` abort 时标记 `aborted` 并 `ctx.shell.kill(pid, { force: true })`；`killAll()` 用于
   退出时结束全部在跑进程。
-- 启动失败：记录 error 日志并抛 `unavailableMessage`（人声分离与降噪共用「音频组件不可用，请重新
-  安装轻剪。」）。
+- 启动失败：记录 error 日志并抛 `unavailableMessage`（人声分离、降噪与说话占比共用「音频组件不可用，
+  请重新安装轻剪。」）。
 - `sidecar.ts` 的 `SidecarRunner.run(args, { signal, onProgress, onLog?, onSpawn? })` 是对
   `SidecarTool.run(SIDECAR_PROGRAM, args, ...)` 的具名包装，`killAll()` 直接转发。
 
@@ -152,6 +171,21 @@ SherpaOnnxOfflineSourceSeparationConfig { model; }
 - 错误文案示例：「模型路径不正确」「推理配置不正确」「降噪模型加载失败」「降噪模型没有返回结果」
   「降噪结果为空」「降噪模型收尾失败」「无法读取解码后的音频」「无法保存降噪结果」。
 
+## 说话占比算法（`sidecar/src/vad.rs`）
+
+对齐飞剪 `features/tidy/tidy_scanner.dart` 的 `_speechRatio`，直接使用 `sherpa_onnx_sys` 的
+`SileroVadModelConfig`、`VadModelConfig` 与 `VoiceActivityDetector`：
+
+- 配置：`silero_vad.model` 为模型路径、`threshold = 0.5`、`min_silence_duration = 0.25`、
+  `min_speech_duration = 0.25`、`window_size = 512`、`max_speech_duration = 30.0`；
+  `sample_rate = 16000`、`num_threads = 1`、`provider = "cpu"`、`debug = 0`；
+  `SherpaOnnxCreateVoiceActivityDetector(&config, 120.0)` 缓冲区 120 秒。
+- 读取 `in.pcm` 后按 2 字节 little-endian `i16` 转为 `f32`（除以 32768）；按 512 采样窗口循环
+  `SherpaOnnxVoiceActivityDetectorAcceptWaveform`，每块后反复取 `Front` 段统计 `(*segment).n` 并
+  `Pop`；末尾 `Flush` 后再 drain 一次。
+- 比例 `speech_samples / total_samples`，截断到 0..1；`total_samples == 0` 返回 0。RAII guard 负责
+  销毁 detector。
+
 ## 构建与放置
 
 ```bash
@@ -161,8 +195,12 @@ mkdir -p ../src-dashou/binaries
 cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-macos-arm64
 ```
 
-- 只依赖本机 `cargo` 与 Apple 工具链；本机是 `aarch64-apple-darwin`，产出直接是 arm64。人声分离与
-  降噪在同一个二进制内（`mod denoise;`），无需额外产物或 `externalBin` 条目。
+- 只依赖本机 `cargo` 与 Apple 工具链；本机是 `aarch64-apple-darwin`，产出直接是 arm64。人声分离、
+  降噪与说话占比在同一个二进制内（`mod denoise; mod vad;`），无需额外产物或 `externalBin` 条目。
+- 修改 Rust 后需执行 `cargo test --release` 验证，并用 `cargo build --release` 重新产出二进制再复制
+  （`cargo test --release` 不会重写 `target/release/qingjian-separate`）；当前 release 二进制约
+  17,740,672 字节，SHA-256 `e2bcdc7c56bb4789a8cb526d2563b3e9bd20da9b4f10bebdec2c4a6eff2744c9`，与
+  `src-dashou/binaries/qingjian-separate-macos-arm64` 一致。
 - 开发版（`pnpm plugin:dev` / 开发者工具）解析 `<base>-<platform>-<arch>` 变体；打包时 CLI 按
   `--target` 选择变体并重命名为 base。
 - 首次编译时间长且需要 GitHub Release 下载静态库；请确保网络可访问，或提前准备 `SHERPA_ONNX_LIB_DIR`。
@@ -181,8 +219,9 @@ cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-mac
 
 ## 调试提示
 
-- 单独跑 sidecar：先用 ffmpeg 手动生成 `input.f32`（人声分离 44.1kHz 双声道；降噪 48kHz 对应声道数），
-  再执行二进制查看退出码、stderr 与 stdout 进度；降噪需额外加 `denoise` 子命令。
+- 单独跑 sidecar：先用 ffmpeg 手动生成 `input.f32`（人声分离 44.1kHz 双声道；降噪 48kHz 对应声道数）
+  或 16kHz 单声道 s16le `input.pcm`，再执行二进制查看退出码、stderr 与 stdout 进度；降噪加 `denoise`
+  子命令，说话占比加 `vad <in.pcm> <model.onnx>` 子命令。
 - 出现「音频组件不可用，请重新安装轻剪。」：确认变体文件存在且有执行位；开发版 vs 安装版的文件名规则不同。
 - 出现模型加载失败：确认人声分离模型是带 metadata 的 66,762,795 字节版本、降噪模型是 10,493,337 或
   10,596,848 字节版本且 SHA-256 匹配。
