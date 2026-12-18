@@ -16,6 +16,9 @@ import { SplitService } from './features/split/service.ts'
 import { MixService } from './features/mix/service.ts'
 import { CameraService } from './features/camera/service.ts'
 import { cameraCenter, type CameraCenter } from './features/camera/ipc.ts'
+import { WatermarkService } from './features/watermark/service.ts'
+import { watermarkCenter, type WatermarkCenter } from './features/watermark/ipc.ts'
+import { WATERMARK_EVENT } from './contracts/watermark.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -96,6 +99,8 @@ export class Center {
   readonly mix: MixService
   readonly camera: CameraService
   readonly cameraIpc: CameraCenter
+  readonly watermark: WatermarkService
+  readonly watermarkIpc: WatermarkCenter
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -137,12 +142,15 @@ export class Center {
       (state) => emit(CAMERA_EVENT, state)
     )
     this.cameraIpc = cameraCenter(this.camera)
+    this.watermark = new WatermarkService(ctx, this.bridge, this.capabilities, (state) => emit(WATERMARK_EVENT, state))
+    this.watermarkIpc = watermarkCenter(this.watermark)
   }
 
   async init(): Promise<void> {
     await this.model.init()
     await this.organize.init()
     this.filter.init()
+    await this.watermark.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -159,7 +167,8 @@ export class Center {
       filter: this.filter.bootstrap(),
       split: this.split.bootstrap(),
       mix: this.mix.bootstrap(),
-      camera: this.camera.bootstrap()
+      camera: this.camera.bootstrap(),
+      watermark: this.watermark.bootstrap()
     }
   }
 
@@ -478,16 +487,9 @@ export class Center {
 
   shutdown(): Promise<void> {
     return Promise.all([
-      this.queue.shutdown(),
-      this.convert.shutdown(),
-      this.organize.shutdown(),
-      this.filter.shutdown(),
-      this.split.shutdown(),
-      this.mix.shutdown(),
-      this.camera.shutdown()
-    ]).then(
-      () => undefined
-    )
+      this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown(), this.filter.shutdown(),
+      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown()
+    ]).then(() => undefined)
   }
 
   private packOf(pack: ModelPackId): ModelPackId {

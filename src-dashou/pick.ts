@@ -2,6 +2,7 @@ import { basename, join, resolve } from 'node:path'
 import { readdir, stat } from 'node:fs/promises'
 import type { PluginContext } from '@dashou/core'
 import type { PickedResult, PickedVideo } from './types'
+import { WATERMARK_IMAGE_EXTENSIONS, WATERMARK_VIDEO_EXTENSIONS } from './contracts/watermark.ts'
 import type { OrganizePickSourceResult } from './contracts/organize.ts'
 import type { CameraPickResult } from './contracts/camera.ts'
 import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules'
@@ -10,6 +11,7 @@ import { gaihuaVideoExtensions } from './features/convert/rules-video'
 import { FILTER_AUDIO_EXTENSIONS, FILTER_VIDEO_EXTENSIONS, isFilterMedia, isFilterOutput } from './features/filter/rules'
 import { SPLIT_VIDEO_EXTENSIONS } from './features/split/rules.ts'
 import { collectCamera } from './features/camera/collect.ts'
+import { isWatermarkVideo } from './features/watermark/rules.ts'
 
 const MAX_FILES = 500
 const MAX_DEPTH = 3
@@ -297,6 +299,101 @@ export async function pickCamera(
 }
 
 export async function pickCameraExportDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择保存位置',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
+
+
+export interface WatermarkCollectedPaths {
+  paths: string[]
+  skipped: number
+}
+
+/** 水印选择入口：选多个视频（只留支持的视频扩展名）。 */
+export async function pickWatermarkVideos(
+  ctx: PluginContext,
+  kind: 'files' | 'folder'
+): Promise<{ canceled: boolean; paths: string[]; skipped: number }> {
+  const picked =
+    kind === 'folder'
+      ? await ctx.dialog.open({
+          title: '选择包含视频的文件夹',
+          directory: true,
+          multiple: false
+        })
+      : await ctx.dialog.open({
+          title: '选择要加水印的视频',
+          directory: false,
+          multiple: true,
+          filters: [
+            {
+              name: '视频',
+              extensions: WATERMARK_VIDEO_EXTENSIONS.map((ext) => ext.replace(/^\./, ''))
+            }
+          ]
+        })
+  if (picked.length === 0) return { canceled: true, paths: [], skipped: 0 }
+  const collected = await collectWatermarkPaths(picked)
+  return { canceled: false, paths: collected.paths, skipped: collected.skipped }
+}
+
+/** 收集拖入或选中的文件与文件夹里的视频；文件夹最多 3 层、500 个文件，跳过隐藏项。 */
+export async function collectWatermarkPaths(
+  inputs: readonly string[]
+): Promise<WatermarkCollectedPaths> {
+  const paths: string[] = []
+  let skipped = 0
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (depth > MAX_DEPTH || paths.length >= MAX_FILES) return
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      if (entry.name.startsWith('.') || paths.length >= MAX_FILES) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) await walk(full, depth + 1)
+      else if (entry.isFile() && isWatermarkVideo(entry.name)) paths.push(full)
+    }
+  }
+  for (const raw of inputs) {
+    if (typeof raw !== 'string' || raw.trim() === '') continue
+    const path = resolve(raw)
+    const info = await stat(path).catch(() => null)
+    if (info === null) {
+      skipped += 1
+      continue
+    }
+    if (info.isDirectory()) {
+      await walk(path, 0)
+    } else if (info.isFile() && isWatermarkVideo(path)) {
+      paths.push(path)
+    } else {
+      skipped += 1
+    }
+  }
+  return { paths, skipped }
+}
+
+/** 选一张水印图片（一次一张）。 */
+export async function pickWatermarkImage(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择水印图片',
+    directory: false,
+    multiple: false,
+    filters: [
+      {
+        name: '图片',
+        extensions: WATERMARK_IMAGE_EXTENSIONS.map((ext) => ext.replace(/^\./, ''))
+      }
+    ]
+  })
+  return picked[0] ?? null
+}
+
+/** 选保存成片的位置。 */
+export async function pickWatermarkExportDir(ctx: PluginContext): Promise<string | null> {
   const picked = await ctx.dialog.open({
     title: '选择保存位置',
     directory: true,

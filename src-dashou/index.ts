@@ -36,6 +36,18 @@ import type {
   CameraSetOutputInput
 } from './contracts/camera.ts'
 import type {
+  WatermarkModeInput,
+  WatermarkOverlayInput,
+  WatermarkPathsInput,
+  WatermarkPickInput,
+  WatermarkPresetNameInput,
+  WatermarkPreviewInput,
+  WatermarkRunInput,
+  WatermarkSetOutputInput,
+  WatermarkSetStyleInput,
+  WatermarkTextInput
+} from './contracts/watermark.ts'
+import type {
   MixSetExportInput,
   MixSetOptionsInput,
   MixStartInput
@@ -211,7 +223,27 @@ const plugin = definePluginApi({
       getCenter().cameraIpc.cameraClearResult()
     },
     cameraRevealPath: async (_ctx, path: string) => getCenter().cameraIpc.cameraRevealPath(path),
-    cameraOpenCheck: async () => getCenter().cameraIpc.cameraOpenCheck()
+    cameraOpenCheck: async () => getCenter().cameraIpc.cameraOpenCheck(),
+    watermarkBootstrap: async () => getCenter().watermarkIpc.watermarkBootstrap(),
+    watermarkPick: async (_ctx, input: WatermarkPickInput) => getCenter().watermarkIpc.watermarkPick(input),
+    watermarkCollectPaths: async (_ctx, input: WatermarkPathsInput) => getCenter().watermarkIpc.watermarkCollectPaths(input),
+    watermarkClearFiles: async () => { getCenter().watermarkIpc.watermarkClearFiles() },
+    watermarkSetMode: async (_ctx, input: WatermarkModeInput) => { getCenter().watermarkIpc.watermarkSetMode(input) },
+    watermarkSetText: async (_ctx, input: WatermarkTextInput) => { getCenter().watermarkIpc.watermarkSetText(input) },
+    watermarkSetStyle: async (_ctx, input: WatermarkSetStyleInput) => getCenter().watermarkIpc.watermarkSetStyle(input),
+    watermarkSavePreset: async (_ctx, input: WatermarkPresetNameInput) => getCenter().watermarkIpc.watermarkSavePreset(input),
+    watermarkApplyPreset: async (_ctx, input: WatermarkPresetNameInput) => getCenter().watermarkIpc.watermarkApplyPreset(input),
+    watermarkDeletePreset: async (_ctx, input: WatermarkPresetNameInput) => getCenter().watermarkIpc.watermarkDeletePreset(input),
+    watermarkPickImage: async () => getCenter().watermarkIpc.watermarkPickImage(),
+    watermarkImage: async () => getCenter().watermarkIpc.watermarkImage(),
+    watermarkPutOverlay: async (_ctx, input: WatermarkOverlayInput) => getCenter().watermarkIpc.watermarkPutOverlay(input),
+    watermarkPreview: async (_ctx, input: WatermarkPreviewInput) => getCenter().watermarkIpc.watermarkPreview(input),
+    watermarkPickOutput: async () => getCenter().watermarkIpc.watermarkPickOutput(),
+    watermarkSetOutput: async (_ctx, input: WatermarkSetOutputInput) => getCenter().watermarkIpc.watermarkSetOutput(input),
+    watermarkRun: async (_ctx, input: WatermarkRunInput) => getCenter().watermarkIpc.watermarkRun(input),
+    watermarkCancel: async () => { getCenter().watermarkIpc.watermarkCancel() },
+    watermarkClearResult: async () => { getCenter().watermarkIpc.watermarkClearResult() },
+    watermarkRevealPath: async (_ctx, path: string) => getCenter().watermarkIpc.watermarkRevealPath(path)
   }
 })
 

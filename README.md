@@ -2,15 +2,15 @@
 
 处理视频、音频里的声音素材：提取音频、统一音量、降噪、分离人声与配乐，按停顿自动过滤剪辑；也能按上传时间整理素材、
 去重与相似配对，把视频改尺寸、转格式、做成 GIF，按镜头或时长把视频切成多段或把素材拼成一批成片，
-把同一场录的多路视频和录音按声音对齐到同一条时间线，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
+把同一场录的多路视频和录音按声音对齐到同一条时间线，给视频加文字或图片水印，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
 拆分与合并 PDF。搭手插件版，
 Vue 3 + Vite 7 + TypeScript + TDesign Vue Next + Pinia + Vue Router；音频处理由宿主
-ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪与机位同理），人声分离、降噪、说话占比与去口误识别由随包 Rust
+ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪、机位与水印同理），人声分离、降噪、说话占比与去口误识别由随包 Rust
 sidecar + sherpa-onnx 完成；
 PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负责规则、队列与落盘。
 
-当前版本 **1.1.1**。首页开放「整理」「转换」「过滤」「密音」「分割」「混剪」与「机位」七个模块（密音对应 feijian 的「觅音」），
-其余 5 个模块均为占位，点击提示「还在准备中」。
+当前版本 **1.1.1**。首页开放「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」与「水印」八个模块（密音对应 feijian 的「觅音」），
+其余 4 个模块均为占位，点击提示「还在准备中」。
 
 界面按 feijian 的视觉语言重做：浅灰窗口底、白色圆角卡片、紫色主色与顶部进度条，主窗口
 520×590（最小 480×520），标题栏隐藏、左上角留给红绿灯，自定义标题栏内容与交通灯中线对齐；三组网格的分组与顺序对齐 feijian
@@ -69,6 +69,14 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
     多路视频再拼一条 `对齐检查.mp4`（画面标设备名与「没在录」，顶部时间码；能力未知、宿主缺 `drawtext` 或系统没有候选字体时不画字，布局与黑边保留）。
   - 原文件不改动；逐行串行渲染，探测与解码由宿主 ffmpeg 完成，硬件编码失败自动改用 CPU；可停止并清理本次产物（含空文件夹），取消不保留结果。
   - 有结果时从无到有自动弹出一次结果弹窗（保存位置、生成的文件、对齐检查可打开、失败项；改选 / 弃用 / 换保存位置或状态刷新不重复弹出），可打开本次结果文件夹；关闭后仍可点「查看结果」；取消不弹结果窗，只在页面横幅提示已停止。
+- **水印**（`/watermark`）：选择视频文件或文件夹（也可拖入），或输入水印文字与选择水印图片（二选一，切图片保留文字配置），
+  调整样式并在预览中实时查看：
+  - 摆法：随机（每周期按哈希换位置，落在画面中间一带）、固定九宫格（默认右下，边距按短边 4%）、平铺（疏 / 适中 / 密三档密度）。
+  - 外观：8 个颜色点、边缘无 / 描边 / 阴影、加粗；不透明度 0.1–1、大小 0.5–2.5、倾角 −45°..45°。
+  - 节奏：时隐时现或一直显示；每次显示 1–60 秒、隐藏 1–120 秒（默认 2 / 3 秒，周期 5 秒）。
+  - 文字水印由窗口 Canvas 2D 按排版规则生成透明 PNG，不依赖 ffmpeg `drawtext`，字号默认按画面面积约 1/150，图片水印按面积约 1/60 与长边限制；预览可「换一帧」「看原大小 / 看全图」「恢复默认」。
+  - 样式预设最多 12 套、名称最多 12 字，只存样式；上次样式、预设与图片持久化在 core 存储中。
+  - 单文件输出 `名_水印_YYYYMMDD_HHMMSS.ext`，批量放入 `水印视频_YYYYMMDD_HHMMSS/` 下 `名_水印.ext`（重名 `_1`、`_2`…）；保存位置默认桌面可自选；逐文件串行出片，硬件编码失败回退 CPU，音轨可拷贝否则 AAC 192k，可停止并清理本次产物；完成后弹出结果对话框并可打开文件夹。
 - 模型包：四个独立模型包（人声分离约 64 MB、降噪约 10 MB、整理识别组件约 630 KB、去口误组件约
   310 MB），按需下载，
   多个镜像自动重试（顺序见 `docs/modules/model.md`），按文件大小 + SHA-256 严格校验，可取消；
@@ -163,6 +171,16 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 | 对齐检查 | 多路视频拼成 `对齐检查.mp4`（单路也支持）；写设备名 / 没在录 / 时间码，能力未知、缺字体或 drawtext 时不画字但保留拼屏与顶部黑边 |
 | 取消与失败 | 停止立即中止并清理本次产物与空文件夹，不保留结果、不弹结果窗，只在页面横幅提示已停止；未生成任何文件时清理新建文件夹并保留失败项；原文件不改动 |
 
+### 水印输出（详见 `docs/modules/watermark.md`）
+
+| 项目 | 规则 |
+|---|---|
+| 单文件 | `名_水印_YYYYMMDD_HHMMSS.ext`，写入保存位置；重名 `_1`、`_2`…；扩展名保留 mp4 / mov / mkv，其它输出 mp4 |
+| 批量 | 保存位置下新建 `水印视频_YYYYMMDD_HHMMSS/`，文件名 `名_水印.ext`（批内重名 `_1`、`_2`…） |
+| 保存位置 | 默认桌面（桌面不存在时用户主目录）；可自选文件夹或改回默认 |
+| 编码与音轨 | H.264（CPU CRF 20，硬件编码器固定码率并自动回退 CPU）+ 音频拷贝（mp4 / mov 族且编解码允许）否则 AAC 192k；无音轨不带音频；mp4 族 faststart |
+| 取消与失败 | 停止即中止并清理本次产物与空文件夹；未取消结果自动弹出一次结果对话框，可打开结果文件夹 |
+
 ### 转换输出（详见 `docs/modules/convert.md`）
 
 | 动作 | 输出文件名 | 位置 |
@@ -215,6 +233,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   （按缺 `drawtext` 保守降级，拼屏与顶部 56px 黑边保留）；编码档位沿用分割（硬件 5M/8M/10M，CPU x264 veryfast）；试听由本机生成 ≤15 秒、宽 ≤1280 的小视频后用系统播放器打开，
   为此时 `core-base` 新增 `opener:allow-open-path`（未写 scope，真实宿主权限需真机确认）；多路拼屏检查需要宿主 ffmpeg 的 `xstack`，缺少时记为失败项，
   单路不依赖；结果文件夹 `非丨机位导出_YYYYMMDD_HHMMSS` 沿用飞剪，取消即停并清理本次产物；未做真机 ffmpeg / 系统播放器验证的部分见 `docs/modules/camera.md`。
+- 水印 v1 不依赖 `drawtext`：文字水印由窗口 Canvas 2D 用系统字体生成透明 PNG（字号按飞剪源码夹取 12..400，计划文档里的「12–120：400」视为笔误）；HDR 仅在能力已知且宿主 ffmpeg 带 `zscale` + `tonemap` 时转 SDR，否则不转色且不保留 10 位输出；未实现飞剪的 `sampled` / `VideoRate` 档位；拖入仅图片时只给引导提示，不自动设为水印图；未做真机 ffmpeg / Canvas 字体 / 宿主窗口交互验证的部分见 `docs/modules/watermark.md`。
 - 音量统一、降噪处理视频时保留原画面轨、只替换音轨；音轨编码为 AAC 256k。
 
 ## 进入方式
@@ -227,7 +246,8 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   （在密音页添加 / 更换文件）；点「转换」tile 进入 `/convert`（在转换页内添加 / 更换文件）；
   点「过滤」tile 进入 `/filter`；点「分割」tile 进入 `/split`（在分割页选择视频或文件夹与分割方式）；
   点「混剪」tile 进入 `/mix`（在混剪页选择素材目录与保存位置并填写单个成片时长）；点「机位」tile 进入 `/camera`
-  （在机位页拖入或选择同一场的视频与录音，自动对齐后出对齐文件）。
+  （在机位页拖入或选择同一场的视频与录音，自动对齐后出对齐文件）；点「水印」tile 进入 `/watermark`
+  （选视频、填文字或选图片，调样式并在预览中确认后开始执行）。
 - 右上角可进 `/settings` 管理四个模型 / 组件。
 
 ## 开发
@@ -235,19 +255,20 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 ```bash
 pnpm install
 pnpm typecheck      # vue-tsc -b（窗口 + core 类型）
-pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 混剪 + 机位 + 模型缓存测试（共 172 项）
+pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 混剪 + 机位 + 水印 + 模型缓存测试（共 194 项）
 pnpm plugin:dev
 ```
 
-`pnpm test` 直接运行密音、转换、整理、过滤、分割、混剪、机位与模型缓存的 24 个测试文件（`src-dashou/features/sound/rules.test.ts`、
+`pnpm test` 直接运行密音、转换、整理、过滤、分割、混剪、机位、水印与模型缓存的 26 个测试文件（`src-dashou/features/sound/rules.test.ts`、
 `src-dashou/features/convert/` 下 5 个测试文件、`src-dashou/features/organize/` 下 6 个测试文件、
 `src-dashou/features/filter/rules.test.ts`、`src-dashou/features/filter/patch.test.ts`、
 `src-dashou/features/filter/runtime.test.ts`、`src-dashou/features/split/rules.test.ts`、
 `src-dashou/features/split/shot.test.ts`、`src-dashou/features/split/media.test.ts`、
 `src-dashou/features/mix/rules.test.ts`、`src-dashou/features/mix/rules-smart.test.ts`、
 `src-dashou/features/mix/rules-sar.test.ts`、`src-dashou/features/camera/math.test.ts`、
-`src-dashou/features/camera/rules.test.ts` 与
-`src-dashou/model-cache.test.ts`，共 172 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
+`src-dashou/features/camera/rules.test.ts`、`src-dashou/features/watermark/rules.test.ts`、
+`src-dashou/features/watermark/render.test.ts` 与
+`src-dashou/model-cache.test.ts`，共 194 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
 防覆盖、提取参数与批量目录、响度 JSON 解析 / 达标边界 / 滤镜参数、人声分离解码与成对命名、降噪声道
 与参数、sidecar 参数顺序、探针解析、错误映射、下载临时文件归属、原子写清理；转换覆盖归类分组、
 视频 / GIF / 音频 / 图片 / PDF 规则与命名冲突、能力与探测日志解析（含视频流时长与起点偏移）、路径
@@ -271,7 +292,7 @@ pnpm plugin:dev
 部分重叠与反查、无关素材判空、重复片段两处选择、GCC-PHAT 亚采样对齐、合成 4 路参考选择与拿不准票数 / 改选 / 弃用、
 设备归组（文件夹 / 元数据 / 文件名 + 大小）、分行与默认行名、同目录音视频拆行、输出命名非法字符替换与大小写去重避让
 `对齐检查.mp4`、批量目录与解码参数、时间码、片段切分与累计帧 / 采样分配、视频 / 音频行滤镜与检查拼屏（含无字体降级、单路）、
-试听参数、能力未知或已知缺 `drawtext` 时不画字；模型缓存覆盖
+试听参数、能力未知或已知缺 `drawtext` 时不画字；水印覆盖随机 / 固定 / 平铺位置与定时显示、底图偶数化与滤镜图（含 HDR 转 SDR）、成片编码与音轨拷贝规则、预览抽帧 / PNG 尺寸 / 看原大小裁切、字号 12..400 / 周期 / 图片大小、输出扩展名与命名冲突、样式默认与序列化容错、预设 12 套上限与坏项跳过、覆盖图同 key 重复写入原子替换、覆盖图写入失败中文结论映射与临时目录清理；模型缓存覆盖
 大小 + 修改时间命中、同大小损坏判无效与修改后重算。真实 ffmpeg / sidecar / PDF / 宿主 AI 运行时流程
 不包含在单测内。
 
@@ -317,7 +338,7 @@ CLI 会选中 `binaries/qingjian-separate-macos-arm64`，重命名为 `binaries/
 
 ## 文档
 
-见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，混剪见 `docs/modules/mix.md`，机位见 `docs/modules/camera.md`，去口误见 `docs/modules/asr.md`）。
+见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，混剪见 `docs/modules/mix.md`，机位见 `docs/modules/camera.md`，水印见 `docs/modules/watermark.md`，去口误见 `docs/modules/asr.md`）。
 
 ## 许可证
 

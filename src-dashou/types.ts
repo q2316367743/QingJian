@@ -51,6 +51,23 @@ import type {
   CameraSetOutputInput
 } from './contracts/camera.ts'
 import type {
+  WatermarkBootstrap,
+  WatermarkImageData,
+  WatermarkImagePickResult,
+  WatermarkModeInput,
+  WatermarkOverlayInput,
+  WatermarkPathsInput,
+  WatermarkPickInput,
+  WatermarkPickResult,
+  WatermarkPresetNameInput,
+  WatermarkPreview,
+  WatermarkPreviewInput,
+  WatermarkRunInput,
+  WatermarkSetOutputInput,
+  WatermarkSetStyleInput,
+  WatermarkTextInput
+} from './contracts/watermark.ts'
+import type {
   SplitBootstrap,
   SplitPickResult,
   SplitSetInput,
@@ -156,6 +173,8 @@ export interface BootstrapState {
   mix: MixBootstrap
   /** 机位模块的对齐状态与结果 */
   camera: CameraBootstrap
+  /** 水印模块的列表、样式、预设与结果 */
+  watermark: WatermarkBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -190,7 +209,8 @@ export const EVENTS = {
   FILTER: 'qj:filter',
   SPLIT: 'qj:split',
   MIX: 'qj:mix',
-  CAMERA: 'qj:camera'
+  CAMERA: 'qj:camera',
+  WATERMARK: 'qj:watermark'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -279,4 +299,24 @@ export type Api = {
   cameraClearResult: () => Promise<void>
   cameraRevealPath: (_ctx: unknown, path: string) => Promise<void>
   cameraOpenCheck: () => Promise<void>
+  watermarkBootstrap: () => Promise<WatermarkBootstrap>
+  watermarkPick: (_ctx: unknown, input: WatermarkPickInput) => Promise<WatermarkPickResult>
+  watermarkCollectPaths: (_ctx: unknown, input: WatermarkPathsInput) => Promise<WatermarkPickResult>
+  watermarkClearFiles: () => Promise<void>
+  watermarkSetMode: (_ctx: unknown, input: WatermarkModeInput) => Promise<void>
+  watermarkSetText: (_ctx: unknown, input: WatermarkTextInput) => Promise<void>
+  watermarkSetStyle: (_ctx: unknown, input: WatermarkSetStyleInput) => Promise<void>
+  watermarkSavePreset: (_ctx: unknown, input: WatermarkPresetNameInput) => Promise<void>
+  watermarkApplyPreset: (_ctx: unknown, input: WatermarkPresetNameInput) => Promise<void>
+  watermarkDeletePreset: (_ctx: unknown, input: WatermarkPresetNameInput) => Promise<void>
+  watermarkPickImage: () => Promise<WatermarkImagePickResult>
+  watermarkImage: () => Promise<WatermarkImageData | null>
+  watermarkPutOverlay: (_ctx: unknown, input: WatermarkOverlayInput) => Promise<void>
+  watermarkPreview: (_ctx: unknown, input: WatermarkPreviewInput) => Promise<WatermarkPreview>
+  watermarkPickOutput: () => Promise<string | null>
+  watermarkSetOutput: (_ctx: unknown, input: WatermarkSetOutputInput) => Promise<void>
+  watermarkRun: (_ctx: unknown, input: WatermarkRunInput) => Promise<void>
+  watermarkCancel: () => Promise<void>
+  watermarkClearResult: () => Promise<void>
+  watermarkRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

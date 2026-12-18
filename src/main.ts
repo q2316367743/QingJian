@@ -21,14 +21,19 @@ app.use(createPinia())
 app.use(TDesign)
 app.component('TIcon', AppIcon)
 app.use(router)
-app.mount('#app')
 
-const store = useAppStore()
-void store.subscribe().catch(() => undefined)
-void store.bootstrap()
-
-void installFfmpegBridge()
-  .then((cleanup) => {
+// 等 ffmpeg 桥就绪后再挂载，避免启动阶段的探测请求落在监听注册之前
+async function boot(): Promise<void> {
+  try {
+    const cleanup = await installFfmpegBridge()
     window.addEventListener('pagehide', cleanup, { once: true })
-  })
-  .catch(() => undefined)
+  } catch {
+    // 桥接装不上时照常挂载，视频处理会按超时给结论
+  }
+  app.mount('#app')
+  const store = useAppStore()
+  void store.subscribe().catch(() => undefined)
+  void store.bootstrap()
+}
+
+void boot()
