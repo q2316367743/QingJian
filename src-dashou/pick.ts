@@ -5,13 +5,18 @@ import type { PickedResult, PickedVideo } from './types'
 import { WATERMARK_IMAGE_EXTENSIONS, WATERMARK_VIDEO_EXTENSIONS } from './contracts/watermark.ts'
 import type { OrganizePickSourceResult } from './contracts/organize.ts'
 import type { CameraPickResult } from './contracts/camera.ts'
-import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules'
-import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media'
-import { gaihuaVideoExtensions } from './features/convert/rules-video'
-import { FILTER_AUDIO_EXTENSIONS, FILTER_VIDEO_EXTENSIONS, isFilterMedia, isFilterOutput } from './features/filter/rules'
+import { AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, isSoundFile } from './features/sound/rules.ts'
+import { IMAGE_EXTENSIONS, convertKindOf } from './features/convert/rules-media.ts'
+import { gaihuaVideoExtensions } from './features/convert/rules-video.ts'
+import { FILTER_AUDIO_EXTENSIONS, FILTER_VIDEO_EXTENSIONS, isFilterMedia, isFilterOutput } from './features/filter/rules.ts'
 import { SPLIT_VIDEO_EXTENSIONS } from './features/split/rules.ts'
 import { collectCamera } from './features/camera/collect.ts'
 import { isWatermarkVideo } from './features/watermark/rules.ts'
+import {
+  SUBTITLE_SCRIPT_EXTENSIONS,
+  isSubtitleScriptFile,
+  isSubtitleSource
+} from './features/asr/subtitle.ts'
 
 const MAX_FILES = 500
 const MAX_DEPTH = 3
@@ -400,4 +405,74 @@ export async function pickWatermarkExportDir(ctx: PluginContext): Promise<string
     multiple: false
   })
   return picked[0] ?? null
+}
+
+/** 字幕选择入口：选一个视频或音频。 */
+export async function pickSubtitleSource(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择要识别的视频或音频',
+    directory: false,
+    multiple: false,
+    filters: [
+      {
+        name: '视频和音频',
+        extensions: [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS].map((ext) => ext.replace(/^\./, ''))
+      }
+    ]
+  })
+  return picked[0] ?? null
+}
+
+/** 选择一份口播稿文件。 */
+export async function pickSubtitleScript(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '导入口播稿',
+    directory: false,
+    multiple: false,
+    filters: [
+      {
+        name: '口播稿',
+        extensions: [...SUBTITLE_SCRIPT_EXTENSIONS].map((ext) => ext.replace(/^\./, ''))
+      }
+    ]
+  })
+  return picked[0] ?? null
+}
+
+/** 选字幕保存位置。 */
+export async function pickSubtitleExportDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择字幕保存位置',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
+
+export interface SubtitleCollectedPaths {
+  sources: string[]
+  scripts: string[]
+  skipped: number
+}
+
+/** 收集拖入的文件：支持的音视频作为识别源，txt/md/srt 作为口播稿，其余（含文件夹）跳过。 */
+export async function collectSubtitlePaths(
+  inputs: readonly string[]
+): Promise<SubtitleCollectedPaths> {
+  const sources: string[] = []
+  const scripts: string[] = []
+  let skipped = 0
+  for (const raw of inputs) {
+    if (typeof raw !== 'string' || raw.trim() === '') continue
+    const path = resolve(raw)
+    const info = await stat(path).catch(() => null)
+    if (info === null) {
+      skipped += 1
+      continue
+    }
+    if (info.isFile() && isSubtitleSource(path)) sources.push(path)
+    else if (info.isFile() && isSubtitleScriptFile(path)) scripts.push(path)
+    else skipped += 1
+  }
+  return { sources, scripts, skipped }
 }

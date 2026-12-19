@@ -19,6 +19,9 @@ import { cameraCenter, type CameraCenter } from './features/camera/ipc.ts'
 import { WatermarkService } from './features/watermark/service.ts'
 import { watermarkCenter, type WatermarkCenter } from './features/watermark/ipc.ts'
 import { WATERMARK_EVENT } from './contracts/watermark.ts'
+import { SubtitleService } from './features/subtitle/service.ts'
+import { subtitleCenter, type SubtitleCenter } from './features/subtitle/ipc.ts'
+import { SUBTITLE_EVENT } from './contracts/subtitle.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -101,6 +104,8 @@ export class Center {
   readonly cameraIpc: CameraCenter
   readonly watermark: WatermarkService
   readonly watermarkIpc: WatermarkCenter
+  readonly subtitle: SubtitleService
+  readonly subtitleIpc: SubtitleCenter
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -144,6 +149,8 @@ export class Center {
     this.cameraIpc = cameraCenter(this.camera)
     this.watermark = new WatermarkService(ctx, this.bridge, this.capabilities, (state) => emit(WATERMARK_EVENT, state))
     this.watermarkIpc = watermarkCenter(this.watermark)
+    this.subtitle = new SubtitleService(ctx, this.bridge, new SidecarRunner(ctx), this.model, (state) => emit(SUBTITLE_EVENT, state))
+    this.subtitleIpc = subtitleCenter(this.subtitle)
   }
 
   async init(): Promise<void> {
@@ -151,6 +158,7 @@ export class Center {
     await this.organize.init()
     this.filter.init()
     await this.watermark.init()
+    await this.subtitle.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -168,7 +176,8 @@ export class Center {
       split: this.split.bootstrap(),
       mix: this.mix.bootstrap(),
       camera: this.camera.bootstrap(),
-      watermark: this.watermark.bootstrap()
+      watermark: this.watermark.bootstrap(),
+      subtitle: this.subtitle.bootstrap()
     }
   }
 
@@ -203,13 +212,9 @@ export class Center {
     if (typeof id === 'string') this.convert.cancelJob(id)
   }
 
-  convertCancelAll(): void {
-    this.convert.cancelAll()
-  }
+  convertCancelAll(): void { this.convert.cancelAll() }
 
-  convertClearFinished(): void {
-    this.convert.clearFinished()
-  }
+  convertClearFinished(): void { this.convert.clearFinished() }
 
   convertRevealPath(path: string): Promise<void> {
     return this.revealPath(path)
@@ -325,13 +330,9 @@ export class Center {
     if (typeof id === 'string') this.filter.cancelJob(id)
   }
 
-  filterCancelAll(): void {
-    this.filter.cancelAll()
-  }
+  filterCancelAll(): void { this.filter.cancelAll() }
 
-  filterClearFinished(): void {
-    this.filter.clearFinished()
-  }
+  filterClearFinished(): void { this.filter.clearFinished() }
 
   filterRevealPath(path: string): Promise<void> {
     return this.filter.revealPath(path)
@@ -365,13 +366,9 @@ export class Center {
     if (typeof id === 'string') this.split.cancelJob(id)
   }
 
-  splitCancelAll(): void {
-    this.split.cancelAll()
-  }
+  splitCancelAll(): void { this.split.cancelAll() }
 
-  splitClearFinished(): void {
-    this.split.clearFinished()
-  }
+  splitClearFinished(): void { this.split.clearFinished() }
 
   splitRevealPath(path: string): Promise<void> {
     return this.split.revealPath(path)
@@ -405,13 +402,9 @@ export class Center {
     if (typeof id === 'string') this.mix.cancelJob(id)
   }
 
-  mixCancelAll(): void {
-    this.mix.cancelAll()
-  }
+  mixCancelAll(): void { this.mix.cancelAll() }
 
-  mixClearFinished(): void {
-    this.mix.clearFinished()
-  }
+  mixClearFinished(): void { this.mix.clearFinished() }
 
   mixRevealPath(path: string): Promise<void> {
     return this.mix.revealPath(path)
@@ -488,7 +481,7 @@ export class Center {
   shutdown(): Promise<void> {
     return Promise.all([
       this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown(), this.filter.shutdown(),
-      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown()
+      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown()
     ]).then(() => undefined)
   }
 

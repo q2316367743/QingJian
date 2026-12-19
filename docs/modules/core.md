@@ -18,9 +18,10 @@ QingJian/
 │   │   ├── mix/                     MixPage + SourcePanel / ParamsDialog / MixProgress / MixResultDialog，lib.ts、mix.css
 │   │   ├── camera/                  CameraPage + LaneList / SyncSheet / ResultOverlay，useCameraPage.ts、lib.ts、camera.css
 │   │   ├── watermark/               WatermarkPage + PreviewStage / StylePanel（Look/Adjust/Place/Pace）/ PresetsDialog / ResultDialog / FileList，useWatermarkPage.ts、useWatermarkPreview.ts、lib.ts、lib/textWatermarkPng.ts、watermark.css
+│   │   ├── subtitle/                SubtitlePage + SubtitleOptions / ProofreadDialog / ResultCard，useSubtitlePage.ts、lib.ts、subtitle.css
 │   │   └── settings/                SettingsPage（外观 / 模型与组件 / 关于）
-│   ├── router/                      hash 路由：/、/sound、/convert、/organize、/filter、/split、/mix、/camera、/watermark、/settings
-│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件 / 转换）、work（已选文件 / 动作 / 模式）、convert（转换页选择状态）、organize（整理页状态）、filter（过滤页状态）、split（分割页状态）、mix（混剪页状态）、camera（机位页状态）、watermark（水印页状态）
+│   ├── router/                      hash 路由：/、/sound、/convert、/organize、/filter、/split、/mix、/camera、/watermark、/subtitle、/settings
+│   ├── stores/                      app（bootstrap / 模型包 / 任务 / 事件 / 转换）、work（已选文件 / 动作 / 模式）、convert（转换页选择状态）、organize（整理页状态）、filter（过滤页状态）、split（分割页状态）、mix（混剪页状态）、camera（机位页状态）、watermark（水印页状态）、subtitle（字幕页状态）
 │   └── styles/                      tokens.css（设计变量）、glass.css（卡片/拖放区）、main.css（全局与按钮）
 ├── src-dashou/                      插件根（开发者工具选中的就是这一层）
 │   ├── plugin.json                  唯一清单
@@ -34,11 +35,13 @@ QingJian/
 │   ├── contracts/mix.ts             混剪共享类型、默认参数与选项表、时长校验与状态 / 结果契约
 │   ├── contracts/camera.ts          机位共享类型、状态 / 扫描 / 结果契约与 `qj:camera`
 │   ├── contracts/watermark.ts       水印调用契约与共享类型重导（样式 / 预设 / 尺寸 / 命名等规则在 watermark-style.ts）
+│   ├── contracts/subtitle.ts        字幕共享类型、选项默认值与 JSON 归一化、`qj:subtitle` 契约
+│   ├── contracts/media.ts           窗口与 core 共用的音频扩展名集合与文件名判断（字幕图标与密音 / 转换后台同源）
 │   ├── model-defs.ts                模型包定义（含 asr 去口误 5 文件清单与镜像顺序）
 │   ├── model.ts                     ModelManager：四个模型包（separate / denoise / vad / asr）的检查、下载与校验
 │   ├── sidecar.ts                   SidecarRunner：具名包装随包程序
 │   ├── ffmpeg.ts                    FfmpegBridge：向窗口派发 ffmpeg 并等待回传
-│   ├── pick.ts                      视频 / 音频 / 可转换文件 / 整理源目录 / 过滤文件 / 分割输入与输出 / 混剪素材与导出目录 / 机位文件、文件夹与导出目录选择
+│   ├── pick.ts                      视频 / 音频 / 可转换文件 / 整理源目录 / 过滤文件 / 分割输入与输出 / 混剪素材与导出目录 / 机位文件、文件夹与导出目录 / 字幕音视频源、口播稿与输出目录选择
 │   ├── types.ts                     窗口与 core 共享契约（重导出 contracts/ 下的共享类型）
 │   ├── features/sound/
 │   │   ├── rules.ts                 密音纯规则（动作信息、扩展名、容器矩阵、命名、响度、降噪、分离）
@@ -59,10 +62,12 @@ QingJian/
 │   │   ├── ai.ts / reveal.ts        宿主 AI 能力探测、整理结果目录显示
 │   │   ├── service.ts               OrganizeService：状态、作业、扫描 / 方案 / 复核 / 移动、事件
 │   │   └── rules.test.ts / rules-plan.test.ts / view.test.ts / scanner.test.ts / move.test.ts / job-wait.test.ts   规则测试（27 项）
-│   ├── features/shared/             可复用帧流 / 帧分析 / 镜头检测（分割与混剪共用）
+│   ├── features/shared/             可复用帧流 / 帧分析 / 镜头检测（分割与混剪共用）与 ASR 客户端（过滤与字幕共用）
 │   │   ├── frameStream.ts           ffmpeg 小图 rawvideo 分块（≤8MB / ≤60 秒）临时文件读取与清理
 │   │   ├── frameAnalysis.ts         把分块帧流喂给 ShotDetector 产出切点
-│   │   └── shotDetector.ts          ShotDetector、检测小图尺寸与检测帧率（分割 shot.ts 重导出）
+│   │   ├── shotDetector.ts          ShotDetector、检测小图尺寸与检测帧率（分割 shot.ts 重导出）
+│   │   ├── asrClient.ts             AsrPaths、转写 JSON 解析、16k 单声道 PCM 抽取与调 sidecar `asr`
+│   │   └── asrArgs.ts               asrAudioArgs（取第一音轨抽 16k 单声道 s16le PCM）
 │   ├── features/split/              分割规则与流程（详见 split.md）
 │   │   ├── rules.ts / shot.ts       时长与镜头规则、编码参数与 subclipArgs；shot.ts 重导出共享镜头检测
 │   │   ├── media.ts / render.ts     探测解析与文件列表、编码器探测 / 片段编码 / CPU 回退
@@ -89,13 +94,26 @@ QingJian/
 │   │   ├── probe.ts / scan.ts / image.ts / overlay.ts / preview.ts / settings.ts / output.ts / reveal.ts / view.ts  探测扫描、图片 / 覆盖图、预览与设置持久化、导出与显示白名单、状态视图
 │   │   ├── service.ts / ipc.ts      WatermarkService 状态 / 编排与 `watermark*` API 转调
 │   │   └── rules.test.ts / render.test.ts  规则测试（22 项：12 + 10）
+│   ├── features/asr/                识别结果纯规则（去口误与字幕共用）
+│   │   ├── word.ts / numberFormat.ts / wordTable.ts  逐字与拼音相似、汉字数字规范化、常用词表与整词替换
+│   │   ├── splitLines.ts / transcript.ts  断句、识别结果转逐字稿与字幕行
+│   │   ├── subtitle.ts              SRT / TXT、导出目录名与标题清理、音视频 / 口播稿格式判定
+│   │   ├── align.ts / proofread.ts  口播稿清理与对齐；AI 校对消息 / 解析 / 校验 / 应用 / 记录
+│   │   ├── rules.ts                 规则重导出
+│   │   └── rules.test.ts / align.test.ts / proofread.test.ts  规则测试（22 项：10 + 5 + 7）
+│   ├── features/subtitle/           字幕流程（详见 subtitle.md）
+│   │   ├── prepare.ts / run.ts      ffmpeg 探测与抽 PCM；识别 → 规则整理 → 可选 AI 校对 → 导出
+│   │   ├── export.ts / output.ts / reveal.ts  独占目录原子写出与取消清理、保存位置、显示白名单
+│   │   ├── ai.ts / script.ts / settings.ts / view.ts  宿主 AI 适配、口播稿读取、选项持久化、状态视图
+│   │   ├── service.ts / ipc.ts      SubtitleService 状态 / 任务 / 取消 / 事件与 `subtitle*` API 转调
+│   │   └── export.test.ts / files.test.ts  导出写入与取消清理、口播稿读取 / 拖入归类 / 音频扩展名一致测试（5 项：2 + 3）
 │   ├── lib/
 │   │   ├── fsUtil.ts                原子写、复制、唯一文件夹、空目录清理、pathKey
 │   │   ├── sidecarTool.ts           随包程序通用启动器（按 pid 收集事件、行协议解析）
 │   │   └── util.ts                  CanceledError / canceledError / errorText
 │   ├── binaries/                    qingjian-separate-* 变体（gitignore）
 │   └── ui/、dashou-dist/            生成物，不手改
-├── sidecar/                         Rust 随包程序：src/main.rs（人声分离）、src/denoise.rs（降噪）、src/vad.rs（说话占比）
+├── sidecar/                         Rust 随包程序：src/main.rs（人声分离）、src/denoise.rs（降噪）、src/vad.rs（说话占比）、src/asr.rs（去口误与字幕识别）
 └── docs/
 ```
 
@@ -112,6 +130,7 @@ QingJian/
 | `/mix` | `pages/mix/MixPage.vue` | 混剪：选择素材目录与保存位置、单个成片时长、合成参数、穿插镜头 / 废片分析与首尾相接、进度与结果弹窗（详见 [mix.md](mix.md)） |
 | `/camera` | `pages/camera/CameraPage.vue` | 机位：拖入 / 选择同一场的视频与录音、声音对齐进度、设备分行时间线与黄色拿不准片段、试听确认弹窗、保存位置、出对齐文件与结果弹窗（详见 [camera.md](camera.md)） |
 | `/watermark` | `pages/watermark/WatermarkPage.vue` | 水印：选择 / 拖入视频与文件夹、文字或图片水印、实时预览与换一帧 / 看原大小、样式面板与预设、保存位置、逐文件出片与结果弹窗（详见 [watermark.md](watermark.md)） |
+| `/subtitle` | `pages/subtitle/SubtitlePage.vue` | 字幕：拖入 / 选择音视频与口播稿、识别组件引导、常用词与智能校对、保存位置、识别进度、结果卡（复制文案 / 查看智能校对改动 / 显示）（详见 [subtitle.md](subtitle.md)） |
 | `/settings` | `pages/settings/SettingsPage.vue` | 外观三选、模型与组件（人声分离 / 降噪 / 整理识别组件 / 去口误组件）、关于与版本 |
 
 页面私有组件放各自 `pages/<page>/components/`（RL-07）；`ModelBar` 被密音页与设置页共用，放
@@ -150,8 +169,8 @@ QingJian/
   只用于实心 primary）、`.page` / `.page-scroll`、`.app-header` 与空状态；全局减少动态效果兜底。
 
 `ModuleGrid` 的分组（剪 / 包装 / 文件）与顺序对齐 feijian，「密音」对应 feijian 的「觅音」并保留
-轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；开放「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」与「水印」
-八个 tile（分别进入 `/organize`、`/convert`、`/filter`、`/sound`、`/split`、`/mix`、`/camera`、`/watermark`），首页不预选任何模块（`active`
+轻剪现有产品名与搜索关键词，密音说明为「提取音频、统一音量、降噪、分离」；开放「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」「水印」与「字幕」
+九个 tile（分别进入 `/organize`、`/convert`、`/filter`、`/sound`、`/split`、`/mix`、`/camera`、`/watermark`、`/subtitle`），首页不预选任何模块（`active`
 可选且默认为空），点击任一已开放模块直接进入其二级页，其余带「准备中」标签并保持占位提示。顶部进度条流光只在处理中且进度在 0–100%
 之间显示，到 100% 停止，`prefers-reduced-motion: reduce` 时关闭流光与过渡。`theme.ts` 同步把
 `meta theme-color` 切到 `#f0f0f0` / `#16161a`。
@@ -179,19 +198,19 @@ QingJian/
 | `PickedResult` | `{ files: PickedVideo[], skipped: number, canceled: boolean }` |
 | `StartJobsInput` | `{ files: string[], action: SoundAction, mode: SeparateMode }` |
 | `StartJobsResult` | `{ jobIds: string[], modelReady: boolean }` |
-| `BootstrapState` | `{ version, platform, model: ModelState, models: Record<ModelPackId, ModelState>, jobs: JobState, filter: FilterBootstrap, split: SplitBootstrap, mix: MixBootstrap, camera: CameraBootstrap, watermark: WatermarkBootstrap }`（`model` 兼容旧字段，等于 `models.separate`） |
+| `BootstrapState` | `{ version, platform, model: ModelState, models: Record<ModelPackId, ModelState>, jobs: JobState, filter: FilterBootstrap, split: SplitBootstrap, mix: MixBootstrap, camera: CameraBootstrap, watermark: WatermarkBootstrap, subtitle: SubtitleBootstrap }`（`model` 兼容旧字段，等于 `models.separate`；字幕契约见 `contracts/subtitle.ts`） |
 | `FfmpegResult` | `{ code: number, logs: string }` |
 | `FfmpegProgressInput` | `{ runId: string, percent: number }` |
 | `FfmpegRunPayload` | `{ runId: string, args: string[], durationSeconds?: number, maxLogBytes?: number }` |
 | `CompleteFfmpegInput` | `{ runId: string, code: number, logs: string }` |
 
-`EVENTS = { MODEL: 'qj:model', JOB: 'qj:job', ORGANIZE: 'qj:organize', FILTER: 'qj:filter', SPLIT: 'qj:split', MIX: 'qj:mix', CAMERA: 'qj:camera', WATERMARK: 'qj:watermark', FFMPEG_RUN: 'qj:ffmpeg-run', FFMPEG_CANCEL: 'qj:ffmpeg-cancel' }`。
+`EVENTS = { MODEL: 'qj:model', JOB: 'qj:job', ORGANIZE: 'qj:organize', FILTER: 'qj:filter', SPLIT: 'qj:split', MIX: 'qj:mix', CAMERA: 'qj:camera', WATERMARK: 'qj:watermark', SUBTITLE: 'qj:subtitle', FFMPEG_RUN: 'qj:ffmpeg-run', FFMPEG_CANCEL: 'qj:ffmpeg-cancel' }`。
 
 ### core API
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`，含 `vad` / `asr`）、密音任务队列快照、`convert`（转换任务 + 能力快照）、`organize`（整理状态与上次目录）、`filter`（过滤初始状态）、`split`（分割初始状态）、`mix`（混剪初始状态）、`camera`（机位初始状态）、`watermark`（水印状态与预设） |
+| `bootstrap` | — | `BootstrapState` | 版本、平台、模型状态（`model` + `models`，含 `vad` / `asr`）、密音任务队列快照、`convert`（转换任务 + 能力快照）、`organize`（整理状态与上次目录）、`filter`（过滤初始状态）、`split`（分割初始状态）、`mix`（混剪初始状态）、`camera`（机位初始状态）、`watermark`（水印状态与预设）、`subtitle`（字幕初始状态） |
 | `pickVideos` | `kind: 'files' \| 'folder'` | `PickedResult` | 弹系统选择框并过滤视频 / 音频；文件夹递归最多 3 层、500 个，跳过 `.` 开头项目；文件多选时非声音文件计入 `skipped` |
 | `startJobs` | `StartJobsInput` | `StartJobsResult` | 校验 `action`（非法抛「请选择要做的事。」）与 `mode`（非法回退 `both`），过滤非字符串、非视频 / 音频扩展名或磁盘上不存在的路径；需要的模型包未就绪时返回 `modelReady:false` 且不入队 |
 | `cancelJob` | `id` | `void` | 取消等待或当前任务 |
@@ -239,6 +258,12 @@ QingJian/
 `watermarkClearResult`、`watermarkRevealPath`）、事件 `qj:watermark` 见 [watermark.md](watermark.md)；
 未新增权限、命令或关键词，版本保持 `1.1.1`。
 
+字幕专属类型与 14 个 `subtitle*` 方法（`subtitleBootstrap`、`subtitlePick`、`subtitleCollectPaths`、
+`subtitleClearFile`、`subtitlePickScript`、`subtitleClearScript`、`subtitleSetScript`、`subtitleSetOptions`、
+`subtitlePickOutput`、`subtitleSetOutput`、`subtitleRun`、`subtitleCancel`、`subtitleClearResult`、
+`subtitleRevealPath`）、事件 `qj:subtitle` 见 [subtitle.md](subtitle.md)；为识别后自动复制文案在 `main-ui`
+新增 `clipboard-manager:allow-write-text`，并补充描述与「字幕 / 口播稿」关键词（关键词上限 20 个，替换掉「GIF」「补录」），版本保持 `1.1.1`。
+
 ### core 事件（core emit → 窗口 listen）
 
 - `qj:model`：`ModelEventPayload`（`{ packId, ...ModelState }`，非强制 emit 节流 140ms；`notice` 为空）。
@@ -249,6 +274,7 @@ QingJian/
 - `qj:mix`：`MixState`（素材目录与扫描 / 导出位置 / 参数 / 运行中任务 / 结果；非强制 emit 节流 120ms，阶段切换与终态强制发）。
 - `qj:camera`：`CameraState`（分析阶段与进度、文件列表、扫描视图与拿不准片段、导出位置、运行进度与结果；非强制 emit 节流 120ms，阶段切换与终态强制发）。
 - `qj:watermark`：`WatermarkState`（文件列表、扫描进度与提示、文字 / 模式 / 样式 / 预设、图片信息与版本、导出位置、运行进度与结果；非强制 emit 节流 120ms，阶段切换与终态强制发）。
+- `qj:subtitle`：`SubtitleState`（文件、口播稿、选项、保存位置名、运行状态、进度、提示与结果；非强制 emit 节流 120ms，阶段切换与终态强制发）。
 - `qj:ffmpeg-run`：`FfmpegRunPayload`（`{ runId, args, durationSeconds?, maxLogBytes }`）→ 窗口启动宿主 ffmpeg。
 - `qj:ffmpeg-cancel`：`{ runId }` → 窗口结束对应 ffmpeg。
 
@@ -292,6 +318,10 @@ QingJian/
   提供 `pick` / `collect` / `clearFiles` / `setMode` / `setText` / `setStyle` / `savePreset` / `applyPreset` / `deletePreset` / `pickImage` /
   `ensureImage` / `putOverlay` / `preview` / `pickOutput` / `setOutput` / `run` / `cancel` / `clearResult` / `reveal` / `unlistenAll`，
   详见 [watermark.md](watermark.md)。
+- `subtitle`（`src/stores/subtitle.ts`）：订阅 `qj:subtitle` 调 `subtitleBootstrap`，维护 `file` / `script` / `outputName` / `running` / `progress` / `message` / `result` 与口播稿、常用词、AI 开关本地草稿，
+  对状态做防御性归一化并合并未同步草稿；口播稿 160ms、常用词 240ms 防抖同步 core，口播稿写入串联排队，`pickScript` / `collect` 与清空口播稿前先刷出待发草稿，AI 开关排队写入避免旧值覆盖新值；`headerProgress` 归一化为 0..1；`flushPending` 在开跑 / 卸载前刷出，
+  提供 `ensureReady` / `pick` / `collect` / `clearFile` / `pickScript` / `clearScript` / `setScriptText` / `sendScript` / `setWords` / `sendWords` /
+  `setAiProofread` / `pickOutput` / `setOutput` / `run` / `cancel` / `clearResult` / `reveal` / `unlistenAll`，详见 [subtitle.md](subtitle.md)。
 - `organize`（`src/stores/organize.ts`）：`state`、`sourceRoot` / `sourceName`、`lastRoot` / `lastRootName`、
   `updating` / `opening`、`aiConsented`（localStorage `qingjian.organize.aiConsent`）；订阅 `qj:organize`，
   调 `organize*` API，提供 `pickSource` / `scan` / `scanLast` / `openPlan` / `updatePlan` / `closePlan` /
@@ -305,10 +335,10 @@ QingJian/
   `init()`（模型检查），记信息日志「轻剪已启动」；`onBeforeQuit` → `center.shutdown()`；`onError`
   写日志。`api` 各方法转调 `center`。
 - `center.ts`：`Center` 装配 `ModelManager`、`FfmpegBridge`（warn 日志回调）、`JobQueue`、`ConvertQueue`、
-  `OrganizeService`（独立 `SidecarRunner`）、`FilterService`、`SplitService`、`MixService`、`CameraService`、`WatermarkService` 与能力探测；负责参数校验与类型守卫（`startJobs`、
+  `OrganizeService`（独立 `SidecarRunner`）、`FilterService`、`SplitService`、`MixService`、`CameraService`、`WatermarkService`、`SubtitleService` 与能力探测；负责参数校验与类型守卫（`startJobs`、
   `reportFfmpegProgress`、`completeFfmpeg`、`revealPath`、`packOf`、各 `convert*`、`organize*`、`filter*`、`split*`、`mix*`）；
-  `camera*` 与 `watermark*` 分别转调 `features/camera/ipc.ts` 的 `cameraCenter(camera)` 与 `features/watermark/ipc.ts` 的 `watermarkCenter(this.watermark)`，
-  挂在 `cameraIpc` / `watermarkIpc` 上由 `index.ts` 注册，`center.ts` 498 行。
+  `camera*`、`watermark*` 与 `subtitle*` 分别转调 `features/camera/ipc.ts` 的 `cameraCenter(camera)`、`features/watermark/ipc.ts` 的 `watermarkCenter(this.watermark)`
+  与 `features/subtitle/ipc.ts` 的 `subtitleCenter(this.subtitle)`，挂在 `cameraIpc` / `watermarkIpc` / `subtitleIpc` 上由 `index.ts` 注册，`center.ts` 491 行。
 - `pick.ts`：`pickVideos`（函数名沿用，支持视频与音频）：`folder` 弹目录选择框后递归收集声音文件；
   `files` 弹文件多选框，过滤器扩展名由 `VIDEO_EXTENSIONS + AUDIO_EXTENSIONS` 得到，不支持的选中项
   计入 `skipped`；取消返回 `canceled:true`。`pickConvertFiles` 与 `pickConvertOutputDir` 供转换页选择
@@ -318,7 +348,9 @@ QingJian/
   `pickMixSourceDir` / `pickMixExportDir` 供混剪页选择素材目录与导出文件夹，两者都经 `PathAllowlist` 校验；
   `pickCamera`（文件多选或文件夹递归收集，跳过 `.` 开头项、非视频 / 音频与旧成品目录，最多 4 层 / 500 个）与 `pickCameraExportDir`
   供机位页选择输入与导出文件夹，所选来源与导出目录经 `PathAllowlist` 校验；`pickWatermarkVideos` / `pickWatermarkImage` / `pickWatermarkExportDir`
-  供水印页选择视频（文件 / 文件夹）、水印图片与导出目录，所选文件与目录同样经 PathAllowlist 登记。
+  供水印页选择视频（文件 / 文件夹）、水印图片与导出目录，所选文件与目录同样经 PathAllowlist 登记；
+  `pickSubtitleSource` / `pickSubtitleScript` / `pickSubtitleExportDir` 与 `collectSubtitlePaths` 供字幕页选择单个音视频、口播稿（`.txt` / `.md` / `.srt`）与输出目录，
+  拖入路径按扩展名分为音视频源与口播稿，其余计入 `skipped`。
 - `jobs.ts`：队列、批次、输出文件夹（`非丨觅音导出_YYYYMMDD_HHMMSS`）、文件预留与防重、取消、清理、
   `qj:job` 节流；详见 `sound.md`。
 - `features/sound/service.ts` 与 `rules.ts` / `rules-extract.ts` / `probe.ts`：四个动作的规则与流程；
@@ -352,10 +384,14 @@ QingJian/
   滤镜图与编码参数、预览抽帧 / PNG 尺寸 / 看原大小裁切、字号 12..400 / 图片尺寸 / 周期、样式与预设序列化容错）、探测扫描、
   单文件渲染（滤镜脚本兼容、硬件编码 CPU 回退、音轨拷贝 AAC 回退）、批量运行（并发 1、取消清理）、`WatermarkService`（状态 / 预览 / 覆盖图 / 任务 / 事件）与 `ipc.ts` 转调；
   详见 [watermark.md](watermark.md)。
+- `features/asr/` 与 `contracts/subtitle.ts`：识别结果纯规则（逐字与拼音相似、汉字数字规范化、常用词表、断句（默认目标 10 / 上限 14 / 最小 4 与禁用行首 / 行尾字）、识别结果转逐字稿与字幕行、SRT/TXT 与命名、口播稿清理与对齐、
+  智能校对消息 / 解析 / 确定性校验 / 应用 / 校对记录），`features/filter/asr.ts` 与字幕流程共用；`features/subtitle/` 为字幕探测与抽 PCM、sidecar 识别、规则整理、可选 AI 校对（记录标题只写「AI 校对」）、
+  独占目录导出与取消清理、严格 UTF-8 口播稿读取、运行快照与异步状态复查、`contracts/media.ts` 共享音频扩展名、设置持久化、状态视图与 `ipc.ts` 转调，详见 [subtitle.md](subtitle.md)。
+- `features/shared/asrClient.ts` / `asrArgs.ts`：过滤与字幕共用的 ASR 客户端（解析转写 JSON、抽 16k 单声道 PCM、调 sidecar `asr`）与音频参数，详见 [asr.md](asr.md)。
 - `model.ts` / `model-cache.ts` / `model-defs.ts`：四个模型包（`separate` / `denoise` / `vad` / `asr`）的
   状态机、多镜像顺序重试、裸模型 metadata 补写、逐文件大小 + SHA-256 校验（启动就绪校验也实算摘要，
   按大小 + 修改时间缓存于 `models/verify-cache.json`）、取消、v1 旧路径兼容；`vad` 为整理识别组件
-  （643,854 字节 silero VAD），`asr` 为去口误组件（5 文件、首选合计 323,817,506 字节，详见
+  （643,854 字节 silero VAD），`asr` 为去口误组件（5 文件、首选合计 323,817,506 字节，去口误与字幕共用，详见
   [asr.md](asr.md)）；每次下载尝试用独占 `.part-<随机>` 临时文件并由 `lib/downloadLease.ts` 管理归属，
   详见 `model.md`。
 - `lib/fsUtil.ts`：`WRITING_PREFIX = '非剪写入中_'`；`pathKey = resolve(path).toLowerCase()`；
@@ -410,16 +446,17 @@ RL-12）。协议与算法见 `sidecar.md`。
 
 版本号为 `1.1.1`；整理阶段在 `core-base` 新增 AI 复核所需的最小权限 `ai:allow-chat` 与
 `ai:allow-models`（窗口不直接调用 AI），并补充描述与「整理 / 素材整理 / 去重 / 归档」等关键词；机位阶段新增系统播放器所需
-`opener:allow-open-path`（未写 scope，用于试听与打开对齐检查）；水印模块不新增权限、命令或关键词；其余复用已有权限（分割、混剪与水印模块不改清单）：
+`opener:allow-open-path`（未写 scope，用于试听与打开对齐检查）；水印模块不新增权限、命令或关键词；字幕阶段在 `main-ui` 新增
+`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；其余复用已有权限：
 
-- `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`。
+- `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`、`clipboard-manager:allow-write-text`。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
   `dialog:allow-open`、`opener:allow-open-path`、`opener:allow-reveal-item-in-dir`、`shell:allow-spawn`、`shell:allow-kill`、
   `ai:allow-chat`、`ai:allow-models`。
 - core-base 不写 capability 的 `shell` 白名单：core 侧 `ctx.shell.spawn` 不受该白名单约束，
   随包程序名称命中 `bundle.externalBin` 即按随包程序解析；当前 SDK 校验能力声明时也未传入
   `bundle.externalBin`，写了反而会被误判为未声明。
-- `bundle.externalBin` 只声明 `binaries/qingjian-separate`（同一个二进制含 `denoise` 与 `vad` 子命令，
+- `bundle.externalBin` 只声明 `binaries/qingjian-separate`（同一个二进制含 `denoise`、`vad` 与 `asr` 子命令，
   无需新增条目）；模型不进包，运行时下载到 `ctx.paths.data/models/sound-v1/`。
 - `csp`：`img-src 'self' plugin: data: blob:; worker-src blob:`（转换的 pdf.js worker 以 Blob URL 启动，
   已由 `worker-src blob:` 满足；转换模块不新增权限）。
@@ -427,13 +464,13 @@ RL-12）。协议与算法见 `sidecar.md`。
 ## 构建与测试
 
 - `package.json` scripts：`dev`（vite）、`build`（`vue-tsc -b && vite build`）、`typecheck`
-  （`vue-tsc -b`）、`test`（`node --test` 依次跑密音、转换、整理、过滤、分割、混剪、机位、水印与模型缓存 26 个测试文件）、
+  （`vue-tsc -b`）、`test`（`node --test` 依次跑密音、转换、整理、过滤、分割、混剪、机位、水印、字幕与模型缓存 31 个测试文件）、
   `preview`、`plugin:dev`、`plugin:build`。依赖新增窗口侧动态加载的 `pdfjs-dist` 与 `pdf-lib`。
 - `tsconfig.dashou.json`：`composite`、`emitDeclarationOnly`，`rootDir` 为 `src-dashou`、输出到
   `node_modules/.cache/tsbuild/dashou`，开启 `allowImportingTsExtensions`（配合 `node --test` 直接
   运行带 `.ts` 后缀导入的 TS 规则文件），`exclude` 掉 `dashou-dist` / `ui` 生成物。
-- `pnpm test`：194 项测试通过（原 172 项 + 水印 22 项；分布：密音 15 项 + 转换 33 项 + 整理 27 项 + 过滤 14 项 + 补录 3 项 +
-  过滤运行时 3 项 + 分割 25 项 + 混剪 30 项 + 机位 20 项 + 水印 22 项 + 模型缓存 2 项）；整理覆盖类型判定各分支、1 小时切批、指纹距离阈值与时长接近、标题清洗、时段与文件夹清理、
+- `pnpm test`：221 项测试通过（原 194 项 + 字幕 27 项；分布：密音 15 项 + 转换 33 项 + 整理 27 项 + 过滤 14 项 + 补录 3 项 +
+  过滤运行时 3 项 + 分割 25 项 + 混剪 30 项 + 机位 20 项 + 水印 22 项 + 字幕规则 22 项 + 字幕导出 2 项 + 字幕文件 3 项 + 模型缓存 2 项）；整理覆盖类型判定各分支、1 小时切批、指纹距离阈值与时长接近、标题清洗、时段与文件夹清理、
   探针参数、重复与相似配对、按类型编号、`tidyMoves` 碰撞与大小写避让、`parseTidyAdvice` 容错、AI 建议
   不改留哪份、方案编辑视图、缓存键与 VAD 模型键 / 补算 / 沿用缓存、探测日志解析 / 列目录忽略与深度规则 /
   哈希确认、待删与取消路径收敛、显示路径目录 / 文件类型校验、作业等待终态筛选；过滤覆盖三模式、去口误、
@@ -449,13 +486,13 @@ RL-12）。协议与算法见 `sidecar.md`。
   别的场声音 `null`、同一段两遍给出 `alternative`、GCC-PHAT 亚采样、合成四路参考选择与拿不准投票聚类 / 改选、复杂多文件布局与录音时钟快慢 /
   弃用 / 无关最长视频 / 换第二处、设备分组与分行逻辑、输出文件名与目录 / 解码参数 / 时长文案、段数与总帧采样数、
   视频与录音滤镜、拼屏检查与单路 / 无字体降级、试听参数、能力未知或已知缺 `drawtext` 时不画字；水印覆盖随机 / 固定 / 平铺位置与定时显示、底图偶数化与滤镜图（含 HDR 转 SDR）、
-  编码与音轨拷贝规则、预览抽帧 / PNG 尺寸 / 看原大小裁切、字号 12..400 / 周期 / 图片大小、输出扩展名与命名冲突、样式默认与预设容错上限；模型缓存覆盖大小 + 修改时间命中、
+  编码与音轨拷贝规则、预览抽帧 / PNG 尺寸 / 看原大小裁切、字号 12..400 / 周期 / 图片大小、输出扩展名与命名冲突、样式默认与预设容错上限；字幕覆盖 SRT 时间戳与 TXT、导出目录与标题清理、来源与口播稿格式、显示宽度、汉字数字规范化、常用词表与整词替换、断句（长度约束与禁用行首 / 行尾字）、识别结果转逐字稿与字幕行、口播稿清理与同音改字 / 异音保留 / 英文写法 / coverage 门槛 / 重排时间、AI 校对消息 / 解析容错 / 确定性校验 / 拒绝与应用 / 批量重问 / 分批与取消 / 校对记录（含模型名为空）、独占目录写入与取消清理、口播稿严格 UTF-8 读取与非 UTF-8 / 空稿结论、拖入归类与音频扩展名一致；模型缓存覆盖大小 + 修改时间命中、
   同大小损坏判无效与修改后重算；不启动 ffmpeg、sidecar、宿主 AI、Canvas 字体或 PDF 运行时。
   密音 15 项含文件类型识别、输出格式矩阵、音量统一 / 降噪 / 人声分离命名与防重、提取参数与批量目录前缀、
   响度解析与达标边界与滤镜参数、分离解码编码参数、降噪声道与参数、sidecar 参数、探针解析、错误映射、
   下载归属、原子写；详见 `sound.md`、[convert.md](convert.md)、[organize.md](organize.md) 与 [split.md](split.md)。
 - 浏览器 mock 验证：`pnpm exec dashou-plugin dev --mock`（默认 `http://localhost:5227`），UI 在浏览器
-  预览、core 的 Node 照常执行；真实 ffmpeg / sidecar / 宿主 AI 流程以真机为准。
+  预览、core 的 Node 照常执行；真实 ffmpeg / sidecar / 宿主 AI / 剪贴板写入流程以真机为准（字幕尚未做真实 ASR 推理、宿主 AI 与剪贴板权限验证，见 [subtitle.md](subtitle.md)）。
 
 ## 排障
 
@@ -474,4 +511,5 @@ RL-12）。协议与算法见 `sidecar.md`。
 | 分割失败 / 片段没生成 / 回退缓慢 | core 日志 `分割任务失败：…`、`分割硬件编码失败，已改用 CPU（…）`；`qj:ffmpeg-run` 是否到达窗口（硬件探测、分块帧流与片段编码都走宿主 ffmpeg）；结果区失败项与提示；细节见 `split.md` |
 | 混剪分析 / 出片失败或跳过素材 | core 日志 `镜头分析失败（…）`、`混剪成片失败（第 N 条）：…`、`混剪失败：…`；`qj:ffmpeg-run` 是否到达窗口（镜头与废片分析、逐条编码都走宿主 ffmpeg）；结果弹窗失败项与页面横幅；滤镜脚本兼容与降级细节见 `mix.md` |
 | 机位读声音 / 出片 / 试听失败 | core 日志 `机位探测失败：…`、`机位读声音失败（…）`、`机位渲染失败（…）`、`机位拼屏失败：…`、`机位出文件失败（准备 / 存放位置 / 出文件 / 行名）：…`、`机位试听失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测、解码、逐行渲染与拼屏都走宿主 ffmpeg）；结果弹窗失败项与页面横幅；字体 / `xstack` / 试听打开权限与降级细节见 `camera.md` |
+| 字幕识别 / 校对 / 导入失败或没生成文件 | core 日志 `字幕识别失败：…`、`字幕智能校对失败：…`、`字幕导入口播稿失败：…`、`读取字幕设置失败：…`、`保存字幕设置失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测与抽 PCM 走宿主 ffmpeg）；`asr` 模型包是否就绪与 sidecar `asr` 子命令；窗口是否声明 `clipboard-manager:allow-write-text`（自动复制失败不阻断导出，结果卡仍可点复制）；`ctx.ai.chat` 仅发送文字，未配置 / 失败按识别结果导出并提示；细节见 `subtitle.md` |
 | 水印预览 / 出片失败 | core 日志 `水印任务失败：…`、日志回调里的 `ffmpeg 退出码 …`；`qj:ffmpeg-run` 是否到达窗口（探测、预览抽帧与成片渲染走宿主 ffmpeg）；窗口生成的覆盖图是否通过 `watermarkPutOverlay` 写入并带正确 key；结果弹窗失败项与页面横幅；HDR / 编码回退 / 预设持久化细节见 `watermark.md` |

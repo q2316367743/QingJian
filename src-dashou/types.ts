@@ -74,6 +74,15 @@ import type {
   SplitSetOutputInput,
   SplitStartInput
 } from './contracts/split.ts'
+import type {
+  SubtitleBootstrap,
+  SubtitlePathsInput,
+  SubtitlePickResult,
+  SubtitleScriptInput,
+  SubtitleScriptPickResult,
+  SubtitleSetOptionsInput,
+  SubtitleSetOutputInput
+} from './contracts/subtitle.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -175,6 +184,8 @@ export interface BootstrapState {
   camera: CameraBootstrap
   /** 水印模块的列表、样式、预设与结果 */
   watermark: WatermarkBootstrap
+  /** 字幕模块的输入、选项、进度与结果 */
+  subtitle: SubtitleBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -210,7 +221,8 @@ export const EVENTS = {
   SPLIT: 'qj:split',
   MIX: 'qj:mix',
   CAMERA: 'qj:camera',
-  WATERMARK: 'qj:watermark'
+  WATERMARK: 'qj:watermark',
+  SUBTITLE: 'qj:subtitle'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -319,4 +331,18 @@ export type Api = {
   watermarkCancel: () => Promise<void>
   watermarkClearResult: () => Promise<void>
   watermarkRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  subtitleBootstrap: () => Promise<SubtitleBootstrap>
+  subtitlePick: () => Promise<SubtitlePickResult>
+  subtitleCollectPaths: (_ctx: unknown, input: SubtitlePathsInput) => Promise<SubtitlePickResult>
+  subtitleClearFile: () => Promise<void>
+  subtitlePickScript: () => Promise<SubtitleScriptPickResult>
+  subtitleClearScript: () => Promise<void>
+  subtitleSetScript: (_ctx: unknown, input: SubtitleScriptInput) => Promise<void>
+  subtitleSetOptions: (_ctx: unknown, input: SubtitleSetOptionsInput) => Promise<void>
+  subtitlePickOutput: () => Promise<string | null>
+  subtitleSetOutput: (_ctx: unknown, input: SubtitleSetOutputInput) => Promise<void>
+  subtitleRun: () => Promise<void>
+  subtitleCancel: () => Promise<void>
+  subtitleClearResult: () => Promise<void>
+  subtitleRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

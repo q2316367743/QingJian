@@ -10,6 +10,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/mix', component: () => import('../pages/mix/MixPage.vue') },
   { path: '/camera', component: () => import('../pages/camera/CameraPage.vue') },
   { path: '/watermark', component: () => import('../pages/watermark/WatermarkPage.vue') },
+  { path: '/subtitle', component: () => import('../pages/subtitle/SubtitlePage.vue') },
   { path: '/settings', component: () => import('../pages/settings/SettingsPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]

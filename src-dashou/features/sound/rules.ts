@@ -1,5 +1,6 @@
 import { basename, extname, join, resolve } from 'node:path'
 import type { SeparateMode, SoundAction } from '../../types'
+import { AUDIO_FILE_EXTENSIONS } from '../../contracts/media.ts'
 import { ALIGN_FILTER } from './rules-extract.ts'
 
 export type { AudioFormat } from './rules-extract.ts'
@@ -38,11 +39,7 @@ export const VIDEO_EXTENSIONS = new Set([
   '.mpg', '.webm', '.h264', '.rm', '.rmvb', '.vob', '.ts', '.m4v', '.mts', '.m2ts'
 ])
 
-export const AUDIO_EXTENSIONS = new Set([
-  '.mp3', '.wav', '.flac', '.m4a', '.aac', '.ogg', '.wma', '.aiff',
-  '.alac', '.ac3', '.amr', '.ape', '.au', '.mka', '.opus', '.ra', '.wv',
-  '.aif', '.caf', '.m4b', '.oga'
-])
+export const AUDIO_EXTENSIONS = new Set(AUDIO_FILE_EXTENSIONS)
 
 export function lowerExtension(path: string): string {
   return extname(path).toLowerCase()

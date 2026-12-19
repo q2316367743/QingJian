@@ -53,6 +53,12 @@ import type {
   MixStartInput
 } from './contracts/mix.ts'
 import type {
+  SubtitlePathsInput,
+  SubtitleScriptInput,
+  SubtitleSetOptionsInput,
+  SubtitleSetOutputInput
+} from './contracts/subtitle.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -243,7 +249,21 @@ const plugin = definePluginApi({
     watermarkRun: async (_ctx, input: WatermarkRunInput) => getCenter().watermarkIpc.watermarkRun(input),
     watermarkCancel: async () => { getCenter().watermarkIpc.watermarkCancel() },
     watermarkClearResult: async () => { getCenter().watermarkIpc.watermarkClearResult() },
-    watermarkRevealPath: async (_ctx, path: string) => getCenter().watermarkIpc.watermarkRevealPath(path)
+    watermarkRevealPath: async (_ctx, path: string) => getCenter().watermarkIpc.watermarkRevealPath(path),
+    subtitleBootstrap: async () => getCenter().subtitleIpc.subtitleBootstrap(),
+    subtitlePick: async () => getCenter().subtitleIpc.subtitlePick(),
+    subtitleCollectPaths: async (_ctx, input: SubtitlePathsInput) => getCenter().subtitleIpc.subtitleCollectPaths(input),
+    subtitleClearFile: async () => { getCenter().subtitleIpc.subtitleClearFile() },
+    subtitlePickScript: async () => getCenter().subtitleIpc.subtitlePickScript(),
+    subtitleClearScript: async () => { getCenter().subtitleIpc.subtitleClearScript() },
+    subtitleSetScript: async (_ctx, input: SubtitleScriptInput) => { getCenter().subtitleIpc.subtitleSetScript(input) },
+    subtitleSetOptions: async (_ctx, input: SubtitleSetOptionsInput) => getCenter().subtitleIpc.subtitleSetOptions(input),
+    subtitlePickOutput: async () => getCenter().subtitleIpc.subtitlePickOutput(),
+    subtitleSetOutput: async (_ctx, input: SubtitleSetOutputInput) => getCenter().subtitleIpc.subtitleSetOutput(input),
+    subtitleRun: async () => getCenter().subtitleIpc.subtitleRun(),
+    subtitleCancel: async () => { getCenter().subtitleIpc.subtitleCancel() },
+    subtitleClearResult: async () => { getCenter().subtitleIpc.subtitleClearResult() },
+    subtitleRevealPath: async (_ctx, path: string) => getCenter().subtitleIpc.subtitleRevealPath(path)
   }
 })
 

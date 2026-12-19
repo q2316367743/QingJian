@@ -11,7 +11,8 @@
 - [混剪](modules/mix.md)：穿插与首尾相接两种方式、节奏与废片段跳过、镜头与黑场 / 定格分析、可用范围与穿插规划、分辨率与填充、长滤镜脚本兼容、片段上限拆条、取消清理、`mix*` API 与 `qj:mix` 事件。
 - [机位](modules/camera.md)：同一场多路视频 / 录音按声音对齐、拿不准片段试听与改选 / 弃用、设备分行与输出命名、对齐检查拼屏与字体降级、`camera*` API 与 `qj:camera` 事件。
 - [水印](modules/watermark.md)：文字 / 图片水印、随机 / 固定九宫格 / 平铺三种摆法、样式与节奏、无需 `drawtext` 的窗口 Canvas 文字水印图、预览「换一帧 / 看原大小」、预设持久化、单文件与批量命名、`watermark*` API 与 `qj:watermark` 事件。
-- [去口误识别（ASR）](modules/asr.md)：`asr` 模型包（5 文件/镜像/校验）、sidecar `asr` 子命令流程、构建与单测、未验证项与降级。
+- [字幕](modules/subtitle.md)：本地音视频识别（复用 `asr` 模型包与 sidecar）、口播稿对齐与常用词纠正、可选 AI 智能校对（只发文字、失败降级）、SRT/TXT 与校对记录导出、自动复制文案与显示、`subtitle*` API 与 `qj:subtitle` 事件。
+- [去口误识别（ASR）](modules/asr.md)：`asr` 模型包（5 文件/镜像/校验）、sidecar `asr` 子命令流程、共享 ASR 客户端（过滤与字幕共用）、构建与单测、未验证项与降级。
 - [模型管理](modules/model.md)：四个模型包（人声分离 / 降噪 / 整理识别组件 / 去口误组件）的文件、镜像顺序、下载与校验、取消与重试、界面展示。
 - [随包音频程序（sidecar）](modules/sidecar.md)：统一程序 `qingjian-separate` 的人声分离、降噪、`vad` 与 `asr` 子命令协议、FFI 与算法、构建与打包变体。
 

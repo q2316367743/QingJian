@@ -1,11 +1,12 @@
 # 去口误识别（ASR）
 
 过滤页的「去口误」先在本机把声音转成带逐字时间的口播稿，再由 `findRetakes` / `dropRetakes` 找出并剪掉
-说错重来的前一遍。全部在本机完成，不上传声音；模型按需下载到插件私有数据目录 `models/asr-v1/`。
+说错重来的前一遍；字幕页也用同一个模型包与 sidecar 把本地音视频的说话转成字幕（详见 [subtitle.md](subtitle.md)）。
+全部在本机完成，不上传声音；模型按需下载到插件私有数据目录 `models/asr-v1/`。
 当前状态：模型清单/下载校验骨架、随包 sidecar 的 `asr` 子命令与纯逻辑单测已完成；**尚未真实下载
 模型文件，也未实机运行识别推理**（见文末「未验证项」）。
 
-## 模型包 `asr`（去口误组件）
+## 模型包 `asr`（界面在过滤页叫「去口误组件」，字幕页叫「识别组件」）
 
 在 `ModelManager` 的 `MODEL_PACK_IDS` 中加入 `asr`，`MODEL_DEFS.asr` 含 5 个文件（`model-defs.ts`）：
 
@@ -25,7 +26,8 @@
 - 镜像 URL 此前仅用 `curl -sI` 核对过可达（未下载实文件，也未逐字节核对下载结果）；按约定避开 429/
   不可达地址。
 - 界面：`ModelBar pack="asr"` 与过滤页 `RetakePanel` 显示「去口误组件」「约 310 MB」、下载进度/取消/
-  重新准备；模型未就绪时去口误开关不可开启，三模式与补录照常可用。
+  重新准备；字幕页按用途显示「识别组件」，未就绪时页面显示引导与下载按钮、「开始识别」不可用，不开始识别；
+  过滤页模型未就绪时去口误开关不可开启，三模式与补录照常可用。
 
 ## 随包 sidecar：`asr` 子命令
 
@@ -54,15 +56,24 @@ qingjian-separate asr <pcm> <model.onnx> <tokens.txt> <punct_model.onnx>
      可选，失败不影响识别）加标点。
   5. `words_of_segment`：`@@` 延续 token 拼入当前词，词尾取 `max(start, min(next_start, start+0.6))`，
      `output_json` 写 JSON（字符串正确转义）。
-- core `src-dashou/features/filter/asr.ts`：`listenFilterFile` 抽 PCM、调 sidecar（进度映射到 0.95）、
-  读结果 JSON → `parseTranscript`（兼容 `start/end/text` 与 `s/e/t` 简写）→ `findRetakes`；失败/取消
-  抛出中文结论由服务降级。
+- 共享 ASR 客户端 `src-dashou/features/shared/asrClient.ts`：`AsrPaths`、`parseAsrTranscript`（兼容
+  `start/end/text` 与飞剪 `s/e/t` 简写）、`extractAsrPcm`（用宿主 ffmpeg 抽 16k 单声道 s16le PCM）与
+  `runAsrSidecar`（调 sidecar `asr`，失败给中文结论）；音频参数在 `features/shared/asrArgs.ts` 的
+  `asrAudioArgs`（`-map 0:a:0` 取第一音轨，保留原时间轴），过滤沿用 `filterAsrAudioArgs`。
+- core `src-dashou/features/filter/asr.ts`：`listenFilterFile` 薄包装共享客户端，抽 PCM、调 sidecar（进度映射到 0.95）、
+  读结果 JSON → `parseTranscript` → `findRetakes`；失败/取消抛出中文结论由服务降级。
+- 字幕 core `src-dashou/features/subtitle/prepare.ts` / `run.ts` 复用同一客户端抽 PCM 与调 sidecar（进度映射到
+  30–85%），再把转写结果交给 `features/asr/` 下的纯规则（数字规范化、常用词、口播稿对齐、断句、可选 AI 校对与 SRT/TXT 导出）；详见 [subtitle.md](subtitle.md)。
 
 ## 构建与单测
 
 - `sidecar/` 构建依赖 `sherpa-onnx-sys = "2.0.4"` 的静态库（首次编译按 `build.rs` 从 GitHub Release
   下载）；重新构建后需同步复制到 `src-dashou/binaries/qingjian-separate-macos-arm64`（`.gitignore`
   忽略，不提交）。
+- 字幕规则新增 27 项 `node --test` 单测（`features/asr/rules.test.ts`、`align.test.ts`、`proofread.test.ts`
+  与 `features/subtitle/export.test.ts`、`files.test.ts`），覆盖数字规范化、常用词、断句（长度约束与禁用行首 / 行尾字）、
+  转写与字幕行、口播稿对齐、AI 校对解析 / 校验 / 批量 / 记录（含模型名为空）、SRT/TXT 导出与取消清理、口播稿严格
+  UTF-8 读取与非 UTF-8 / 空稿结论、拖入归类与音频扩展名一致。
 - `cargo test --release` 当前 14 项全部通过：`asr.rs` 7 项（PCM 转换、语音分组、补边、长段切分、识别
   JSON 解析、延续 token 拼词与词尾夹取、输出 JSON 转义）+ `denoise`/`vad` 7 项。
 - 当前 release 二进制约 20,042,768 字节，SHA-256 `3b79b56d564e4aba5637b15184559d3e067b51b08113a335c6f5ee0218225b5a`，
@@ -72,6 +83,9 @@ qingjian-separate asr <pcm> <model.onnx> <tokens.txt> <punct_model.onnx>
 
 - 未下载 5 个 ASR 模型文件，未在真机执行 sherpa-onnx Paraformer/标点推理，因此真实识别准确率、
   耗时、内存与输出 JSON 字段名均等待实机验证；下载校验流程仅有既有单元测试与镜像可达性核对。
-- 模型未就绪：去口误开关不可启用，页面引导准备组件，三模式去停顿与补录完全可用。
+- 模型未就绪：去口误开关不可启用，过滤页引导准备组件，三模式去停顿与补录完全可用；字幕页「开始识别」
+  不可用，模型就绪后才能开始识别。
+- 字幕识别与 AI 校对的真实运行时（ffmpeg 探无音轨 / 多音轨、模型下载与实际推理、宿主 `ctx.ai.chat`、
+  剪贴板写入权限）同样尚未真机验证，降级与未验证项见 [subtitle.md](subtitle.md)。
 - 模型就绪但 ASR 失败/取消：`filterListen` 的 job 置失败文案「去口误暂时用不了，已跳过这一遍，仍可
   正常过滤。」并标记文件已听；`filterRun` 不会因口误失败而中止，按当前停顿与补录继续出片。
