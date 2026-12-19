@@ -4,7 +4,9 @@ src-dashou/core.mjs
 src-dashou/ui/
 src-dashou/dashou-dist/
 src-dashou/binaries/qingjian-separate-*
+src-dashou/binaries/yunjing-*
 sidecar/target/
+sidecar-yunjing/.build/
 .dashou-mock/
 .DS_Store
 *.log

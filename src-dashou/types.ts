@@ -94,6 +94,17 @@ import type {
   FrameSaveFrameInput,
   FrameSetOutputInput
 } from './contracts/frame.ts'
+import type {
+  MotionBootstrap,
+  MotionCollectResult,
+  MotionFocusInput,
+  MotionFrameData,
+  MotionFrameInput,
+  MotionOptionsInput,
+  MotionPathsInput,
+  MotionSetOutputInput,
+  MotionViewResult
+} from './contracts/motion.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -199,6 +210,8 @@ export interface BootstrapState {
   subtitle: SubtitleBootstrap
   /** 加壳模块的机型、模式、进度与结果 */
   frame: FrameBootstrap
+  /** 运镜模块的素材、取景器预览、进度与结果 */
+  motion: MotionBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -236,7 +249,8 @@ export const EVENTS = {
   CAMERA: 'qj:camera',
   WATERMARK: 'qj:watermark',
   SUBTITLE: 'qj:subtitle',
-  FRAME: 'qj:frame'
+  FRAME: 'qj:frame',
+  MOTION: 'qj:motion'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -371,4 +385,18 @@ export type Api = {
   frameCancel: () => Promise<void>
   frameClearResult: () => Promise<void>
   frameRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  motionBootstrap: () => Promise<MotionBootstrap>
+  motionPick: () => Promise<MotionCollectResult>
+  motionCollectPaths: (_ctx: unknown, input: MotionPathsInput) => Promise<MotionCollectResult>
+  motionClearFiles: () => Promise<void>
+  motionSetOptions: (_ctx: unknown, input: MotionOptionsInput) => Promise<MotionViewResult>
+  motionToggleFocus: (_ctx: unknown, input: MotionFocusInput) => Promise<MotionViewResult>
+  motionFrame: (_ctx: unknown, input: MotionFrameInput) => Promise<MotionFrameData | null>
+  motionPickOutput: () => Promise<string | null>
+  motionSetOutput: (_ctx: unknown, input: MotionSetOutputInput) => Promise<void>
+  motionRun: () => Promise<void>
+  motionCancel: () => Promise<void>
+  motionClearResult: () => Promise<void>
+  motionOpenPath: (_ctx: unknown, path: string) => Promise<void>
+  motionRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

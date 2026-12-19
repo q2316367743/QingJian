@@ -100,7 +100,8 @@
   ],
   "bundle": {
     "externalBin": [
-      "binaries/qingjian-separate"
+      "binaries/qingjian-separate",
+      "binaries/yunjing"
     ]
   },
   "csp": "img-src 'self' plugin: data: blob:; worker-src blob:",

@@ -68,6 +68,13 @@ import type {
   FrameSetOutputInput
 } from './contracts/frame.ts'
 import type {
+  MotionFocusInput,
+  MotionFrameInput,
+  MotionOptionsInput,
+  MotionPathsInput,
+  MotionSetOutputInput
+} from './contracts/motion.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -294,7 +301,30 @@ const plugin = definePluginApi({
     frameClearResult: async () => {
       getCenter().frame.api.frameClearResult()
     },
-    frameRevealPath: async (_ctx, path: string) => getCenter().frame.api.frameRevealPath(path)
+    frameRevealPath: async (_ctx, path: string) => getCenter().frame.api.frameRevealPath(path),
+    motionBootstrap: async () => getCenter().motion.api.motionBootstrap(),
+    motionPick: async () => getCenter().motion.api.motionPick(),
+    motionCollectPaths: async (_ctx, input: MotionPathsInput) =>
+      getCenter().motion.api.motionCollectPaths(input),
+    motionClearFiles: async () => getCenter().motion.api.motionClearFiles(),
+    motionSetOptions: async (_ctx, input: MotionOptionsInput) =>
+      getCenter().motion.api.motionSetOptions(input),
+    motionToggleFocus: async (_ctx, input: MotionFocusInput) =>
+      getCenter().motion.api.motionToggleFocus(input),
+    motionFrame: async (_ctx, input: MotionFrameInput) =>
+      getCenter().motion.api.motionFrame(input),
+    motionPickOutput: async () => getCenter().motion.api.motionPickOutput(),
+    motionSetOutput: async (_ctx, input: MotionSetOutputInput) =>
+      getCenter().motion.api.motionSetOutput(input),
+    motionRun: async () => getCenter().motion.api.motionRun(),
+    motionCancel: async () => {
+      getCenter().motion.api.motionCancel()
+    },
+    motionClearResult: async () => {
+      getCenter().motion.api.motionClearResult()
+    },
+    motionOpenPath: async (_ctx, path: string) => getCenter().motion.api.motionOpenPath(path),
+    motionRevealPath: async (_ctx, path: string) => getCenter().motion.api.motionRevealPath(path)
   }
 })
 

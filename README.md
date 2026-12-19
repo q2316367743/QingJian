@@ -5,12 +5,12 @@
 把同一场录的多路视频和录音按声音对齐到同一条时间线，给视频加文字或图片水印，把视频或音频里的说话转成带时间的字幕和文案，给图片或视频装进手机外框展示，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
 拆分与合并 PDF。搭手插件版，
 Vue 3 + Vite 7 + TypeScript + TDesign Vue Next + Pinia + Vue Router；音频处理由宿主
-ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪、机位、水印、字幕与加壳同理），人声分离、降噪、说话占比、去口误识别与字幕识别由随包 Rust
+ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪、机位、水印、字幕与加壳同理；运镜由随包 Swift 程序用 SceneKit + AVFoundation 直接渲染与编码，不走 ffmpeg），人声分离、降噪、说话占比、去口误识别与字幕识别由随包 Rust
 sidecar + sherpa-onnx 完成；
 PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负责规则、队列与落盘。
 
-当前版本 **1.1.1**。首页开放「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」「水印」「字幕」与「加壳」十个模块（密音对应 feijian 的「觅音」），
-其余 2 个模块（运镜 / 审片）为占位，点击提示「还在准备中」。
+当前版本 **1.1.1**。首页开放「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」「水印」「字幕」「加壳」与「运镜」十一个模块（密音对应 feijian 的「觅音」），
+其余 1 个模块（审片）为占位，点击提示「还在准备中」。
 
 界面按 feijian 的视觉语言重做：浅灰窗口底、白色圆角卡片、紫色主色与顶部进度条，主窗口
 520×590（最小 480×520），标题栏隐藏、左上角留给红绿灯，自定义标题栏内容与交通灯中线对齐；三组网格的分组与顺序对齐 feijian
@@ -88,6 +88,10 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   - 拼贴：图片 2 张起（2–3 张横排或上下排、4 张以上网格，间隔 50px），2 张以上询问「压缩组合图片？」（默认不压缩；压缩后目标 2MB，首轮缩小下限 0.5、后续按目标计算，最多 6 次），命名 `已加壳_组合_时间.png`；视频拼贴 2–4 个（2 上下居中、3 上一 下二、4 田字格，无音轨，按最长一路时长与最大帧率合成，帧率限制 1–120 且不超过 60），命名 `视频拼贴_时间.mov`；非 2–4 个视频会给出结论提示。
   - 结果：仅本次新建批量目录的结果卡以目录名为标题并出现「打开文件夹」；直接写入保存根目录的单图 / 单视频 / 拼贴以成品文件名或「已加壳」为标题，成品仍可在访达中显示；「按这个再出一张」沿用上次拖入或选择按钮选中的源路径（取消 / 空文件夹 / 无可用文件保留上次缓存），运行中修改机型与模式会被拒绝。
   - 保存位置默认桌面（可自选或改回默认），重名自动加 `_1`、`_2`…；运行前自动准备当前机型的竖 / 横壳图，实时进度与阶段文案，可停止并清理本次已生成成品与新建空文件夹；完成后显示结果清单，可打开文件夹或「在访达中显示」，也可点「按这个再出一张」重跑；原文件不改动。不新增权限或关键词。
+- **运镜**（`/motion`）：把截图或录屏做成带镜头运动的 3D 视频，看哪里与怎么动都按规则判断，不调用 AI。拖入或选择截图（`png/jpg/jpeg/webp/heic/bmp/tif/tiff`）与录屏（`mp4/mov/m4v`），取景器按 6fps 小图回放镜头轨迹：截图可点重点位置（最多 6 处，点已有框可删，改后自动重排时间并重出预览），录屏先分析（进度显示在取景器）再预览：
+  - 样式 10 种：平推 / 侧滑（默认）/ 立起 / 悬浮 / 拉远揭示 / 聚光 / 放大镜 / 分层浮起 / 甩镜 / 跳切；幅度轻（默认）/ 中 / 强；节奏曲线自动（默认，按样式配最顺）/ 柔和 / 利落 / 弹性 / 匀速 / 甩；外观深色（默认）/ 浅色 / 透明。
+  - 按快门冻结样式、幅度、节奏、外观与保存位置逐条出片，成片 `原名_运镜_样式.mp4`（透明为 ProRes 4444 `.mov`，重名 `_1`、`_2`…），默认 1920×1080、每帧 16 次采样做景深与运动模糊；截图时长按找到的字块数在 6–10 秒；输出先写临时名再原子改名，进度可停止（kill 当前出片进程），取消保留已出成品，结果卡可打开成片、打开结果文件夹或在访达显示（多文件取消只出 1 条也显示「已出片 1 条」）。
+  - 保存位置默认桌面（可自选或改回默认）；启动即探测随包程序可用性（探测结束前显示加载卡片），不可用 / 显卡不支持 3D 运镜 / 文件读不了 / 尺寸不支持 / 写盘失败都只给结论提示；不依赖外部 ffmpeg、不新增权限或关键词。
 - 模型包：四个独立模型包（人声分离约 64 MB、降噪约 10 MB、整理识别组件约 630 KB、去口误组件约
   310 MB），按需下载，
   多个镜像自动重试（顺序见 `docs/modules/model.md`），按文件大小 + SHA-256 严格校验，可取消；
@@ -215,6 +219,15 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 | 进度与结果卡 | core 进度为 0..1，页面换算百分比；结果 `folder` 仅回填本次新建批量目录，直接写入保存根目录时标题用成品文件名或「已加壳」 |
 | 取消与失败 | 停止即中止并清理临时目录、本次已生成成品与新建空文件夹；失败文件跳过并在结果中说明原因 |
 
+### 运镜输出（详见 `docs/modules/motion.md`）
+
+| 项目 | 规则 |
+|---|---|
+| 成片文件 | `原名_运镜_样式.mp4`（样式为中文名；重名 `_1`、`_2`…）；外观「透明」输出 `原名_运镜_样式.mov`（ProRes 4444 带透明通道） |
+| 规格 | 默认 1920×1080；截图时长 `min(10, max(6, 3.2+2.2×重点块数))` 秒；不透明为 H.264 mp4 带 bt709 色彩标签，透明由 AVAssetWriter 写 ProRes 4444 mov（无音轨） |
+| 保存位置 | 默认桌面（桌面不存在时用户主目录）；可自选文件夹或改回默认；多文件逐条写入同一保存位置 |
+| 进度与结果卡 | 分析占 30%，渲染占剩余（录屏 70% / 截图 100%），页面换算百分比；单条标题为成品名、多条「已出片 N 条」；取消保留已出成品并提示已停止，成品可打开或在访达显示 |
+
 ### 转换输出（详见 `docs/modules/convert.md`）
 
 | 动作 | 输出文件名 | 位置 |
@@ -238,7 +251,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 提取音频固定输出 WAV；需要换格式时到「转换」里转（支持 8 种音频格式）。
 - 转换页的视频 / 音频 / 图片能力取决于宿主 ffmpeg 的编码器与滤镜：缺失的选项会在界面隐藏，未探测到时照常展示。
 - PDF 处理在窗口内用 JS 库完成：超大或复杂 PDF 可能较慢且占用内存，25MB 以上走分块读取；不支持先解密 PDF（会给出去密码提示）。
-- 拖放区直接取 `dataTransfer` 文件上的 `path`（机位 / 分割 / 过滤 / 水印 / 字幕 / 加壳页），宿主不提供路径时提示并改走系统选择框；其余页面统一走系统选择框。
+- 拖放区直接取 `dataTransfer` 文件上的 `path`（机位 / 分割 / 过滤 / 水印 / 字幕 / 加壳 / 运镜页），宿主不提供路径时提示并改走系统选择框；其余页面统一走系统选择框。
 - 整理不做全盘监控，进入页面不会自动扫描；只比较所选目录内根目录与 3 层子目录的媒体文件（子目录最多
   1500 个），扫描后仍留在原处的非移动文件不会被删除。
 - 整理说话占比依赖识别组件（约 630 KB，首次使用时下载）；未准备好时口播 / 成片判定退化为名称、相机、
@@ -270,6 +283,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 水印 v1 不依赖 `drawtext`：文字水印由窗口 Canvas 2D 用系统字体生成透明 PNG（字号按飞剪源码夹取 12..400，计划文档里的「12–120：400」视为笔误）；HDR 仅在能力已知且宿主 ffmpeg 带 `zscale` + `tonemap` 时转 SDR，否则不转色且不保留 10 位输出；未实现飞剪的 `sampled` / `VideoRate` 档位；拖入仅图片时只给引导提示，不自动设为水印图；未做真机 ffmpeg / Canvas 字体 / 宿主窗口交互验证的部分见 `docs/modules/watermark.md`。
 - 字幕 v1 不做链接 / 剪贴板下载、图集与 yt-dlp 入口；只识别本地音视频；AI 智能校对通过 core 的 `ctx.ai.chat` 只发送文字与常用词，未配置或失败时降级为按识别结果导出，宿主调用进行中无法中止（只在调用前后检查取消）；校对弹窗是只读「查看智能校对改动」，改动已按飞剪行为自动写入导出文件，不提供接受 / 全收或回滚；拖入多个文件只采用第一个音视频源与第一份口播稿；复用 `asr` 模型包（约 310 MB）但真实模型下载与 sidecar 识别推理、宿主 AI 运行时与剪贴板权限 `clipboard-manager:allow-write-text` 的真实放行均待真机验证，详见 `docs/modules/subtitle.md`。
 - 加壳 v1 的壳图由窗口 Canvas 2D 绘制并上传给 core 校验缓存在 `frames/<key>.png`（飞剪在应用内直接现画）；视频拼贴总时长按飞剪源码取最长一路（与 `parity-plan.md` 验收文字的「最短」不同），流级 `DURATION` 缺失时补测视频流自身时长（失败回退容器时长），帧率取输入最大有效值并限制 1–120 且不超过 60；`videoStartOffset` 仅来自日志流级 `start` 元数据，常见 MP4 缺省为 0（已知限制）；错误文案为「视频拼贴功能支持 2–4 个视频」（飞剪无空格 `2-4`）并附带当前数量；取消时清理本次已生成成品与新建空文件夹（飞剪保留已完成项）；不复制文案到剪贴板，不新增权限 / 命令 / 关键词；透明视频编码（HEVC alpha 与 ProRes 4444 回退）、HDR 转 SDR 试编、真实 ffmpeg 套壳流程与 Canvas 壳图绘制的真机效果均待验证，详见 `docs/modules/frame.md`。
+- 运镜 v1 仅 macOS；随包 Swift 程序 `sidecar-yunjing` 需在开发机用 Xcode 命令行工具编译并复制为 `src-dashou/binaries/yunjing-macos-arm64`（用户运行期无需编译、无需安装 ffmpeg；二进制被 `.gitignore` 忽略不提交）；CLI 已移除 `--ffmpeg` 选项（传入报「不认识的选项 --ffmpeg」，属不兼容变更）。透明成片由 AVAssetWriter 写 ProRes 4444 `.mov`、体积明显大于普通 mp4，色彩标签 / 播放器兼容性、剪辑软件导入与真实 Metal 渲染体验仍待真机验证；`--samples 16` 默认采样下 1080p 的渲染耗时未实测；取景器是 CSS 3D 对齐投影（无真实景深 / 运动模糊与多层光影），仅用于预览镜头轨迹与重点框；多文件输入时取景器只显示第一个可读文件，其余靠出片时各自分析；无 Metal 提示、10 种样式全量出片、真机交互与打包收集均待验证，详见 `docs/modules/motion.md`。
 - 音量统一、降噪处理视频时保留原画面轨、只替换音轨；音轨编码为 AAC 256k。
 
 ## 进入方式
@@ -285,7 +299,8 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   （在机位页拖入或选择同一场的视频与录音，自动对齐后出对齐文件）；点「水印」tile 进入 `/watermark`
   （选视频、填文字或选图片，调样式并在预览中确认后开始执行）；点「字幕」tile 进入 `/subtitle`
   （拖入或选择视频 / 音频，可加口播稿与常用词，开始识别后复制文案并生成字幕文件）；点「加壳」tile 进入 `/frame`
-  （选机型和配色后拖入或选择图片 / 视频，单张加壳或切换拼贴）。
+  （选机型和配色后拖入或选择图片 / 视频，单张加壳或切换拼贴）；点「运镜」tile 进入 `/motion`
+  （拖入或选择截图 / 录屏，调样式并在取景器里点重点后按快门出片）。
 - 右上角可进 `/settings` 管理四个模型 / 组件。
 
 ## 开发
@@ -293,11 +308,11 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 ```bash
 pnpm install
 pnpm typecheck      # vue-tsc -b（窗口 + core 类型）
-pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 混剪 + 机位 + 水印 + 字幕 + 加壳 + 模型缓存测试（共 242 项）
+pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 混剪 + 机位 + 水印 + 字幕 + 加壳 + 运镜 + 模型缓存测试（共 253 项）
 pnpm plugin:dev
 ```
 
-`pnpm test` 直接运行密音、转换、整理、过滤、分割、混剪、机位、水印、字幕、加壳与模型缓存的 34 个测试文件（`src-dashou/features/sound/rules.test.ts`、
+`pnpm test` 直接运行密音、转换、整理、过滤、分割、混剪、机位、水印、字幕、加壳、运镜与模型缓存的 35 个测试文件（`src-dashou/features/sound/rules.test.ts`、
 `src-dashou/features/convert/` 下 5 个测试文件、`src-dashou/features/organize/` 下 6 个测试文件、
 `src-dashou/features/filter/rules.test.ts`、`src-dashou/features/filter/patch.test.ts`、
 `src-dashou/features/filter/runtime.test.ts`、`src-dashou/features/split/rules.test.ts`、
@@ -309,8 +324,8 @@ pnpm plugin:dev
 `src-dashou/features/asr/align.test.ts`、`src-dashou/features/asr/proofread.test.ts`、
 `src-dashou/features/subtitle/export.test.ts`、`src-dashou/features/subtitle/files.test.ts`、
 `src-dashou/features/frame/rules.test.ts`、`src-dashou/features/frame/probe.test.ts`、
-`src-dashou/features/frame/collect.test.ts` 与
-`src-dashou/model-cache.test.ts`，共 242 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
+`src-dashou/features/frame/collect.test.ts`、`src-dashou/features/motion/rules.test.ts` 与
+`src-dashou/model-cache.test.ts`，共 253 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
 防覆盖、提取参数与批量目录、响度 JSON 解析 / 达标边界 / 滤镜参数、人声分离解码与成对命名、降噪声道
 与参数、sidecar 参数顺序、探针解析、错误映射、下载临时文件归属、原子写清理；转换覆盖归类分组、
 视频 / GIF / 音频 / 图片 / PDF 规则与命名冲突、能力与探测日志解析（含视频流时长与起点偏移）、路径
@@ -334,7 +349,7 @@ pnpm plugin:dev
 部分重叠与反查、无关素材判空、重复片段两处选择、GCC-PHAT 亚采样对齐、合成 4 路参考选择与拿不准票数 / 改选 / 弃用、
 设备归组（文件夹 / 元数据 / 文件名 + 大小）、分行与默认行名、同目录音视频拆行、输出命名非法字符替换与大小写去重避让
 `对齐检查.mp4`、批量目录与解码参数、时间码、片段切分与累计帧 / 采样分配、视频 / 音频行滤镜与检查拼屏（含无字体降级、单路）、
-试听参数、能力未知或已知缺 `drawtext` 时不画字；水印覆盖随机 / 固定 / 平铺位置与定时显示、底图偶数化与滤镜图（含 HDR 转 SDR）、成片编码与音轨拷贝规则、预览抽帧 / PNG 尺寸 / 看原大小裁切、字号 12..400 / 周期 / 图片大小、输出扩展名与命名冲突、样式默认与序列化容错、预设 12 套上限与坏项跳过、覆盖图同 key 重复写入原子替换、覆盖图写入失败中文结论映射与临时目录清理；字幕覆盖 SRT 时间戳 / TXT 与导出目录标题清理、来源与口播稿格式、显示宽度、汉字数字规范化、常用词表与整词替换、断句（长度约束与禁用行首 / 行尾字）、识别结果转逐字稿与字幕行、口播稿清理与同音改字 / 异音保留 / 英文写法 / coverage 门槛 / 重排时间、AI 校对消息 / 解析容错 / 确定性校验 / 拒绝与应用 / 批量重问 / 分批与取消 / 校对记录（含模型名为空）、独占目录写入与取消清理、口播稿严格 UTF-8 读取与非 UTF-8 / 空稿结论、拖入归类与音频扩展名一致；加壳覆盖 17 款机型尺寸与全机型横竖合法、横放换算、机型清单与壳 key 校验、扩展名判断、图片 / 视频拼贴布局与参数（含越界与 fps clamp）、输出命名、体积压缩比例、圆角蒙版 `geq` 与单图滤镜链、单视频 / 透明编码 / HDR 参数、帧率解析 / PNG 尺寸校验与探测日志解析、缺流级时长补测与单视频截断 / 拼贴取最长、文件收集跳过语义与选择源路径、重做缓存保留 / 失效与结果文件夹标题；模型缓存覆盖
+试听参数、能力未知或已知缺 `drawtext` 时不画字；水印覆盖随机 / 固定 / 平铺位置与定时显示、底图偶数化与滤镜图（含 HDR 转 SDR）、成片编码与音轨拷贝规则、预览抽帧 / PNG 尺寸 / 看原大小裁切、字号 12..400 / 周期 / 图片大小、输出扩展名与命名冲突、样式默认与序列化容错、预设 12 套上限与坏项跳过、覆盖图同 key 重复写入原子替换、覆盖图写入失败中文结论映射与临时目录清理；字幕覆盖 SRT 时间戳 / TXT 与导出目录标题清理、来源与口播稿格式、显示宽度、汉字数字规范化、常用词表与整词替换、断句（长度约束与禁用行首 / 行尾字）、识别结果转逐字稿与字幕行、口播稿清理与同音改字 / 异音保留 / 英文写法 / coverage 门槛 / 重排时间、AI 校对消息 / 解析容错 / 确定性校验 / 拒绝与应用 / 批量重问 / 分批与取消 / 校对记录（含模型名为空）、独占目录写入与取消清理、口播稿严格 UTF-8 读取与非 UTF-8 / 空稿结论、拖入归类与音频扩展名一致；加壳覆盖 17 款机型尺寸与全机型横竖合法、横放换算、机型清单与壳 key 校验、扩展名判断、图片 / 视频拼贴布局与参数（含越界与 fps clamp）、输出命名、体积压缩比例、圆角蒙版 `geq` 与单图滤镜链、单视频 / 透明编码 / HDR 参数、帧率解析 / PNG 尺寸校验与探测日志解析、缺流级时长补测与单视频截断 / 拼贴取最长、文件收集跳过语义与选择源路径、重做缓存保留 / 失效与结果文件夹标题；运镜覆盖输入类型与默认值、选项非法回退与自动曲线映射、截图时长 6–10 秒、点重点加 / 删 / 最多 6 处 / 框与 zoom 夹取、命名与透明 `.mov` / 冲突大小写不敏感加序号、进度行解析与总进度折算、错误结论映射（显卡 / 读图 / 尺寸 / 写盘）、`preview` JSON 严格解析、录屏小图帧序号（换算后查 `timeMap` / 1:1 / 夹紧 / 空数组）与小图路径、探测判定与截图标尺、取景器浮起层按原 focus 索引配对（详见 `docs/modules/motion.md`）；模型缓存覆盖
 大小 + 修改时间命中、同大小损坏判无效与修改后重算。真实 ffmpeg / sidecar / PDF / 宿主 AI / Canvas 壳图运行时流程
 不包含在单测内。
 
@@ -363,6 +378,20 @@ cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-mac
 在 `.gitignore` 中，不提交；改 Rust 后可运行 `cargo test --release`（当前 14 项：`asr` 7 + `denoise` 3 +
 `vad` 4）。
 
+### 构建运镜随包程序（sidecar-yunjing）
+
+```bash
+cd sidecar-yunjing
+swift build -c release
+cp .build/release/yunjing ../src-dashou/binaries/yunjing-macos-arm64
+```
+
+运镜是独立的 SwiftPM 包（`swift-tools-version:5.9` 工具链，本机 Swift 6 编译），渲染用 SceneKit + Metal，编码用 AVFoundation `AVAssetWriter`
+（不透明 H.264 `.mp4` 带 bt709 标签、透明 ProRes 4444 `.mov`），不依赖外部 ffmpeg；需要本机 Xcode
+命令行工具（`/usr/bin/swift`）才能编译，**仅开发机构建需要**，用户运行期不需要编译。`sidecar-yunjing/.build/`
+与 `src-dashou/binaries/yunjing-*` 都在 `.gitignore` 中，不提交。CLI 协议（`plan` / `preview` / `render`）、
+AVAssetWriter 与原 ffmpeg 版的差异、spike 验证结果与未验证项见 `docs/modules/motion.md`。
+
 开发流程：
 
 1. 终端常驻 `pnpm plugin:dev`。
@@ -376,11 +405,12 @@ pnpm plugin:build --target macos-arm64
 ```
 
 产物在 `src-dashou/dashou-dist/com.dashou.qingjian-<version>-macos-arm64.dsp`（以及解包目录）；
-CLI 会选中 `binaries/qingjian-separate-macos-arm64`，重命名为 `binaries/qingjian-separate` 并补执行位。
+CLI 会选中 `binaries/qingjian-separate-macos-arm64`，重命名为 `binaries/qingjian-separate` 并补执行位；
+按 `bundle.externalBin` 也会打包运镜的 `binaries/yunjing-macos-arm64`（重命名为 `binaries/yunjing` 并补执行位，尚未实机打包验证）。
 
 ## 文档
 
-见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，混剪见 `docs/modules/mix.md`，机位见 `docs/modules/camera.md`，水印见 `docs/modules/watermark.md`，字幕见 `docs/modules/subtitle.md`，加壳见 `docs/modules/frame.md`，去口误见 `docs/modules/asr.md`）。
+见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，混剪见 `docs/modules/mix.md`，机位见 `docs/modules/camera.md`，水印见 `docs/modules/watermark.md`，字幕见 `docs/modules/subtitle.md`，加壳见 `docs/modules/frame.md`，运镜见 `docs/modules/motion.md`，去口误见 `docs/modules/asr.md`）。
 
 ## 许可证
 

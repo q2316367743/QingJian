@@ -23,6 +23,7 @@ import { SubtitleService } from './features/subtitle/service.ts'
 import { subtitleCenter, type SubtitleCenter } from './features/subtitle/ipc.ts'
 import { SUBTITLE_EVENT } from './contracts/subtitle.ts'
 import { FrameModule } from './features/frame/module.ts'
+import { MotionModule } from './features/motion/module.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -108,6 +109,7 @@ export class Center {
   readonly subtitle: SubtitleService
   readonly subtitleIpc: SubtitleCenter
   readonly frame: FrameModule
+  readonly motion: MotionModule
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -154,6 +156,7 @@ export class Center {
     this.subtitle = new SubtitleService(ctx, this.bridge, new SidecarRunner(ctx), this.model, (state) => emit(SUBTITLE_EVENT, state))
     this.subtitleIpc = subtitleCenter(this.subtitle)
     this.frame = new FrameModule(ctx, this.bridge, emit)
+    this.motion = new MotionModule(ctx, this.bridge, emit)
   }
 
   async init(): Promise<void> {
@@ -162,7 +165,7 @@ export class Center {
     this.filter.init()
     await this.watermark.init()
     await this.subtitle.init()
-    await this.frame.init()
+    await this.frame.init(); await this.motion.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -182,7 +185,7 @@ export class Center {
       camera: this.camera.bootstrap(),
       watermark: this.watermark.bootstrap(),
       subtitle: this.subtitle.bootstrap(),
-      frame: this.frame.bootstrap()
+      frame: this.frame.bootstrap(), motion: this.motion.bootstrap()
     }
   }
 
@@ -486,7 +489,7 @@ export class Center {
   shutdown(): Promise<void> {
     return Promise.all([
       this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown(), this.filter.shutdown(),
-      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown()
+      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown()
     ]).then(() => undefined)
   }
 

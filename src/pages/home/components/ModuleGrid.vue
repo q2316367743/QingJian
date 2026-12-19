@@ -43,7 +43,7 @@ interface ModuleGroup {
 }
 
 /**
- * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；当前开放十个模块，「运镜」与「审片」还在准备中。
+ * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；当前开放十一个模块，「审片」还在准备中。
  * 轻剪保留现有产品名「密音」（对应 feijian 的「觅音」），其余名称与一句说明按轻剪语境微调。
  */
 const GROUPS: ModuleGroup[] = [
@@ -64,7 +64,7 @@ const GROUPS: ModuleGroup[] = [
       { id: 'subtitle', name: '字幕', desc: '音视频转成字幕', icon: 'subtitle', soon: false },
       { id: 'watermark', name: '水印', desc: '画面加文字或标志', icon: 'image', soon: false },
       { id: 'frame', name: '加壳', desc: '装进手机外框展示', icon: 'frame', soon: false },
-      { id: 'motion', name: '运镜', desc: '截图录屏动起来', icon: 'play', soon: true }
+      { id: 'motion', name: '运镜', desc: '截图录屏动起来', icon: 'play', soon: false }
     ]
   },
   {
