@@ -217,7 +217,7 @@ export function motionFrameIndex(
   let sourceTime: number
   if (map !== null) {
     const planFps = Number.isFinite(preview.plan.fps) && preview.plan.fps > 0 ? preview.plan.fps : 1
-    const outIdx = Math.floor((idx / previewFps) * planFps)
+    const outIdx = Math.floor((idx * planFps) / previewFps)
     sourceTime = map[Math.min(outIdx, map.length - 1)] ?? 0
   } else {
     sourceTime = idx / previewFps

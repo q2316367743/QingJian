@@ -75,6 +75,13 @@ import type {
   MotionSetOutputInput
 } from './contracts/motion.ts'
 import type {
+  ReviewPathsInput,
+  ReviewRevealInput,
+  ReviewSetOutputInput,
+  ReviewToggleInput,
+  ReviewWordsInput
+} from './contracts/review.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -324,7 +331,27 @@ const plugin = definePluginApi({
       getCenter().motion.api.motionClearResult()
     },
     motionOpenPath: async (_ctx, path: string) => getCenter().motion.api.motionOpenPath(path),
-    motionRevealPath: async (_ctx, path: string) => getCenter().motion.api.motionRevealPath(path)
+    motionRevealPath: async (_ctx, path: string) => getCenter().motion.api.motionRevealPath(path),
+    reviewBootstrap: async () => getCenter().review.api.reviewBootstrap(),
+    reviewPick: async () => getCenter().review.api.reviewPick(),
+    reviewCollectPaths: async (_ctx, input: ReviewPathsInput) =>
+      getCenter().review.api.reviewCollectPaths(input),
+    reviewRun: async () => getCenter().review.api.reviewRun(),
+    reviewCancel: async () => {
+      getCenter().review.api.reviewCancel()
+    },
+    reviewToggle: async (_ctx, input: ReviewToggleInput) => {
+      getCenter().review.api.reviewToggle(input)
+    },
+    reviewSetWords: async (_ctx, input: ReviewWordsInput) =>
+      getCenter().review.api.reviewSetWords(input),
+    reviewListenAgain: async () => getCenter().review.api.reviewListenAgain(),
+    reviewPickOutput: async () => getCenter().review.api.reviewPickOutput(),
+    reviewSetOutput: async (_ctx, input: ReviewSetOutputInput) =>
+      getCenter().review.api.reviewSetOutput(input),
+    reviewFix: async () => getCenter().review.api.reviewFix(),
+    reviewReveal: async (_ctx, input: ReviewRevealInput) =>
+      getCenter().review.api.reviewReveal(input)
   }
 })
 

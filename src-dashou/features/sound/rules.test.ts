@@ -442,3 +442,35 @@ test('原子写入：成品落盘、冲突不覆盖、取消清理临时文件',
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('原子写入：commit 完成后才取消会删掉成品并抛取消', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'qingjian-fs-'))
+  try {
+    const finalPath = join(dir, '提交后取消.wav')
+    let checks = 0
+    const controller = new AbortController()
+    const delayed = new Proxy(controller.signal, {
+      get(target, prop) {
+        if (prop === 'aborted') {
+          checks += 1
+          return checks >= 2
+        }
+        return Reflect.get(target, prop, target)
+      }
+    })
+    await assert.rejects(
+      writeOutput(
+        finalPath,
+        async (tempPath) => {
+          await writeFile(tempPath, 'done')
+        },
+        delayed
+      ),
+      (error: unknown) => error instanceof CanceledError
+    )
+    assert.equal(checks >= 2, true)
+    assert.deepEqual(await readdir(dir), [])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

@@ -24,6 +24,7 @@ import { subtitleCenter, type SubtitleCenter } from './features/subtitle/ipc.ts'
 import { SUBTITLE_EVENT } from './contracts/subtitle.ts'
 import { FrameModule } from './features/frame/module.ts'
 import { MotionModule } from './features/motion/module.ts'
+import { ReviewModule } from './features/review/module.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -110,6 +111,7 @@ export class Center {
   readonly subtitleIpc: SubtitleCenter
   readonly frame: FrameModule
   readonly motion: MotionModule
+  readonly review: ReviewModule
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -138,18 +140,8 @@ export class Center {
       (state) => emit(FILTER_EVENT, state)
     )
     this.split = new SplitService(ctx, this.bridge, (state) => emit(SPLIT_EVENT, state))
-    this.mix = new MixService(
-      ctx,
-      this.bridge,
-      this.capabilities,
-      (state) => emit(MIX_EVENT, state)
-    )
-    this.camera = new CameraService(
-      ctx,
-      this.bridge,
-      this.capabilities,
-      (state) => emit(CAMERA_EVENT, state)
-    )
+    this.mix = new MixService(ctx, this.bridge, this.capabilities, (state) => emit(MIX_EVENT, state))
+    this.camera = new CameraService(ctx, this.bridge, this.capabilities, (state) => emit(CAMERA_EVENT, state))
     this.cameraIpc = cameraCenter(this.camera)
     this.watermark = new WatermarkService(ctx, this.bridge, this.capabilities, (state) => emit(WATERMARK_EVENT, state))
     this.watermarkIpc = watermarkCenter(this.watermark)
@@ -157,6 +149,7 @@ export class Center {
     this.subtitleIpc = subtitleCenter(this.subtitle)
     this.frame = new FrameModule(ctx, this.bridge, emit)
     this.motion = new MotionModule(ctx, this.bridge, emit)
+    this.review = new ReviewModule(ctx, this.bridge, this.model, emit)
   }
 
   async init(): Promise<void> {
@@ -165,7 +158,7 @@ export class Center {
     this.filter.init()
     await this.watermark.init()
     await this.subtitle.init()
-    await this.frame.init(); await this.motion.init()
+    await this.frame.init(); await this.motion.init(); await this.review.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -185,7 +178,7 @@ export class Center {
       camera: this.camera.bootstrap(),
       watermark: this.watermark.bootstrap(),
       subtitle: this.subtitle.bootstrap(),
-      frame: this.frame.bootstrap(), motion: this.motion.bootstrap()
+      frame: this.frame.bootstrap(), motion: this.motion.bootstrap(), review: this.review.bootstrap()
     }
   }
 
@@ -489,7 +482,7 @@ export class Center {
   shutdown(): Promise<void> {
     return Promise.all([
       this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown(), this.filter.shutdown(),
-      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown()
+      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown(), this.review.shutdown()
     ]).then(() => undefined)
   }
 

@@ -62,6 +62,10 @@ export async function writeOutput(
     await writeTemp(tempPath)
     if (signal?.aborted) throw canceledError()
     await commitOutput(tempPath, finalPath)
+    if (signal?.aborted) {
+      await rm(finalPath, { force: true }).catch(() => undefined)
+      throw canceledError()
+    }
     return finalPath
   } catch (error) {
     throw writeError(error)

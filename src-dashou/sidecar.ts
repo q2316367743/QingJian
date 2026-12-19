@@ -1,5 +1,5 @@
 import type { PluginContext } from '@dashou/core'
-import { SidecarTool, type ToolOutcome, type ToolRunOptions } from './lib/sidecarTool'
+import { SidecarTool, type ToolOutcome, type ToolRunOptions } from './lib/sidecarTool.ts'
 
 export const SIDECAR_PROGRAM = 'binaries/qingjian-separate'
 export const SIDECAR_UNAVAILABLE = '音频组件不可用，请重新安装轻剪。'

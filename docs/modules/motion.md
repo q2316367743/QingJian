@@ -17,8 +17,8 @@
 - 随包 Swift 程序 `sidecar-yunjing/`（SwiftPM 包名 `yunjing`，与 `sidecar/` 同级，不进 git 的构建产物）：
   - `Package.swift`、`Sources/yunjing/{Analyze,Choreo,Focus,Media,Motion,Plan,Stage}.swift`：原样复用飞剪 `native/yunjing` 的分析、焦点、运镜编排与 SceneKit 舞台（含景深 / 运动模糊多采样平均）。
   - `Sources/yunjing/Render.swift`：`Renderer` 保留 SceneKit + Metal；`Encoder` 由外部 ffmpeg 改为 AVFoundation `AVAssetWriter`（初始化写盘 / 创建 writer 失败统一包装为「编码失败：…」，尺寸不被编码器接受给尺寸结论）。
-  - `Sources/yunjing/main.swift`：同一 CLI 协议（`plan | preview | render` 与选项；已移除 `--ffmpeg`，传入报「不认识的选项 --ffmpeg」）。
-- 首页入口与公共改动：`src/router/index.ts` 增加 `/motion`；`HomePage.vue` / `ModuleGrid.vue` 开放第 11 个模块「运镜」（审片仍占位）；`types.ts` / `index.ts` / `center.ts` 注册 `motion*` API、`MotionBootstrap`、`EVENTS.MOTION`；`plugin.json` 仅 `bundle.externalBin` 增加 `"binaries/yunjing"`，版本保持 `1.1.1`，不动命令 / 关键词 / 权限；`center.ts` 经 `MotionModule` 装配，保持 499 行（≤ 500）。
+  - `Sources/yunjing/main.swift`：同一 CLI 协议（`plan | preview | render` 与选项；已移除 `--ffmpeg`，传入报「不认识的选项 --ffmpeg」并以退出码 2 退出）。
+- 首页入口与公共改动：`src/router/index.ts` 增加 `/motion`；`HomePage.vue` / `ModuleGrid.vue` 开放第 11 个模块「运镜」（此时第 12 个「审片」尚为占位）；`types.ts` / `index.ts` / `center.ts` 注册 `motion*` API、`MotionBootstrap`、`EVENTS.MOTION`；`plugin.json` 仅 `bundle.externalBin` 增加 `"binaries/yunjing"`，版本保持 `1.1.1`，不动命令 / 关键词 / 权限；`center.ts` 经 `MotionModule` 装配，当时保持 499 行（后续加入审片后为 492 行，仍 ≤ 500）。
 
 ## 行为与默认值
 
@@ -63,12 +63,12 @@ yunjing preview <录屏或截图 | 方案.json> [选项] [--fps 30] [--out 预�
 yunjing render <录屏或截图 | 方案.json> --out 成片.mp4|.mov [选项]
 ```
 
-选项：`--style`（默认侧滑）、`--amp`（默认轻）、`--curve`（默认自动）、`--look`（默认深色；透明出 `.mov`）、`--sec`、`--size`（默认 `1920x1080`，各边 ≥64）、`--samples`（默认 16）、`--plan`、`--fps`、`--retime`、`--still`（截图方向标记时另存摆正 PNG）。`--ffmpeg` 已移除且不再兼容：传入会按未知选项退出（退出码 2，提示「不认识的选项 --ffmpeg」）。
+选项：`--style`（默认侧滑）、`--amp`（默认轻）、`--curve`（默认自动）、`--look`（默认深色；透明出 `.mov`）、`--sec`、`--size`（默认 `1920x1080`，各边 ≥64）、`--samples`（默认 16）、`--plan`、`--fps`、`--retime`、`--still`（截图方向标记时另存摆正 PNG）。`--ffmpeg` 已移除且不再兼容：按选项形式传入（带值，如 `--ffmpeg <路径>`）会按未知选项退出，退出码 2，提示「不认识的选项 --ffmpeg」；写在末尾没带值时先报「--ffmpeg 后面要跟一个值」，退出码同样是 2。
 
 - `plan`：输出漂亮格式（prettyPrinted、键排序、不转义斜杠）的方案 JSON，含 `source/kind/width/height/duration/fps/timeMap?/focus/clicks?/style/amp/curve/look`；对同一输入两次输出字节一致（spike 已验证）。
 - `preview`：输出 `{ plan, fps, layers, frames }`，每帧为镜头与各层动作数字数组；不渲染、很快，直接写到 stdout 或 `--out`。
 - `render`：逐帧输出 `进度 0.xxx`（百分比 0..1），录屏分析输出 `分析 0.xxx`（`plan` / `preview` 未给 `--out` 时进度写 stderr，避免混入 JSON）；`--out` 为必填。
-- 退出码：参数 / 用法错误 2（stderr 中文用法或提示，如 `--help` 退出 2 且首行「运镜：…」含「用法」，无 Metal 时「这台电脑的显卡用不了 Metal，没法渲染 3D」），运行失败 1；`probe()` 以退出码 2 + stderr 含「运镜」「用法」判可用，6 秒超时 / 取消 / 输出不符判不可用；core 将 stderr 末行转成结论式中文文案，界面不出现 Metal 等技术词。
+- 退出码：参数 / 用法错误与已归类的可预期失败（`UsageError`）都写中文提示到 stderr 并退出 2，例如 `--help` 首行「运镜：…」含「用法」、未知选项（如 `--ffmpeg`）、`--size` 格式不对、读不了图 / 录屏没有画面、无 Metal（「这台电脑的显卡用不了 Metal，没法渲染 3D」）、尺寸编码器不接受、以及编码失败（`Render.swift` 把初始化写盘 / `AVAssetWriter` / 写帧 / `finishWriting` 错误统一包成「编码失败：…」，同样按退出码 2 退出）；其余未归类的意外错误走顶层兜底，stderr 写「出错了：…」并退出 1（cold path：如参数之外的系统级异常未包装成 `UsageError` 时）。`probe()` 以退出码 2 + stderr 含「运镜」「用法」判可用，6 秒超时 / 取消 / 输出不符判不可用；core 将 stderr 末行转成结论式中文文案，界面不出现 Metal 等技术词。
 
 ### AVAssetWriter 编码方案与差异
 
@@ -77,7 +77,7 @@ yunjing render <录屏或截图 | 方案.json> --out 成片.mp4|.mov [选项]
   - 透明（`look=透明`）：`AVVideoCodecType.proRes4444` + `.mov`，不设压缩属性（ProRes 4444 不支持码率等属性），由编码器按质量处理；场景背景透明时输出带 alpha 的成片。
   - 像素缓冲统一 `kCVPixelFormatType_32BGRA` + `AVAssetWriterInputPixelBufferAdaptor`，用 vImage 通道置换把 RGBA 转 BGRA；`finishWriting` 用信号量同步收尾；创建输出目录 / 创建 `AVAssetWriter` / 写盘等初始化错误统一捕获并包成「编码失败：…」（其余 NSError 不直漏到界面），`canAdd` 不接受时给「这个尺寸出不了片，请换小一点再试。」。
 - 与飞剪原 Encoder 的差异：不再起外部 ffmpeg，也不再接受 `--ffmpeg` 选项（传入按未知选项退出，属不兼容变更；不查 PATH / 常见路径）；H.264 由 ffmpeg `crf 18` 改为固定码率公式；ProRes 4444 由 `prores_ks` 参数改为 AVAssetWriter 自带编码器；无音轨（与飞剪运镜成片一致）；没有 ffmpeg 的 faststart / 色彩转换细节，改为 AVAssetWriter 的 mp4 / mov 封装与 H264 bt709 标签；ProRes 4444 输出体积明显更大（spike 640×360 7.6 秒约 13 MB），适合后期叠画面而非分发。
-- 实际 spike 与 CLI 复验（本机 Apple Silicon，Metal 可用，SwiftPM 5.9 声明 / 本机 Swift 6 编译）：PNG 3200×2000 → `plan` 两次输出 `cmp` 一致（duration 7.6、2 个 focus、1920×1080 输入、fps 30、默认侧滑 / 轻 / 自动 / 深色）；`preview --style 侧滑 --amp 轻 --fps 6` 正常产出 JSON；`render --look 深色 --size 640x360 --samples 1` 约 0.78 秒输出 mp4，ffprobe 核对 H.264 / yuv420p / bt709 / 30fps / 7.6s / 228 帧 / 640×360；`render --style 聚光 --amp 中 --look 透明` 约 0.81 秒输出 `.mov`，ffprobe 为 ProRes 4444（yuva444p12le）/ 30fps / 7.6s / 228 帧 / 640×360，抽帧像素 (0,0) alpha 0、画面中心不透明（alpha 255），确认透明有效。测试录屏 960×600（源 4.0 秒 / 10fps / 40 帧）→ `plan` 打印 41 行 `分析` 进度并产出 `kind=video`：成片 `duration` 1.33 秒（分析对无重点片段快进后的输出时长），`timeMap` 40 项覆盖原片 0～3.857 秒，`preview --fps 6` 产出 8 帧正常 JSON。复验：`yunjing --help` 退出码 2、stderr 含「运镜」与「用法」且无 ffmpeg 字样；`yunjing plan <图> --ffmpeg <路径>` 退出码 2、stderr「不认识的选项 --ffmpeg」；同输入两次 `plan` 输出 `cmp` 一致；只读目录 `render` 退出码 2、stderr 末行「编码失败：The file couldn’t be saved because you don’t have permission.」，经错误映射转为磁盘结论。
+- 实际 spike 与 CLI 复验（本机 Apple Silicon，Metal 可用，SwiftPM 5.9 声明 / 本机 Swift 6 编译）：PNG 3200×2000 → `plan` 两次输出 `cmp` 一致（duration 7.6、2 个 focus、1920×1080 输入、fps 30、默认侧滑 / 轻 / 自动 / 深色）；`preview --style 侧滑 --amp 轻 --fps 6` 正常产出 JSON；`render --look 深色 --size 640x360 --samples 1` 约 0.78 秒输出 mp4，ffprobe 核对 H.264 / yuv420p / bt709 / 30fps / 7.6s / 228 帧 / 640×360；`render --style 聚光 --amp 中 --look 透明` 约 0.81 秒输出 `.mov`，ffprobe 为 ProRes 4444（yuva444p12le）/ 30fps / 7.6s / 228 帧 / 640×360，抽帧像素 (0,0) alpha 0、画面中心不透明（alpha 255），确认透明有效。测试录屏 960×600（源 4.0 秒 / 10fps / 40 帧）→ `plan` 打印 41 行 `分析` 进度并产出 `kind=video`：成片 `duration` 1.33 秒（分析对无重点片段快进后的输出时长），`timeMap` 40 项覆盖原片 0～3.857 秒，`preview --fps 6` 产出 8 帧正常 JSON。复验：`yunjing --help` 退出码 2、stderr 含「运镜」与「用法」且无 ffmpeg 字样；`yunjing plan <图> --ffmpeg <路径>` 退出码 2、stderr「不认识的选项 --ffmpeg」；同输入两次 `plan` 输出 `cmp` 一致；只读目录 `render` 因编码初始化失败包装为 `UsageError`，退出码 2、stderr 末行「编码失败：The file couldn’t be saved because you don’t have permission.」，经错误映射转为磁盘结论。
 
 ## API 与事件
 
@@ -113,7 +113,7 @@ cp .build/release/yunjing ../src-dashou/binaries/yunjing-macos-arm64
 
 ## 测试与未验证项
 
-- 单测：`src-dashou/features/motion/rules.test.ts`（11 项，并入 `pnpm test` 后共 35 个文件、253 项）：输入类型与默认值、选项非法回退与自动曲线映射、截图时长 6–10 秒、点重点加 / 删 / 最多 6 处 / 框与 zoom 夹取、命名与透明 `.mov` / 冲突大小写不敏感加序号、进度行解析与总进度折算（含非法行）、错误结论映射（显卡 / 读图 / 尺寸 / 写盘 / 去路径 / 英文与空）、preview JSON 严格解析、录屏小图帧序号（preview 帧号换算成片帧号后查 timeMap 不夹紧 / 超长夹紧 / 空数组回退 1:1 / 1:1 与边界）与小图路径、探测判定（退出码 2 + 中文用法；取消 / 超时 / 其他输出不可用）与截图标尺（最长边 1600 与 ffmpeg 缩放参数）、取景器浮起层按原 focus 索引配对（跳过无框项不压缩后续层）。
+- 单测：`src-dashou/features/motion/rules.test.ts`（11 项；当时并入 `pnpm test` 后共 35 个文件、253 项，加入审片与服务层测试后共 41 个文件、280 项）：输入类型与默认值、选项非法回退与自动曲线映射、截图时长 6–10 秒、点重点加 / 删 / 最多 6 处 / 框与 zoom 夹取、命名与透明 `.mov` / 冲突大小写不敏感加序号、进度行解析与总进度折算（含非法行）、错误结论映射（显卡 / 读图 / 尺寸 / 写盘 / 去路径 / 英文与空）、preview JSON 严格解析、录屏小图帧序号（preview 帧号换算成片帧号后查 timeMap 不夹紧 / 超长夹紧 / 空数组回退 1:1 / 1:1 与边界）与小图路径、探测判定（退出码 2 + 中文用法；取消 / 超时 / 其他输出不可用）与截图标尺（最长边 1600 与 ffmpeg 缩放参数）、取景器浮起层按原 focus 索引配对（跳过无框项不压缩后续层）。
 - Swift 侧以命令行验证替代单元测试：`--help` 退出码 2 与用法、`--ffmpeg` 报未知选项、`plan` 同输入输出稳定 JSON、`preview` 产出合法 JSON、`render` 出片后 ffprobe 校验分辨率 / 时长 / 帧率 / 编码与透明 alpha、只读目录编码失败的 stderr 结论（见上节 spike 与复验结果）。
 - 尚未验证：
   - 无 Metal 环境的真实提示路径（仅验证错误映射与代码分支；当前开发机 Metal 可用）。

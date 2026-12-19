@@ -277,6 +277,15 @@ test('录屏小图帧序号与小图路径：预览帧换算成片帧号后查 t
   assert.equal(motionFrameIndex(direct, 15, 6, 24), 15)
   assert.equal(motionFrameIndex(direct, 15, 6, 2), 1)
   assert.equal(motionFrameIndex(direct, 0, 6, 2), 0)
+
+  // 6fps 预览 → 30fps 成片：先乘后除，避免 (idx / 6) * 30 的浮点下溢少算一帧
+  const denseMap = Array.from({ length: 1200 }, (_, i) => i / 30)
+  const dense: MotionPreview = motionPreviewFromJson(previewJson({ plan: makePlan({ timeMap: denseMap, fps: 30 }) }))
+  assert.equal(motionFrameIndex(dense, 49, 30, 1000), 245)
+  assert.equal(motionFrameIndex(dense, 98, 30, 1000), 490)
+  assert.equal(motionFrameIndex(dense, 101, 30, 1000), 505)
+  assert.equal(motionFrameIndex(dense, 193, 30, 1000), 965)
+  assert.equal(motionFrameIndex(dense, 196, 30, 1000), 980)
   assert.equal(motionFrameFile('/tmp/frames', 0), '/tmp/frames/00001.jpg')
   assert.equal(motionFrameFile('/tmp/frames', 9), '/tmp/frames/00010.jpg')
   assert.equal(motionVideoFramePaths('/tmp/frames'), '/tmp/frames/%05d.jpg')

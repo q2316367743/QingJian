@@ -185,7 +185,7 @@ export class MotionPreparer {
       // 预览没重出来：把方案改回取景器当前显示的那份，下一次点击仍基于同一份方案
       this.planValue = plan
     }
-    return { ...result, changed: true }
+    return result
   }
 
   async frame(input: MotionFrameInput): Promise<MotionFrameData | null> {

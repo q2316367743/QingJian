@@ -105,6 +105,15 @@ import type {
   MotionSetOutputInput,
   MotionViewResult
 } from './contracts/motion.ts'
+import type {
+  ReviewBootstrap,
+  ReviewCollectResult,
+  ReviewPathsInput,
+  ReviewRevealInput,
+  ReviewSetOutputInput,
+  ReviewToggleInput,
+  ReviewWordsInput
+} from './contracts/review.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -212,6 +221,8 @@ export interface BootstrapState {
   frame: FrameBootstrap
   /** 运镜模块的素材、取景器预览、进度与结果 */
   motion: MotionBootstrap
+  /** 审片模块的待审文件、问题与修正结果 */
+  review: ReviewBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -250,7 +261,8 @@ export const EVENTS = {
   WATERMARK: 'qj:watermark',
   SUBTITLE: 'qj:subtitle',
   FRAME: 'qj:frame',
-  MOTION: 'qj:motion'
+  MOTION: 'qj:motion',
+  REVIEW: 'qj:review'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -399,4 +411,16 @@ export type Api = {
   motionClearResult: () => Promise<void>
   motionOpenPath: (_ctx: unknown, path: string) => Promise<void>
   motionRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  reviewBootstrap: () => Promise<ReviewBootstrap>
+  reviewPick: () => Promise<ReviewCollectResult>
+  reviewCollectPaths: (_ctx: unknown, input: ReviewPathsInput) => Promise<ReviewCollectResult>
+  reviewRun: () => Promise<void>
+  reviewCancel: () => Promise<void>
+  reviewToggle: (_ctx: unknown, input: ReviewToggleInput) => Promise<void>
+  reviewSetWords: (_ctx: unknown, input: ReviewWordsInput) => Promise<void>
+  reviewListenAgain: () => Promise<void>
+  reviewPickOutput: () => Promise<string | null>
+  reviewSetOutput: (_ctx: unknown, input: ReviewSetOutputInput) => Promise<void>
+  reviewFix: () => Promise<void>
+  reviewReveal: (_ctx: unknown, input: ReviewRevealInput) => Promise<void>
 }

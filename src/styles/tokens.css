@@ -50,8 +50,12 @@
 
   /* 状态色 */
   --fj-success: #2e7d32;
+  --fj-success-soft: #e7f6ec;
   --fj-warning: #ff7d00;
+  --fj-warning-strong: #c25400;
+  --fj-warning-soft: #fff0e3;
   --fj-danger: #d32f2f;
+  --fj-danger-soft: #fff1f0;
 
   /* 阴影 */
   --fj-shadow-card: 0 2px 10px rgba(31, 35, 41, 0.06);
@@ -150,8 +154,12 @@ html[theme-mode='dark'][data-theme='dark'] {
   --fj-text-faint: #94949f;
 
   --fj-success: #4caf50;
+  --fj-success-soft: rgba(76, 175, 80, 0.16);
   --fj-warning: #ffb74d;
+  --fj-warning-strong: #ffb74d;
+  --fj-warning-soft: rgba(255, 183, 77, 0.16);
   --fj-danger: #ff6b6b;
+  --fj-danger-soft: rgba(255, 107, 107, 0.16);
 
   --fj-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3);
   --fj-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.42);

@@ -14,6 +14,7 @@
 - [字幕](modules/subtitle.md)：本地音视频识别（复用 `asr` 模型包与 sidecar）、口播稿对齐与常用词纠正、可选 AI 智能校对（只发文字、失败降级）、SRT/TXT 与校对记录导出、自动复制文案与显示、`subtitle*` API 与 `qj:subtitle` 事件。
 - [加壳](modules/frame.md)：17 款手机外框与配色、窗口 Canvas 壳图绘制与 core 缓存校验、视频流时长补测、单个 / 批量 / 图片与视频拼贴、压缩选项、透明视频编码与 HDR 转换、选择源路径重做缓存、批量目录结果卡、`frame*` API 与 `qj:frame` 事件。
 - [运镜](modules/motion.md)：截图 / 录屏做成 3D 运镜视频、10 种样式 / 幅度 / 节奏曲线 / 外观、截图点重点与重排、6fps 取景器小图按需取帧、随包 Swift sidecar 与 AVAssetWriter 编码（H.264 mp4 / 透明 ProRes 4444 mov）、`motion*` API 与 `qj:motion` 事件。
+- [审片](modules/review.md)：拖入视频 / 音频查声音、开头结尾画面与文件信息、口播敏感说法与忽略词、勾选一键修正（切段 / 调音量 / 压峰值 / HDR 转普通 / 清元数据 / 换容器）与自动复查、保存位置白名单与结果展示、`review*` API 与 `qj:review` 事件。
 - [去口误识别（ASR）](modules/asr.md)：`asr` 模型包（5 文件/镜像/校验）、sidecar `asr` 子命令流程、共享 ASR 客户端（过滤与字幕共用）、构建与单测、未验证项与降级。
 - [模型管理](modules/model.md)：四个模型包（人声分离 / 降噪 / 整理识别组件 / 去口误组件）的文件、镜像顺序、下载与校验、取消与重试、界面展示。
 - [随包音频程序（sidecar）](modules/sidecar.md)：统一程序 `qingjian-separate` 的人声分离、降噪、`vad` 与 `asr` 子命令协议、FFI 与算法、构建与打包变体。

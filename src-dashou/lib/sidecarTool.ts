@@ -1,5 +1,5 @@
 import type { PluginContext } from '@dashou/core'
-import { canceledError } from './util'
+import { canceledError } from './util.ts'
 
 export interface ToolOutcome {
   code: number | null
@@ -52,8 +52,10 @@ const MAX_BUFFERED_EVENTS = 64
 export class SidecarTool {
   private readonly runs = new Map<number, ActiveRun>()
   private buffered: BufferedEvent[] = []
+  private readonly ctx: PluginContext
 
-  constructor(private readonly ctx: PluginContext) {
+  constructor(ctx: PluginContext) {
+    this.ctx = ctx
     ctx.event.listen<ShellDataEvent>('shell:stdout', (payload) => this.onData('stdout', payload))
     ctx.event.listen<ShellDataEvent>('shell:stderr', (payload) => this.onData('stderr', payload))
     ctx.event.listen<ShellExitEvent>('shell:exit', (payload) => this.onExit(payload))

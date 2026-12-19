@@ -144,7 +144,7 @@ export function useMotionPage() {
     if (pageBusy.value) return
     try {
       const res = await store.setOptions(patch)
-      if (res.error !== '' && res.changed) {
+      if (res.error !== '') {
         MessagePlugin.info(plainText(res.error, '预览没做出来，请再试一次。'))
       }
     } catch (error) {
@@ -172,7 +172,7 @@ export function useMotionPage() {
     if (pageBusy.value || !editableFocus.value) return
     try {
       const res = await store.toggleFocus(u, v)
-      if (res.error !== '' && res.changed) {
+      if (res.error !== '') {
         MessagePlugin.info(plainText(res.error, '预览没做出来，请再试一次。'))
       }
     } catch (error) {
