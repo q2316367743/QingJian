@@ -83,6 +83,17 @@ import type {
   SubtitleSetOptionsInput,
   SubtitleSetOutputInput
 } from './contracts/subtitle.ts'
+import type {
+  FrameBootstrap,
+  FrameCollectResult,
+  FrameModeInput,
+  FrameModelInput,
+  FramePathsInput,
+  FramePickInput,
+  FrameRunInput,
+  FrameSaveFrameInput,
+  FrameSetOutputInput
+} from './contracts/frame.ts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -186,6 +197,8 @@ export interface BootstrapState {
   watermark: WatermarkBootstrap
   /** 字幕模块的输入、选项、进度与结果 */
   subtitle: SubtitleBootstrap
+  /** 加壳模块的机型、模式、进度与结果 */
+  frame: FrameBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -222,7 +235,8 @@ export const EVENTS = {
   MIX: 'qj:mix',
   CAMERA: 'qj:camera',
   WATERMARK: 'qj:watermark',
-  SUBTITLE: 'qj:subtitle'
+  SUBTITLE: 'qj:subtitle',
+  FRAME: 'qj:frame'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -345,4 +359,16 @@ export type Api = {
   subtitleCancel: () => Promise<void>
   subtitleClearResult: () => Promise<void>
   subtitleRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  frameBootstrap: () => Promise<FrameBootstrap>
+  framePick: (_ctx: unknown, input: FramePickInput) => Promise<FrameCollectResult>
+  frameCollectPaths: (_ctx: unknown, input: FramePathsInput) => Promise<FrameCollectResult>
+  frameSetModel: (_ctx: unknown, input: FrameModelInput) => Promise<void>
+  frameSetMode: (_ctx: unknown, input: FrameModeInput) => Promise<void>
+  frameSaveFrame: (_ctx: unknown, input: FrameSaveFrameInput) => Promise<void>
+  framePickOutput: () => Promise<string | null>
+  frameSetOutput: (_ctx: unknown, input: FrameSetOutputInput) => Promise<void>
+  frameRun: (_ctx: unknown, input: FrameRunInput) => Promise<void>
+  frameCancel: () => Promise<void>
+  frameClearResult: () => Promise<void>
+  frameRevealPath: (_ctx: unknown, path: string) => Promise<void>
 }

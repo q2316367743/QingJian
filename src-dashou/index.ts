@@ -59,6 +59,15 @@ import type {
   SubtitleSetOutputInput
 } from './contracts/subtitle.ts'
 import type {
+  FrameModeInput,
+  FrameModelInput,
+  FramePathsInput,
+  FramePickInput,
+  FrameRunInput,
+  FrameSaveFrameInput,
+  FrameSetOutputInput
+} from './contracts/frame.ts'
+import type {
   CompleteFfmpegInput,
   FfmpegProgressInput,
   ModelPackId,
@@ -263,7 +272,29 @@ const plugin = definePluginApi({
     subtitleRun: async () => getCenter().subtitleIpc.subtitleRun(),
     subtitleCancel: async () => { getCenter().subtitleIpc.subtitleCancel() },
     subtitleClearResult: async () => { getCenter().subtitleIpc.subtitleClearResult() },
-    subtitleRevealPath: async (_ctx, path: string) => getCenter().subtitleIpc.subtitleRevealPath(path)
+    subtitleRevealPath: async (_ctx, path: string) => getCenter().subtitleIpc.subtitleRevealPath(path),
+    frameBootstrap: async () => getCenter().frame.api.frameBootstrap(),
+    framePick: async (_ctx, input: FramePickInput) => getCenter().frame.api.framePick(input),
+    frameCollectPaths: async (_ctx, input: FramePathsInput) =>
+      getCenter().frame.api.frameCollectPaths(input),
+    frameSetModel: async (_ctx, input: FrameModelInput) =>
+      getCenter().frame.api.frameSetModel(input),
+    frameSetMode: async (_ctx, input: FrameModeInput) => {
+      getCenter().frame.api.frameSetMode(input)
+    },
+    frameSaveFrame: async (_ctx, input: FrameSaveFrameInput) =>
+      getCenter().frame.api.frameSaveFrame(input),
+    framePickOutput: async () => getCenter().frame.api.framePickOutput(),
+    frameSetOutput: async (_ctx, input: FrameSetOutputInput) =>
+      getCenter().frame.api.frameSetOutput(input),
+    frameRun: async (_ctx, input: FrameRunInput) => getCenter().frame.api.frameRun(input),
+    frameCancel: async () => {
+      getCenter().frame.api.frameCancel()
+    },
+    frameClearResult: async () => {
+      getCenter().frame.api.frameClearResult()
+    },
+    frameRevealPath: async (_ctx, path: string) => getCenter().frame.api.frameRevealPath(path)
   }
 })
 
