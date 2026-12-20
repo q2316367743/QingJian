@@ -428,12 +428,13 @@ export class Center {
     const action: SoundAction | null = SOUND_ACTIONS.includes(input.action) ? input.action : null
     if (action === null) throw new Error('请选择要做的事。')
     const mode = MODES.includes(input.mode) ? input.mode : 'both'
+    const mergeVideo = input.mergeVideo === true
     const files = Array.isArray(input.files)
       ? input.files.filter(
           (item) => typeof item === 'string' && isSoundFile(item) && existsSync(item)
         )
       : []
-    return this.queue.start(files, action, mode)
+    return this.queue.start(files, action, mode, mergeVideo)
   }
 
   cancelJob(id: string): void {

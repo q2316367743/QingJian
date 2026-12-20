@@ -210,16 +210,24 @@ SherpaOnnxOfflineSourceSeparationConfig { model; }
 ## 构建与放置
 
 ```bash
-cd sidecar
-cargo build --release
-mkdir -p ../src-dashou/binaries
-cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-macos-arm64
+pnpm build:sidecar
 ```
+
+等价于在工程根运行：
+
+```bash
+cargo build --release --manifest-path sidecar/Cargo.toml --locked
+mkdir -p src-dashou/binaries
+cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separate-macos-arm64
+```
+
+`pnpm plugin:build --target macos-arm64` 会先自动执行 `pnpm build:sidecars`（Rust sidecar + 运镜 Swift）
+再打包整个项目。
 
 - 只依赖本机 `cargo` 与 Apple 工具链；本机是 `aarch64-apple-darwin`，产出直接是 arm64。人声分离、
   降噪、说话占比与去口误识别在同一个二进制内（`mod denoise; mod vad; mod asr;`），无需额外产物或
   `externalBin` 条目。
-- 修改 Rust 后需执行 `cargo test --release` 验证，并用 `cargo build --release` 重新产出二进制再复制
+- 修改 Rust 后需执行 `cargo test --release` 验证，并用 `pnpm build:sidecar` 重新产出二进制再复制
   （`cargo test --release` 不会重写 `target/release/qingjian-separate`）；当前 `cargo test --release`
   14 项全过（`asr` 7 + `denoise` 3 + `vad` 4），release 二进制约 20,042,768 字节，SHA-256
   `3b79b56d564e4aba5637b15184559d3e067b51b08113a335c6f5ee0218225b5a`，与

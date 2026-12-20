@@ -4,7 +4,8 @@ import {
   convertKindForName,
   type ConvertAudioFormat,
   type ConvertImageFormat,
-  type ConvertKind
+  type ConvertKind,
+  type ConvertVideoCodec
 } from '../../src-dashou/contracts/convert'
 import type { PickedVideo } from '../../src-dashou/types'
 
@@ -30,6 +31,7 @@ export const useConvertStore = defineStore('convert', () => {
   const videoTask = ref<VideoTask>('resize')
   const videoRatio = ref('16:9')
   const videoFormat = ref('.mp4')
+  const videoCodec = ref<ConvertVideoCodec>('h264')
   const audioFormat = ref<ConvertAudioFormat>('mp3')
   const imageTask = ref<ImageTask>('format')
   const imageFormat = ref<ConvertImageFormat>('jpg')
@@ -138,6 +140,7 @@ export const useConvertStore = defineStore('convert', () => {
     videoTask,
     videoRatio,
     videoFormat,
+    videoCodec,
     audioFormat,
     imageTask,
     imageFormat,

@@ -22,10 +22,19 @@
         <span class="mode-desc">{{ option.desc }}</span>
       </button>
     </div>
+
+    <div class="merge-row">
+      <div class="merge-text">
+        <strong>自动合成视频</strong>
+        <span>{{ mergeHint }}</span>
+      </div>
+      <t-switch v-model="work.mergeVideo" aria-label="自动合成视频" />
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useWorkStore } from '../../../stores/work'
 import type { SeparateMode } from '../../../../src-dashou/types'
 
@@ -42,7 +51,14 @@ const OPTIONS: ModeOption[] = [
   { id: 'both', label: '两份都要', desc: '各存一个 WAV', icon: 'layers' }
 ]
 
+const MERGE_HINTS: Record<SeparateMode, string> = {
+  vocals: '勾选后视频输入会多存一份保留人声的成片，音频文件只导出人声。',
+  music: '勾选后视频输入会多存一份去掉人声的成片，音频文件只导出配乐。',
+  both: '勾选后视频输入会多存保留人声和配乐的两份成片，音频文件仍各存一个。'
+}
+
 const work = useWorkStore()
+const mergeHint = computed(() => MERGE_HINTS[work.mode])
 </script>
 
 <style scoped>
@@ -166,5 +182,35 @@ const work = useWorkStore()
   border-color: var(--fj-accent-solid);
   background: var(--fj-accent-solid);
   color: var(--fj-on-accent);
+}
+
+.merge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-surface);
+}
+
+.merge-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.merge-text strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+}
+
+.merge-text span {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--fj-text-faint);
 }
 </style>

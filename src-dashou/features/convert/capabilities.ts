@@ -6,8 +6,8 @@ import type { ConvertCapabilities } from '../../contracts/convert.ts'
  * mock 或宿主不支持时保持 `known: false`，界面按“未知”照常展示，不阻塞使用。
  */
 
-const ENCODER_PATTERN = /^\s*[A-Z.]{6}\s+(\S+)/gm
-const FILTER_PATTERN = /^\s*[A-Z.|]{3,}\s+(\S+)/gm
+const ENCODER_PATTERN = /^\s*[A-Z.]{6} ([A-Za-z0-9][A-Za-z0-9_.-]*)\s/gm
+const FILTER_PATTERN = /^\s*[A-Z.|]{2,3} ([A-Za-z0-9][A-Za-z0-9_.-]*)\s/gm
 const VERSION_PATTERN = /ffmpeg version\s+(\S+)/
 
 export function parseEncoders(log: string): string[] {
@@ -57,16 +57,20 @@ export class FfmpegCapabilities {
     const timer = setTimeout(() => controller.abort(), 8000)
     try {
       const options = { timeoutMs: 8000, maxLogBytes: 256 * 1024 }
-      const encoders = await this.bridge.run(['-hide_banner', '-encoders'], controller.signal, options)
-      const filters = await this.bridge.run(['-hide_banner', '-filters'], controller.signal, options)
-      if (encoders.code !== 0 || filters.code !== 0) return this.current()
-      const version = await this.bridge.run(['-hide_banner', '-version'], controller.signal, options)
-      if (version.code !== 0) return this.current()
+      const encodersRun = await this.bridge.run(['-hide_banner', '-encoders'], controller.signal, options)
+      const filtersRun = await this.bridge.run(['-hide_banner', '-filters'], controller.signal, options)
+      if (encodersRun.code !== 0 || filtersRun.code !== 0) return this.current()
+      const versionRun = await this.bridge.run(['-hide_banner', '-version'], controller.signal, options)
+      if (versionRun.code !== 0) return this.current()
+      const encoders = parseEncoders(encodersRun.logs)
+      const filters = parseFilters(filtersRun.logs)
+      // 宿主 ffmpeg 日志只转发 stderr，而列表命令把结果打到 stdout；解析为空说明没拿到能力数据，保持未知不隐藏选项
+      if (encoders.length === 0 || filters.length === 0) return this.current()
       this.cached = {
         known: true,
-        encoders: parseEncoders(encoders.logs),
-        filters: parseFilters(filters.logs),
-        version: parseVersion(version.logs)
+        encoders,
+        filters,
+        version: parseVersion(versionRun.logs)
       }
       const snapshot = this.current()
       this.emit(snapshot)

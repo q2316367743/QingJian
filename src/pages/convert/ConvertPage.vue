@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="cv-content">
+        <ModuleIntro module="convert" />
         <FileBar />
         <KindTabs />
         <VideoPanel v-if="conv.activeKind === 'video'" />
@@ -53,6 +54,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import FileBar from './components/FileBar.vue'
 import KindTabs from './components/KindTabs.vue'
 import VideoPanel from './components/VideoPanel.vue'
@@ -65,7 +67,11 @@ import { useAppStore } from '../../stores/app'
 import { useConvertStore } from '../../stores/convert'
 import { convertActionLabel } from '../../lib/format'
 import { startManualConvert } from './lib/pdfRun'
-import type { ConvertAction, ConvertStartInput } from '../../../src-dashou/contracts/convert'
+import {
+  videoFormatSupportsCodec,
+  type ConvertAction,
+  type ConvertStartInput
+} from '../../../src-dashou/contracts/convert'
 
 const router = useRouter()
 const app = useAppStore()
@@ -164,7 +170,10 @@ async function start(): Promise<void> {
       outputDir: conv.outputDir ?? undefined
     }
     if (kind === 'video' && action === 'video-resize') input.ratio = conv.videoRatio
-    if (kind === 'video' && action === 'video-format') input.format = conv.videoFormat
+    if (kind === 'video' && action === 'video-format') {
+      input.format = conv.videoFormat
+      if (videoFormatSupportsCodec(conv.videoFormat)) input.codec = conv.videoCodec
+    }
     if (kind === 'audio') input.format = conv.audioFormat
     if (kind === 'image' && action === 'image-format') input.format = conv.imageFormat
     const result = await app.convertStart(input)

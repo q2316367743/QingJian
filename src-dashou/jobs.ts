@@ -58,7 +58,12 @@ export class JobQueue {
     }
   }
 
-  start(files: string[], action: SoundAction, mode: SeparateMode): StartJobsResult {
+  start(
+    files: string[],
+    action: SoundAction,
+    mode: SeparateMode,
+    mergeVideo = false
+  ): StartJobsResult {
     const pack = action === 'separate' ? 'separate' : action === 'denoise' ? 'denoise' : null
     if (pack !== null && !this.model.isReady(pack)) return { jobIds: [], modelReady: false }
     const accepted: string[] = []
@@ -88,6 +93,7 @@ export class JobQueue {
         name: basename(path),
         action,
         mode,
+        mergeVideo: action === 'separate' && mergeVideo,
         status: 'pending',
         progress: 0,
         message: '',

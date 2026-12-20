@@ -29,6 +29,7 @@
         @dragleave="onDragLeave"
         @drop.prevent="onDrop"
       >
+        <ModuleIntro module="review" />
         <section v-if="!booted" class="fj-card review-loading-card" role="status">
           <span class="review-spinner" aria-hidden="true" />
           <span>正在准备审片…</span>
@@ -140,6 +141,7 @@
 
 <script setup lang="ts">
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import AppIcon from '../../components/common/AppIcon.vue'
 import ReviewListView from './components/ReviewListView.vue'
 import ReviewDetail from './components/ReviewDetail.vue'

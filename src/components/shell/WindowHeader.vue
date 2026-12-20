@@ -83,6 +83,7 @@ const shining = computed(() => props.busy && percent.value > 0 && percent.value 
   flex: none;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   padding: 0 12px 0 78px;
   background: var(--fj-window);
@@ -96,6 +97,8 @@ const shining = computed(() => props.busy && percent.value > 0 && percent.value 
   gap: 6px;
   min-width: 0;
   flex: 0 1 auto;
+  position: relative;
+  z-index: 1;
 }
 
 .brand {
@@ -131,11 +134,17 @@ const shining = computed(() => props.busy && percent.value > 0 && percent.value 
   text-overflow: ellipsis;
 }
 
+/* 绝对居中于整个窗口，不随左右内容宽度偏移 */
 .header-center {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 220px;
+  max-width: calc(100% - 300px);
   display: flex;
   justify-content: center;
+  pointer-events: none;
   -webkit-app-region: drag;
 }
 
@@ -199,6 +208,8 @@ const shining = computed(() => props.busy && percent.value > 0 && percent.value 
   align-items: center;
   gap: 4px;
   flex: none;
+  position: relative;
+  z-index: 1;
 }
 
 .back-btn {

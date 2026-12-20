@@ -10,6 +10,7 @@
     />
     <div class="page-scroll">
       <div class="frm-content">
+        <ModuleIntro module="frame" />
         <section
           class="fj-card frm-stage"
           :class="{ dragging, busy: pageBusy }"
@@ -155,6 +156,7 @@
 
 <script setup lang="ts">
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import AppIcon from '../../components/common/AppIcon.vue'
 import ModeSwitch from './components/ModeSwitch.vue'
 import ModelPicker from './components/ModelPicker.vue'

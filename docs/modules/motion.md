@@ -102,10 +102,18 @@ yunjing render <录屏或截图 | 方案.json> --out 成片.mp4|.mov [选项]
 - 编译（仅开发机需要 Xcode 命令行工具，用户运行期不需要编译）：
 
 ```bash
-cd sidecar-yunjing
-swift build -c release
-cp .build/release/yunjing ../src-dashou/binaries/yunjing-macos-arm64
+pnpm build:yunjing
 ```
+
+等价于：
+
+```bash
+swift build -c release --package-path sidecar-yunjing
+cp sidecar-yunjing/.build/release/yunjing src-dashou/binaries/yunjing-macos-arm64
+```
+
+`pnpm plugin:build --target macos-arm64` 会自动先执行 `pnpm build:sidecars`（Rust sidecar + 运镜 Swift）
+再构建前端并生成安装包。
 
   `Package.swift` 声明 `swift-tools-version:5.9`（SwiftPM 5.9 工具链即可，本机 Swift 6 编译通过）。
 

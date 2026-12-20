@@ -10,6 +10,7 @@
     />
     <div class="page-scroll">
       <div class="wm-content">
+        <ModuleIntro module="watermark" />
         <section
           class="fj-card wm-drop"
           :class="{ dragging, busy: pageBusy }"
@@ -212,6 +213,7 @@
 
 <script setup lang="ts">
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import AppIcon from '../../components/common/AppIcon.vue'
 import FileList from './components/FileList.vue'
 import PreviewStage from './components/PreviewStage.vue'

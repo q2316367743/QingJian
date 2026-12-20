@@ -228,11 +228,21 @@ test('人声分离：解码、存回与成对命名', () => {
   assert.equal(encode.includes('pcm_s16le'), true)
 
   const free = separateOutputPaths('/in/歌.mp3', '/out', { taken: () => false })
-  assert.deepEqual(free, { vocals: '/out/歌_人声.wav', music: '/out/歌_伴奏.wav' })
+  assert.deepEqual(free, {
+    vocals: '/out/歌_人声.wav',
+    music: '/out/歌_伴奏.wav',
+    videoVocals: null,
+    videoMusic: null
+  })
   const clash = separateOutputPaths('/in/歌.mp3', '/out', {
     taken: (candidate) => candidate === '/out/歌_伴奏.wav'
   })
-  assert.deepEqual(clash, { vocals: '/out/歌_1_人声.wav', music: '/out/歌_1_伴奏.wav' })
+  assert.deepEqual(clash, {
+    vocals: '/out/歌_1_人声.wav',
+    music: '/out/歌_1_伴奏.wav',
+    videoVocals: null,
+    videoMusic: null
+  })
   const self = separateOutputPaths('/out/歌_人声_人声.wav', '/out', { taken: () => false })
   assert.equal(self.vocals, '/out/歌_人声_人声_人声.wav')
 

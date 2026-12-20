@@ -10,6 +10,7 @@
     />
     <div class="page-scroll">
       <div class="motion-content">
+        <ModuleIntro module="motion" />
         <section v-if="!booted" class="fj-card motion-unavailable" role="status">
           <span class="motion-spinner" aria-hidden="true" />
           <div class="motion-unavailable-text">
@@ -165,6 +166,7 @@
 
 <script setup lang="ts">
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import AppIcon from '../../components/common/AppIcon.vue'
 import ViewerStage from './components/ViewerStage.vue'
 import StyleBar from './components/StyleBar.vue'

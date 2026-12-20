@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "com.dashou.qingjian",
   "name": "轻剪",
-  "version": "1.1.1",
+  "version": "1.4.1",
   "description": "从视频和音频里提取声音、统一音量、降噪，分离人声与配乐；按停顿自动过滤剪辑并支持补录与去口误；也能识别音视频里的说话生成字幕与文案，按素材串分批整理、去重与相似配对，改视频尺寸与格式、转换音频、压缩图片、处理 PDF。",
   "author": {
     "name": "落雨不悔"
@@ -21,8 +21,8 @@
       "label": "main",
       "title": "轻剪",
       "url": "ui/index.html",
-      "width": 520,
-      "height": 590,
+      "width": 480,
+      "height": 780,
       "minWidth": 480,
       "minHeight": 520,
       "center": true,

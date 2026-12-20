@@ -70,8 +70,9 @@ export function statusLabel(status: JobStatus): string {
 }
 
 export function outputLabel(path: string): string {
-  if (path.includes('_人声')) return '人声'
-  if (path.includes('_伴奏')) return '伴奏'
+  const isVideo = /\.(mp4|mov|m4v|mkv|avi|flv|wmv|webm)$/i.test(path)
+  if (path.includes('_人声')) return isVideo ? '人声视频' : '人声'
+  if (path.includes('_伴奏')) return isVideo ? '配乐视频' : '伴奏'
   if (path.includes('_音量统一')) return '音量统一'
   if (path.includes('_降噪')) return '降噪'
   if (/\.(wav|mp3|flac|m4a|aac|ogg|opus)$/i.test(path)) return '音频'

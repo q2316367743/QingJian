@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="sound-content">
+        <ModuleIntro module="sound" />
         <VideoPicker />
         <SoundMenu />
         <ModePicker v-if="work.action === 'separate'" />
@@ -50,6 +51,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import ModelBar from '../../components/common/ModelBar.vue'
 import VideoPicker from './components/VideoPicker.vue'
 import SoundMenu from './components/SoundMenu.vue'
@@ -104,7 +106,8 @@ async function start(): Promise<void> {
     const result = await app.startJobs({
       files: work.files.map((file) => file.path),
       action: work.action,
-      mode: work.mode
+      mode: work.mode,
+      mergeVideo: work.action === 'separate' && work.mergeVideo
     })
     if (!result.modelReady) {
       MessagePlugin.warning(missingModelText())

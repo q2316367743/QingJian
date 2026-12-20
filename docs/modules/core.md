@@ -151,9 +151,9 @@ QingJian/
 
 | 路由 | 页面 | 说明 |
 |------|------|------|
-| `/` | `pages/home/HomePage.vue` | 模块网格与简介、模型状态胶囊、设置入口；点击已开放模块直接进入对应二级页 |
-| `/sound` | `pages/sound/SoundPage.vue` | 添加视频或音频、导出位置提示与已选列表，密音四项动作、人声分离模式选择、对应模型条、任务队列、开始 / 取消 |
-| `/convert` | `pages/convert/ConvertPage.vue` | 转换：视频改尺寸 / 转格式（含 GIF）、音频转格式、图片转格式 / 压缩 / ICO / 合成 PDF、PDF 转图 / 拆页 / 合并（详见 [convert.md](convert.md)） |
+| `/` | `pages/home/HomePage.vue` | 模块网格、模型状态胶囊、设置入口；各模块的功能介绍统一下沉到二级页顶部 `ModuleIntro`；点击已开放模块直接进入对应二级页 |
+| `/sound` | `pages/sound/SoundPage.vue` | 添加视频或音频、导出位置提示与已选列表，密音四项动作、人声分离模式选择与「自动合成视频」开关、对应模型条、任务队列、开始 / 取消 |
+| `/convert` | `pages/convert/ConvertPage.vue` | 转换：视频改尺寸 / 转格式（含 H.264/H.265 编码与 GIF）、音频转格式、图片转格式 / 压缩 / ICO / 合成 PDF、PDF 转图 / 拆页 / 合并（详见 [convert.md](convert.md)） |
 | `/organize` | `pages/organize/OrganizePage.vue` | 整理：选目录扫描、批次列表、方案编辑（文件夹 / 备注 / 分类 / 标题 / 相似配对）、智能复核、确认移动、结果与显示（详见 [organize.md](organize.md)） |
 | `/filter` | `pages/filter/FilterPage.vue` | 过滤：三模式去停顿、去口误、已有 WAV 补录、预估执行、批量结果（详见 [filter.md](filter.md)） |
 | `/split` | `pages/split/SplitPage.vue` | 分割：选择视频 / 文件夹（拖放或选择）、保存位置、按时长 / 按镜头分割、灵敏度与随机变速、结果区与完成弹窗（详见 [split.md](split.md)） |

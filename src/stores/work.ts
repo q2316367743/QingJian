@@ -6,6 +6,7 @@ export const useWorkStore = defineStore('work', () => {
   const files = ref<PickedVideo[]>([])
   const action = ref<SoundAction>('separate')
   const mode = ref<SeparateMode>('both')
+  const mergeVideo = ref(false)
 
   const totalSize = computed(() => files.value.reduce((sum, file) => sum + file.size, 0))
   const count = computed(() => files.value.length)
@@ -38,5 +39,22 @@ export const useWorkStore = defineStore('work', () => {
     mode.value = value
   }
 
-  return { files, action, mode, totalSize, count, addFiles, removeFile, clearFiles, setAction, setMode }
+  function setMergeVideo(value: boolean): void {
+    mergeVideo.value = value
+  }
+
+  return {
+    files,
+    action,
+    mode,
+    mergeVideo,
+    totalSize,
+    count,
+    addFiles,
+    removeFile,
+    clearFiles,
+    setAction,
+    setMode,
+    setMergeVideo
+  }
 })

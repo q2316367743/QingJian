@@ -1,5 +1,11 @@
 import { basename, extname, join } from 'node:path'
-import { CONVERT_VIDEO_EXTENSIONS, VIDEO_FORMAT_OPTIONS, VIDEO_SIZES } from '../../contracts/convert.ts'
+import {
+  CONVERT_VIDEO_EXTENSIONS,
+  VIDEO_CODEC_OPTIONS,
+  VIDEO_FORMAT_OPTIONS,
+  VIDEO_SIZES,
+  type ConvertVideoCodec
+} from '../../contracts/convert.ts'
 
 /**
  * 视频改尺寸与转格式规则（移植自飞剪 `gaihua/gaihua.dart`），纯函数、无 I/O。
@@ -21,6 +27,10 @@ export function videoSizeFor(ratio: string): { ratio: string; width: number; hei
 
 export function isAllowedVideoFormat(ext: string): boolean {
   return VIDEO_FORMAT_EXTENSIONS.includes(ext)
+}
+
+export function isAllowedVideoCodec(codec: string): codec is ConvertVideoCodec {
+  return VIDEO_CODEC_OPTIONS.some((item) => item.codec === codec)
 }
 
 function stamp(now: Date): string {
@@ -100,12 +110,30 @@ export function resizeArgs(options: {
   ]
 }
 
-/** 转格式（GIF 除外）：按目标扩展名选编码器与音频，MP4/MKV/MOV 保留全部音轨。 */
-export function convertArgs(options: { input: string; output: string }): string[] {
+/** 转格式（GIF 除外）：按目标扩展名与编码选择参数，MP4/MKV/MOV 保留全部音轨。 */
+export function convertArgs(options: {
+  input: string
+  output: string
+  codec?: ConvertVideoCodec
+}): string[] {
   const ext = extname(options.output).toLowerCase()
   let video: string[]
   if (['.mp4', '.mkv', '.mov', '.flv'].includes(ext)) {
-    video = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p']
+    if (options.codec === 'h265') {
+      video = [
+        '-c:v',
+        'libx265',
+        '-preset',
+        'medium',
+        '-crf',
+        '28',
+        '-pix_fmt',
+        'yuv420p',
+        ...(['.mp4', '.mov'].includes(ext) ? ['-tag:v', 'hvc1'] : [])
+      ]
+    } else {
+      video = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p']
+    }
   } else if (ext === '.avi') {
     video = ['-c:v', 'mpeg4', '-q:v', '6']
   } else {

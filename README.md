@@ -9,17 +9,18 @@ ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪、机位�
 sidecar + sherpa-onnx 完成；
 PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负责规则、队列与落盘。
 
-当前版本 **1.1.1**。首页开放全部十二个模块：「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」「水印」「字幕」「加壳」「运镜」与「审片」（密音对应 feijian 的「觅音」），占位已清零。
+当前版本 **1.4.1**。首页开放全部十二个模块：「整理」「转换」「过滤」「密音」「分割」「混剪」「机位」「水印」「字幕」「加壳」「运镜」与「审片」（密音对应 feijian 的「觅音」），占位已清零。
 
 界面按 feijian 的视觉语言重做：浅灰窗口底、白色圆角卡片、紫色主色与顶部进度条，主窗口
-520×590（最小 480×520），标题栏隐藏、左上角留给红绿灯，自定义标题栏内容与交通灯中线对齐；三组网格的分组与顺序对齐 feijian
+520×590（最小 480×520），标题栏隐藏、左上角留给红绿灯，自定义标题栏内容与交通灯中线对齐，顶部进度条相对窗口水平居中；三组网格的分组与顺序对齐 feijian
 （「密音」保留轻剪现有产品名与搜索关键词）。
 
 ## 已实现
 
-- 首页：模块网格与简介（剪 / 包装 / 文件三组，各四个：分割 / 混剪 / 过滤 / 机位、字幕 / 水印 / 加壳 / 运镜、
-  整理 / 转换 / 密音 / 审片，每项带一句说明；默认不预选模块，点击已开放模块直接进入对应页面）、
-  模型状态胶囊（`模型下载 N%` / `模型已就绪` / `模型部分就绪` / `模型未下载`）与设置入口。
+- 首页：模块网格（剪 / 包装 / 文件三组，各四个：分割 / 混剪 / 过滤 / 机位、字幕 / 水印 / 加壳 / 运镜、
+  整理 / 转换 / 密音 / 审片，每项带一句说明；功能介绍放在各模块页顶部 `ModuleIntro`；默认不预选模块，
+  点击已开放模块直接进入对应页面）、模型状态胶囊（`模型下载 N%` / `模型已就绪` / `模型部分就绪` /
+  `模型未下载`）与设置入口。
 - **密音**（`/sound`）：页面顶部是添加视频或音频卡片（文件多选，或选择整个文件夹：递归 3 层、
   最多 500 个、跳过 `.` 开头目录与不支持的扩展名）、导出位置说明与已选文件列表（移除与清空），
   其下是四张工具卡，再下方随当前动作显示选项与模型条，往下是处理队列与底部开始按钮：
@@ -27,7 +28,8 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   - **音量统一**：两遍响度测量与调整，把忽大忽小的素材调到同一响度（「多条素材、合集」）。
   - **降噪**：用 DPDFNet 模型去掉底噪、电流声（「口播、录屏、网课」）；首次使用需下载「降噪模型」。
   - **人声分离**：用 UVR MDX-Net 模型把人声与配乐分开，可选「只要人声」「只要配乐」「两份都要」
-    （默认两份都要）；首次使用需下载「人声分离模型」。
+    （默认两份都要）；可勾选「自动合成视频」，勾选后视频输入会按所选模式额外合成对应成片（只要人声留人声版、
+    只要配乐留配乐版、两份都要各合成一份；音频文件仍按所选模式导出），不勾选只导出音频；首次使用需下载「人声分离模型」。
   - 支持单个 / 多个视频或音频；任务按提交顺序逐个处理（同一批共用一个输出文件夹）。
   - 实时进度与阶段文案（等待处理 / 正在读取文件 / 正在量音量 / 正在调整音量 / 正在降噪 /
     正在分离人声与配乐 / 正在提取音频 / 正在保存结果 / 已完成 / 处理失败 / 已取消），
@@ -113,7 +115,8 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   按类型分栏、默认选数量最多的类型；按宿主 ffmpeg 实际可用的编码器 / 滤镜隐藏不可用项（未探测到时不
   阻断）。支持：
   - **视频**：改尺寸（6 种比例，等比缩边居中黑边，保留全部音轨，首次失败自动重编音频重试）；转格式
-    （MP4 / MKV / MOV / GIF / AVI / FLV / WMV）；GIF 两遍调色盘逐档压到 10MB 以内，仍太大时按画面时长
+    （MP4 / MKV / MOV / GIF / AVI / FLV / WMV，其中 MP4 / MKV / MOV / FLV 可选 H.264 或 H.265 编码，
+    按宿主 ffmpeg 实际编码器隐藏不可用项）；GIF 两遍调色盘逐档压到 10MB 以内，仍太大时按画面时长
     自动截短并提示保留秒数，保底时说明最小尝试体积。
   - **音频**：MP3 / AAC / M4A / FLAC / WAV / ALAC / OGG / OPUS 八种格式，保留元数据与高位深，文件名
     标注原格式。
@@ -135,7 +138,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 | 提取音频 | WAV 16-bit / 44.1kHz / 双声道（超 4GB 自动 RF64） | `原名.wav`；同批撞名 `原名 [1].wav`、`[2]`… | 源文件所在文件夹（或多文件新建文件夹） |
 | 音量统一 | 目标 -16 LUFS、峰值 -1.5 dBTP；视频保留画面只换音轨（mp4/m4v/mov 保原扩展名，其余转 `.mkv`，AAC 256k）；音频尽量保持原格式（flac 保持、mp3 转 320k、m4a/aac/m4b→m4a 256k、ogg/oga→ogg、opus 128k，其余→WAV），高采样位深保留 | `原名_音量统一.<扩展名>`；重名加 `_1`、`_2`… | 同上 |
 | 降噪 | 48kHz；单声道保持单声道，其余按双声道；视频保留画面只换音轨，音频格式同一套矩阵 | `原名_降噪.<扩展名>`；重名加 `_1`、`_2`… | 同上 |
-| 人声分离 | WAV 16-bit / 44.1kHz / 双声道（超 4GB 自动 RF64） | `原名_人声.wav`、`原名_伴奏.wav`；只保留的份撞名时成对加 `_1`、`_2`… | 同上 |
+| 人声分离 | WAV 16-bit / 44.1kHz / 双声道（超 4GB 自动 RF64）；勾选自动合成视频时按模式额外输出保留原画面、换为人声或配乐音轨的成片（mp4/m4v/mov 保原扩展名，其余 `.mkv`，AAC 256k） | `原名_人声.wav`、`原名_伴奏.wav`；自动合成视频时按模式加 `原名_人声.mp4` 和 / 或 `原名_伴奏.mp4`（或 `.mkv`）；撞名时相关输出一起加 `_1`、`_2`… | 同上 |
 
 - 单文件：结果直接写在源文件所在文件夹。
 - 同一次提交多个文件：在第一个源文件所在文件夹下新建 `非丨觅音导出_YYYYMMDD_HHMMSS`（重名加 `_2`…），
@@ -246,7 +249,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 | 动作 | 输出文件名 | 位置 |
 |---|---|---|
 | 视频改尺寸 | `原名_9x16.mp4`（比例冒号换 `x`，保留输入扩展名）；冲突 / 同名原文件加 `_1`、`_2`… | 源文件夹；多个输入放进 `非丨尺寸_YYYYMMDD_HHMMSS` 文件夹 |
-| 视频转格式 / GIF | `原名.ext`（`.mp4 .mkv .mov .gif .avi .flv .wmv`）；GIF 自动压到 10MB 内，超限时截短时长 | 源文件夹；多个输入放进 `非丨格式_时间` |
+| 视频转格式 / GIF | `原名.ext`（`.mp4 .mkv .mov .gif .avi .flv .wmv`）；MP4/MKV/MOV/FLV 可选 H.264 或 H.265 编码；GIF 自动压到 10MB 内，超限时截短时长 | 源文件夹；多个输入放进 `非丨格式_时间` |
 | 音频转格式 | 扩展名变化：`原名 (原格式_ext).ext`；`.m4a` 转 ALAC：`原名 (ALAC).m4a`；冲突加 `_1`… | 源文件夹；多个输入放进 `非丨觅音导出_时间` |
 | 图片转格式 / 压小 / 图标 | 转格式与图标用原名，压小加 `_压缩`；冲突 / 同名原文件加 `_1`…；同格式跳过、压后更大保留原图 | 源文件夹；多个输入放进 `非丨图片_时间` |
 | PDF 转 JPG / PNG | `原名_第03页.jpg`（仅一页不加后缀，位数随总页数）；冲突加 `_1`… | 源文件夹；本批输出页数合计 >1 放进 `非丨PDF_时间` |
@@ -262,7 +265,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 模型与 sidecar 均不随仓库提交；模型运行时按需下载，sidecar 需本地构建后放入 `src-dashou/binaries/`。
 - 暂不支持录音 / 从麦克风采集（宿主当前没有麦克风 API）；「密音」不含录音。
 - 提取音频固定输出 WAV；需要换格式时到「转换」里转（支持 8 种音频格式）。
-- 转换页的视频 / 音频 / 图片能力取决于宿主 ffmpeg 的编码器与滤镜：缺失的选项会在界面隐藏，未探测到时照常展示。
+- 转换页的视频 / 音频 / 图片能力取决于宿主 ffmpeg 的编码器与滤镜：缺失的选项会在界面隐藏，未探测到或探测结果为空时照常展示。
 - PDF 处理在窗口内用 JS 库完成：超大或复杂 PDF 可能较慢且占用内存，25MB 以上走分块读取；不支持先解密 PDF（会给出去密码提示）。
 - 拖放区直接取 `dataTransfer` 文件上的 `path`（机位 / 分割 / 过滤 / 水印 / 字幕 / 加壳 / 运镜 / 审片页），宿主不提供路径时提示并改走系统选择框；其余页面统一走系统选择框。
 - 整理不做全盘监控，进入页面不会自动扫描；只比较所选目录内根目录与 3 层子目录的媒体文件（子目录最多
@@ -382,10 +385,17 @@ pnpm exec dashou-plugin dev --mock
 
 ### 构建 sidecar 并放到工程里
 
+打包时 `pnpm plugin:build` 会自动先编译两个随包程序并复制产物；单独重建 Rust 可运行：
+
 ```bash
-cd sidecar
-cargo build --release
-cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-macos-arm64
+pnpm build:sidecar
+```
+
+等价于：
+
+```bash
+cargo build --release --manifest-path sidecar/Cargo.toml --locked
+cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separate-macos-arm64
 ```
 
 同一个随包程序 `qingjian-separate` 同时承载人声分离（默认参数）、降噪（`denoise` 子命令，
@@ -398,10 +408,17 @@ cp target/release/qingjian-separate ../src-dashou/binaries/qingjian-separate-mac
 
 ### 构建运镜随包程序（sidecar-yunjing）
 
+单独重建可运行：
+
 ```bash
-cd sidecar-yunjing
-swift build -c release
-cp .build/release/yunjing ../src-dashou/binaries/yunjing-macos-arm64
+pnpm build:yunjing
+```
+
+等价于：
+
+```bash
+swift build -c release --package-path sidecar-yunjing
+cp sidecar-yunjing/.build/release/yunjing src-dashou/binaries/yunjing-macos-arm64
 ```
 
 运镜是独立的 SwiftPM 包（`swift-tools-version:5.9` 工具链，本机 Swift 6 编译），渲染用 SceneKit + Metal，编码用 AVFoundation `AVAssetWriter`
@@ -422,9 +439,11 @@ AVAssetWriter 与原 ffmpeg 版的差异、spike 验证结果与未验证项见 
 pnpm plugin:build --target macos-arm64
 ```
 
+`plugin:build` 会先通过 `pnpm build:sidecars` 依次编译 Rust sidecar（cargo）与运镜 Swift 程序，
+把产物复制到 `src-dashou/binaries/`，再执行 `dashou-plugin build` 构建前端并生成安装包。
 产物在 `src-dashou/dashou-dist/com.dashou.qingjian-<version>-macos-arm64.dsp`（以及解包目录）；
 CLI 会选中 `binaries/qingjian-separate-macos-arm64`，重命名为 `binaries/qingjian-separate` 并补执行位；
-按 `bundle.externalBin` 也会打包运镜的 `binaries/yunjing-macos-arm64`（重命名为 `binaries/yunjing` 并补执行位，尚未实机打包验证）。
+按 `bundle.externalBin` 也会打包运镜的 `binaries/yunjing-macos-arm64`（重命名为 `binaries/yunjing` 并补执行位）。
 
 ## 文档
 

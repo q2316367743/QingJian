@@ -16,7 +16,7 @@
 | `pages/convert/ConvertPage.vue` | 页头（标题「转换」、返回、总进度、设置入口）、文件卡、类型分栏、当前面板、导出位置、结果区、底部开始 / 取消全部 |
 | `pages/convert/components/FileBar.vue` | 已选文件卡（数量 / 类型汇总 / 大小，可继续添加文件、添加文件夹、清空、展开列表逐个移除） |
 | `pages/convert/components/KindTabs.vue` | 选到多种类型时出现，点按切换当前类型；只对列表里有文件的类型显示 |
-| `pages/convert/components/VideoPanel.vue` | 改尺寸（6 种比例）/ 转格式（MP4/MKV/MOV/GIF/AVI/FLV/WMV，按能力过滤），显示 GIF 10MB 提示 |
+| `pages/convert/components/VideoPanel.vue` | 改尺寸（6 种比例）/ 转格式（MP4/MKV/MOV/GIF/AVI/FLV/WMV，按能力过滤；MP4/MKV/MOV/FLV 另选 H.264 / H.265 编码，按能力过滤），显示 GIF 10MB 提示与当前格式+编码提示 |
 | `pages/convert/components/AudioPanel.vue` | 8 种音频格式，按常用 / 无损 / 专业分组，按能力过滤 |
 | `pages/convert/components/ImagePanel.vue` | 四种任务（转格式 / 压小一点 / 做成图标 / 合成 PDF）与转格式目标 JPG/PNG/WebP/AVIF/ICO |
 | `pages/convert/components/PdfPanel.vue` | 四种 PDF 任务（转 JPG / 转 PNG / 拆成单页 / 合并成一个）与结论提示 |
@@ -41,7 +41,7 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
 2. 文件按类型分组（视频 / 音频 / 图片 / PDF），列表有多个类型时显示 `KindTabs`，默认选数量最多的类型
    （相同数量按固定顺序视频 → 音频 → 图片 → PDF）。
 3. 各面板选择任务与选项；目标选项按 `capabilitiesAllow(app.convertCapabilities, needs)` 隐藏不可用项，
-   当前选中项不可用时自动切到第一个可用项。
+   当前选中项不可用时自动切到第一个可用项；探测未完成或列表为空时按未知处理，显示全部选项。
 4. 开始：PDF 四种任务与「图片合成 PDF」走 `startManualConvert`（窗口读取 + JS 库），其余走
    `app.convertStart`（core 队列调 ffmpeg）。开始前按需探测能力（`onMounted` 调
    `ensureConvertCapabilities`，已探测到则不再请求）。
@@ -53,11 +53,11 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
 纯类型与只读常量，窗口与 core 共用，不引入 Node / 浏览器专用模块：
 
 - `ConvertKind = 'video' | 'audio' | 'image' | 'pdf'`；`ConvertAction` 12 种；`ConvertStatus` 5 种；
-  `ConvertAudioFormat` 8 种；`ConvertImageFormat` 5 种。
+  `ConvertAudioFormat` 8 种；`ConvertImageFormat` 5 种；`ConvertVideoCodec = 'h264' | 'h265'`。
 - `ConvertJob { id, path, name, action, status, progress, message, outputs }`；
   `ConvertJobState { jobs, running, currentId }`；
   `ConvertCapabilities { known, encoders, filters, version }`；`ConvertBootstrap { jobs, capabilities }`。
-- 输入 / 输出：`ConvertStartInput { action, files, outputDir?, format?, ratio?, pageTotals? }`、
+- 输入 / 输出：`ConvertStartInput { action, files, outputDir?, format?, codec?, ratio?, pageTotals? }`、
   `ConvertStartResult { jobIds, folder }`、`ConvertBinary { name, size, data }`（base64）、
   `ConvertChunk { data, offset, nextOffset, done, size }`、`ConvertReadChunkInput { path, offset, length }`、
   `ConvertWritePageInput { jobId, page, totalPages, data }`、
@@ -65,10 +65,12 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
   `ConvertPreparedImage { data, width, height }`、`ConvertWriteResult { path }`、
   `ConvertFinishInput { jobId, error?, message? }`。
 - 选项表：`VIDEO_SIZES`（6 种比例）、`VIDEO_FORMAT_OPTIONS`（7 种目标，含 `needs`）、
+  `VIDEO_CODEC_OPTIONS`（H.264 / H.265，含 `needs`）、`VIDEO_CODEC_FORMATS`（`.mp4 .mkv .mov .flv`）与
+  `videoFormatSupportsCodec(ext)`（判断目标格式是否支持选编码）、
   `AUDIO_FORMAT_OPTIONS`（8 种，按常用 / 无损 / 专业分组，含 `needs`）、
   `IMAGE_FORMAT_OPTIONS`（5 种，含 `needs`）、`PDF_ACTION_OPTIONS`（4 种）；
-  `capabilitiesAllow(capabilities, needs?)`：未探测（`known:false`）一律允许，探测后缺任一编码器或滤镜
-  即隐藏；PDF 选项不带 `needs`。
+  `capabilitiesAllow(capabilities, needs?)`：未探测（`known:false`）或能力列表为空（探测不完整）一律允许，
+  探测完整后缺任一编码器或滤镜即隐藏；PDF 选项不带 `needs`。
 - 扩展名与归类：`CONVERT_VIDEO_EXTENSIONS`（12 个，含 `.webm`、`.m4v`、`.3gp`、`.mpeg`、`.mpg`、`.ts`）、
   `CONVERT_IMAGE_EXTENSIONS`（10 个：`.jpg .jpeg .png .webp .heic .heif .avif .bmp .tif .tiff`）、
   `CONVERT_AUDIO_EXTENSIONS`（21 个，与密音一致）、`extensionOfName`、`convertKindForName`
@@ -83,16 +85,16 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
 | 文件 | 内容 |
 |------|------|
 | `rules-media.ts` | `convertKindOf`、`groupByConvertKind`（固定组序、组内保序、丢弃不支持）、`defaultConvertKind`（最多者，平局按固定顺序）、`isImageFile` / `isPdfFile` / `isConvertAudioFile` / `isConvertVideoFile` |
-| `rules-video.ts` | `videoSizeFor`、`isAllowedVideoFormat`（`.mp4 .mkv .mov .gif .avi .flv .wmv`）、`isGaihuaVideo`、`gaihuaFolderName`、`gaihuaUsesFolder`（>1 个才建目录）、`gaihuaOutputPath`、`SQUARE_PIXELS`、`resizeArgs`、`convertArgs` |
+| `rules-video.ts` | `videoSizeFor`、`isAllowedVideoFormat`（`.mp4 .mkv .mov .gif .avi .flv .wmv`）、`isAllowedVideoCodec`（`h264` / `h265`）、`isGaihuaVideo`、`gaihuaFolderName`、`gaihuaUsesFolder`（>1 个才建目录）、`gaihuaOutputPath`、`SQUARE_PIXELS`、`resizeArgs`、`convertArgs`（含 `codec`） |
 | `rules-gif.ts` | 10MB 严格上限、8 档默认档位与 3 档兜底、手机遮罩判定、两遍调色盘参数、时长估算、进度区间、MB 文案、截短步长 |
 | `rules-audio.ts` | `isAllowedAudioFormat`、`audioConvertArgs`（复用密音 `audioFormatCodecArgs`）、`audioConvertBaseName`、`audioConvertOutputPath` |
 | `rules-image.ts` | `imageFormatMatches`、`imageTargetFormat`、`icoSizesFor`、`imageCompressFormat`、`imageArgs`、`imageFolderName`、`imageOutputPath`、ICC 配置查找与 Display P3 判定 |
 | `rules-pdf.ts` | `PDF_ACTIONS`、`pdfActionToImage`、`pdfFolderName`、`pdfPageSuffix`、`pdfOutputPath`（输入名 / 后缀 / 扩展名安全校验），并重导出页面尺寸规则 |
-| `capabilities.ts` | `parseEncoders`（`^\s*[A-Z.]{6}\s+(\S+)`）、`parseFilters`（`^\s*[A-Z.|]{3,}\s+(\S+)`）、`parseVersion`、`FfmpegCapabilities`（缓存、8 秒超时、依次跑 `-hide_banner -encoders` / `-filters` / `-version`，任一失败保持 `known:false`，成功后 emit 能力事件） |
+| `capabilities.ts` | `parseEncoders`（`^\s*[A-Z.]{6} ([A-Za-z0-9][A-Za-z0-9_.-]*)\s`，兼容表头 `=` 行不误收）、`parseFilters`（`^\s*[A-Z.|]{2,3} ([A-Za-z0-9][A-Za-z0-9_.-]*)\s`，兼容 ffmpeg 9 两字符标志位与旧版三字符标志位）、`parseVersion`、`FfmpegCapabilities`（缓存、8 秒超时、依次跑 `-hide_banner -encoders` / `-filters` / `-version`，任一失败或解析结果为空保持 `known:false`，成功后 emit 能力事件） |
 | `probe.ts` | `parseConvertProbe`（`ffmpeg -hide_banner -i` 日志：容器时长、视频流自身时长（流 `DURATION` 元数据）与起点偏移 `videoStartOffset`、视频流尺寸与像素格式、透明通道、smpte432 提示、旋转 90/270 时交换宽高、SAR（`SAR n:m` / `sample_aspect_ratio` 元数据）与 `sampleAspect` / 按 SAR 还原并偶化再按旋转转正的 `displayWidth/displayHeight`（供混剪使用，既有 `width/height` 语义不变）、音频流字段）、`probeConvertMedia`、`measureVideoDuration`（只复制视频流跑空输出，从进度日志解析画面时长，失败回退容器时长）、`probeImage`（透明通道时再用 `alphaextract + signalstats YMIN` 判真实透明像素，读取文件头识别内嵌 Display P3 ICC，PNG 配置用 zlib 解压） |
 | `safety.ts` | 路径与写入净化：`allowedPathKey` / `isAllowedPath` / `matchesAnyPath`、`PathAllowlist`（来源文件与输出目录白名单）、`isSafeNamePart` / `isSafeSuffix`、`safeBaseName`（拒绝空名、`.`、`..`、路径分隔符与 NUL）、`isDirectChild`（成品必须在任务输出目录直属一层）、`shouldDiscardManualOutput`（写入后取消 / 结束丢弃判定） |
 | `rules-image.test.ts`、`rules.test.ts`、`rules-gif-pdf.test.ts`、`capabilities-probe.test.ts`、`safety.test.ts` | `node --test` 规则测试，覆盖图片 / 视频 / 音频 / GIF / PDF / 归类分组 / 能力与探测解析 / 路径净化与白名单 / PDF 批量目录 / 取消丢弃判定，共 33 项 |
-| `plan.ts` | `planConvertStart`：校验动作 / 格式 / 尺寸与合并至少两份，按可选 `isAllowed` 白名单与类型过滤不存在、越权或类型不符的文件并按 `pathKey` 去重；决定输出基础目录、批量文件夹前缀（PDF 按本批输出页数合计 >1 建目录，页数列表与去重后文件数一致时才采信）、是否手动任务与任务条目（合并与图片合成 PDF 各 1 条，其余每文件 1 条） |
+| `plan.ts` | `planConvertStart`：校验动作 / 格式 / 编码 / 尺寸与合并至少两份，按可选 `isAllowed` 白名单与类型过滤不存在、越权或类型不符的文件并按 `pathKey` 去重；决定输出基础目录、批量文件夹前缀（PDF 按本批输出页数合计 >1 建目录，页数列表与去重后文件数一致时才采信）、是否手动任务与任务条目（合并与图片合成 PDF 各 1 条，其余每文件 1 条） |
 | `runtime.ts` | `ConvertRuntime` / `ConvertOutputContext` 与 `runBridge`（ffmpeg 进度映射） |
 | `service.ts` | `processConvertJob`：按动作分发改尺寸 / 转格式 / GIF / 音频 / 图片，逐任务探测、预留路径、原子写入与结论文案 |
 | `gif.ts` | `convertVideoToGif`：默认 8 档逐档两遍调色盘试转，全超限后按体积估算时长截短并用兜底 3 档 × 最多 3 轮继续试；截短按视频画面时长（流时长优先，缺失时测视频流时长，再回退容器时长），并向两遍参数传视频流起点偏移 `startOffset` |
@@ -145,9 +147,13 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
 
 - 目标扩展名允许 `.mp4 .mkv .mov .gif .avi .flv .wmv`；提交时 `format: '.gif'` 由 `planConvertStart`
   归一为动作 `video-gif`；不支持的格式报「请选择要转成的格式。」。
+- 编码选择：目标为 `.mp4 .mkv .mov .flv` 时可传 `codec: 'h264' | 'h265'`（缺省 `h264`，非法报
+  「请选择要转成的视频编码。」）；`.avi` / `.wmv` / GIF 忽略 `codec`。界面按
+  `capabilitiesAllow` 隐藏缺 `libx264` / `libx265` 的编码选项。
 - `convertArgs` 保留输入视频像素格式归一（`SQUARE_PIXELS`）：
-  - `.mp4 .mkv .mov .flv`：`libx264 -preset medium -crf 23 -pix_fmt yuv420p` + `aac 192k`；
-    MP4/MKV/MOV 映射全部音轨（`0:V:0`、`0:a?`），FLV 只取首条音轨（`0:a:0?`）。
+  - `.mp4 .mkv .mov .flv`：H.264 用 `libx264 -preset medium -crf 23 -pix_fmt yuv420p`；
+    H.265 用 `libx265 -preset medium -crf 28 -pix_fmt yuv420p`，`.mp4` / `.mov` 另加 `-tag:v hvc1`；
+    音频 `aac 192k`。MP4/MKV/MOV 映射全部音轨（`0:V:0`、`0:a?`），FLV 只取首条音轨（`0:a:0?`）。
   - `.avi`：`mpeg4 -q:v 6` + `libmp3lame 192k`，只取首条音轨。
   - `.wmv`：不指定视频编码器（沿用 ffmpeg 默认），音频 `wmav2 192k`，只取首条音轨。
   - MP4 系输出加 `-movflags +faststart`。
@@ -270,8 +276,9 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
 Promise）；依次用宿主 ffmpeg 桥跑 `-hide_banner -encoders`、`-hide_banner -filters`、`-hide_banner -version`
 （各 8 秒超时、日志 256KB 上限）。任一命令非零退出或抛错时保持 `known:false`，不阻断界面（mock 下即
 如此）；成功后用 `parseEncoders` / `parseFilters` / `parseVersion` 解析并 emit `qj:convert-capabilities`。
-界面用 `capabilitiesAllow` 隐藏缺编码器 / 滤镜的目标选项，例如缺 `libaom-av1` 不显示 AVIF、缺
-`palettegen/paletteuse` 不显示 GIF，文案不出现技术词。
+当前宿主 ffmpeg 桥只把 stderr 作为 `ffmpeg:log` 转发，而列表命令输出到 stdout，日志为空时解析结果为空，
+此时同样保持 `known:false`（不隐藏任何选项）；探测完整后界面用 `capabilitiesAllow` 隐藏缺编码器 / 滤镜的
+目标选项，例如缺 `libaom-av1` 不显示 AVIF、缺 `palettegen/paletteuse` 不显示 GIF，文案不出现技术词。
 
 ## 队列与调度（`ConvertQueue`）
 
@@ -339,15 +346,16 @@ Promise）；依次用宿主 ffmpeg 桥跑 `-hide_banner -encoders`、`-hide_ban
 - `pnpm test` 共 48 项通过（密音 15 + 转换 33）：
   - `rules.test.ts`（8 项）：文件归类与不支持的扩展名、分组与默认类型（组序 / 最多 / 平局）、
     视频尺寸与允许格式、改尺寸命名与冲突、`resizeArgs`（H.264 / VP9 / 音轨保留与重试）、`convertArgs`
-    （各容器编码与映射）、音频八种格式参数与高位深、音频命名与冲突。
+    （各容器编码与映射、H.265 与 `hvc1` 标签、非编码格式忽略编码）、音频八种格式参数与高位深、音频命名与冲突。
   - `rules-image.test.ts`（11 项）：`imageTargetFormat`、`icoSizesFor`、`imageCompressFormat`、
     `imageFormatMatches`、JPG / PNG / WebP / AVIF 参数与质量档位、透明铺白 / P3 / 缩小滤镜、tile 重试与
     ICO 多尺寸、输出路径与批量文件夹、ICC / Display P3 识别。
   - `rules-gif-pdf.test.ts`（7 项）：10MB 严格上限与档位顺序、时长估算（8% 余量 / 下限 1 秒）、进度区间、
     MB 文案 / 截短步长 / 手机遮罩判定、两遍调色盘参数与透明铺白（含 `startOffset` 读取上限）、PDF 动作与
     页码后缀 / 冲突、PDF 渲染与图片页尺寸。
-  - `capabilities-probe.test.ts`（3 项）：编码器 / 滤镜 / 版本日志解析、能力过滤规则、探测日志解析
-    （时长、视频流自身时长与起点偏移、尺寸、音轨、旋转交换宽高、透明通道与 P3 提示、视频流空跑进度解析）。
+  - `capabilities-probe.test.ts`（3 项）：编码器 / 滤镜 / 版本日志解析（含表头过滤与 ffmpeg 9 两字符标志位）、
+    能力过滤规则（含空列表按未知处理）、探测日志解析（时长、视频流自身时长与起点偏移、尺寸、音轨、旋转交换
+    宽高、透明通道与 P3 提示、视频流空跑进度解析）。
   - `safety.test.ts`（4 项）：路径白名单键与安全命名（拒绝空值 / NUL / `..` / 分隔符）、输出目录直属边界
     与取消 / 结束丢弃判定及 `pdfOutputPath` 净化、`planConvertStart` PDF 按输出页数合计 >1 建目录（单份
     多页 / 多份单页 / 单份单页）、白名单外文件过滤与全部越权拒绝。
@@ -362,7 +370,7 @@ Promise）；依次用宿主 ffmpeg 桥跑 `-hide_banner -encoders`、`-hide_ban
 
 | 现象 | 先查 |
 |------|------|
-| 选项少了 AVIF / WebP / GIF / 某种音频格式 | 真实宿主 ffmpeg 是否包含对应编码器 / 滤镜；查看 core 日志与能力事件；`known:false` 时不会隐藏选项 |
+| 选项少了 AVIF / WebP / GIF / 某种音频格式 | 真实宿主 ffmpeg 是否包含对应编码器 / 滤镜；查看 core 日志与能力事件；`known:false` 或能力列表为空时不会隐藏选项；宿主 `ffmpeg:log` 只含 stderr 时保持未知、全部展示 |
 | 视频 / 图片 / 音频任务失败只显示结论 | core 日志里的 `转换失败 <文件名>：…` 及具体动作失败日志末尾 1500 字（ffmpeg 退出码与日志） |
 | GIF 报无法压到 10MB 内 | 源视频时长与分辨率；尝试档位会逐档缩小并截短时长，兜底仍超限时给出最小尝试体积 |
 | PDF 提示有密码 / 打不开 | pdf.js 的 `PasswordException` / pdf-lib `EncryptedPDFError` 映射为密码文案；其它解析异常映射为损坏文案；检查 PDF 是否加密或损坏 |

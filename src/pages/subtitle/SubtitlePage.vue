@@ -10,6 +10,7 @@
     />
     <div class="page-scroll">
       <div class="sub-content">
+        <ModuleIntro module="subtitle" />
         <section
           class="fj-card sub-drop"
           :class="{ dragging, busy: pageBusy }"
@@ -144,6 +145,7 @@
 
 <script setup lang="ts">
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import AppIcon from '../../components/common/AppIcon.vue'
 import SubtitleOptions from './components/SubtitleOptions.vue'
 import ResultCard from './components/ResultCard.vue'

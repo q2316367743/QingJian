@@ -72,6 +72,31 @@
           <span class="cv-usage">{{ item.usage }}</span>
         </button>
       </div>
+      <template v-if="supportsCodec && codecs.length > 0">
+        <div class="cv-head">
+          <h3>视频编码</h3>
+          <span>决定兼容性与文件大小</span>
+        </div>
+        <div class="cv-grid cols-2" role="radiogroup" aria-label="视频编码">
+          <button
+            v-for="item in codecs"
+            :key="item.codec"
+            type="button"
+            role="radio"
+            :aria-checked="conv.videoCodec === item.codec"
+            :class="['cv-card', { active: conv.videoCodec === item.codec }]"
+            :title="`${item.label} · ${item.desc} · ${item.usage}`"
+            @click="conv.videoCodec = item.codec"
+          >
+            <span class="cv-card-head">
+              <span class="cv-name">{{ item.label }}</span>
+              <span class="cv-check"><t-icon v-if="conv.videoCodec === item.codec" name="check" /></span>
+            </span>
+            <span class="cv-desc">{{ item.desc }}</span>
+            <span class="cv-usage">{{ item.usage }}</span>
+          </button>
+        </div>
+      </template>
       <p class="cv-hint">{{ formatHint }}</p>
     </template>
   </section>
@@ -80,9 +105,11 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 import {
+  VIDEO_CODEC_OPTIONS,
   VIDEO_FORMAT_OPTIONS,
   VIDEO_SIZES,
-  capabilitiesAllow
+  capabilitiesAllow,
+  videoFormatSupportsCodec
 } from '../../../../src-dashou/contracts/convert'
 import { useAppStore } from '../../../stores/app'
 import { useConvertStore } from '../../../stores/convert'
@@ -94,11 +121,22 @@ const formats = computed(() =>
   VIDEO_FORMAT_OPTIONS.filter((item) => capabilitiesAllow(app.convertCapabilities, item.needs))
 )
 
-const formatHint = computed(() =>
-  conv.videoFormat === '.gif'
-    ? '动图会自动压到 10MB 以内；还是太大时只保留前面一段。'
-    : '转换后名字和原文件对应，多个文件会放进新建文件夹。'
+const supportsCodec = computed(() => videoFormatSupportsCodec(conv.videoFormat))
+
+const codecs = computed(() =>
+  VIDEO_CODEC_OPTIONS.filter((item) => capabilitiesAllow(app.convertCapabilities, item.needs))
 )
+
+const formatHint = computed(() => {
+  if (conv.videoFormat === '.gif') return '动图会自动压到 10MB 以内；还是太大时只保留前面一段。'
+  if (supportsCodec.value) {
+    const codec = codecs.value.find((item) => item.codec === conv.videoCodec)
+    if (codec !== undefined) {
+      return `将转成 ${conv.videoFormat.slice(1).toUpperCase()}（${codec.label}）；转换后名字和原文件对应，多个文件会放进新建文件夹。`
+    }
+  }
+  return '转换后名字和原文件对应，多个文件会放进新建文件夹。'
+})
 
 watchEffect(() => {
   const list = formats.value
@@ -106,5 +144,14 @@ watchEffect(() => {
   if (list.some((item) => item.ext === conv.videoFormat)) return
   const first = list[0]
   if (first !== undefined) conv.videoFormat = first.ext
+})
+
+watchEffect(() => {
+  if (!supportsCodec.value) return
+  const list = codecs.value
+  if (list.length === 0) return
+  if (list.some((item) => item.codec === conv.videoCodec)) return
+  const first = list[0]
+  if (first !== undefined) conv.videoCodec = first.codec
 })
 </script>

@@ -7,6 +7,8 @@ import { parseConvertProbe, parseVideoOnlyDuration } from './probe.ts'
 test('能力日志解析：编码器、滤镜与版本号', () => {
   const encodersLog = [
     'Encoders:',
+    ' V..... = Video',
+    ' ------',
     ' V....D aac                  AAC (Advanced Audio Coding)',
     ' V....D libx264              libx264 H.264 / AVC',
     ' V..... libvpx-vp9           libvpx VP9',
@@ -15,7 +17,7 @@ test('能力日志解析：编码器、滤镜与版本号', () => {
   ].join('\n')
   assert.deepEqual(parseEncoders(encodersLog), ['aac', 'libx264', 'libvpx-vp9', 'libopus'])
 
-  const filtersLog = [
+  const legacyFiltersLog = [
     'Filters:',
     ' ... palettegen            V->V       Generate palette for another input',
     ' ... paletteuse            VV->V      Use a palette to downsample',
@@ -23,7 +25,29 @@ test('能力日志解析：编码器、滤镜与版本号', () => {
     ' T.. alimiter             A->A       Limit the audio signal',
     ' ..  broken'
   ].join('\n')
-  assert.deepEqual(parseFilters(filtersLog), ['palettegen', 'paletteuse', 'scale', 'alimiter'])
+  assert.deepEqual(parseFilters(legacyFiltersLog), ['palettegen', 'paletteuse', 'scale', 'alimiter'])
+
+  const ffmpeg9FiltersLog = [
+    'Filters:',
+    '  T.. = Timeline support',
+    '  .S. = Slice threading',
+    '  A = Audio input/output',
+    '  ------',
+    ' TS aap               AA->A      Apply Affine Projection',
+    ' .. palettegen        V->V       Find the optimal palette',
+    ' .. paletteuse        VV->V      Use a palette to downsample',
+    ' .S acrossover        A->N       Split audio into per-bands streams',
+    ' T. alimiter          A->A       Audio lookahead limiter'
+  ].join('\n')
+  assert.deepEqual(parseFilters(ffmpeg9FiltersLog), [
+    'aap',
+    'palettegen',
+    'paletteuse',
+    'acrossover',
+    'alimiter'
+  ])
+  assert.deepEqual(parseEncoders(''), [])
+  assert.deepEqual(parseFilters(''), [])
 
   assert.equal(parseVersion('ffmpeg version 7.1.1 Copyright (c) 2000-2025'), '7.1.1')
   assert.equal(parseVersion('no version here'), '')
@@ -37,7 +61,10 @@ test('capabilitiesAllow：未探测不拦、探测后缺编码器或滤镜则隐
     filters: ['palettegen', 'paletteuse'],
     version: '7.1.1'
   }
+  const incomplete: ConvertCapabilities = { known: true, encoders: [], filters: [], version: '' }
   assert.equal(capabilitiesAllow(unknown, { encoders: ['libx264', 'aac'] }), true)
+  assert.equal(capabilitiesAllow(incomplete, { encoders: ['libx264', 'aac'] }), true)
+  assert.equal(capabilitiesAllow(incomplete, { filters: ['palettegen'] }), true)
   assert.equal(capabilitiesAllow(known, undefined), true)
   assert.equal(capabilitiesAllow(known, { encoders: ['libx264', 'aac'] }), true)
   assert.equal(capabilitiesAllow(known, { encoders: ['libx264', 'libopus'] }), false)

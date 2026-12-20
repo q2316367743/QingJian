@@ -156,7 +156,7 @@ export class ConvertQueue {
         active: plan.manual,
         abort: plan.manual ? new AbortController() : null,
         files: entry.files,
-        options: { format: plan.format, ratio: plan.ratio }
+        options: { format: plan.format, codec: plan.codec, ratio: plan.ratio }
       })
       jobIds.push(id)
     }

@@ -1,10 +1,15 @@
 import { canceledError } from '../../lib/util'
 import { writeOutput } from '../../lib/fsUtil'
-import { IMAGE_FORMAT_OPTIONS, type ConvertJob } from '../../contracts/convert.ts'
+import {
+  IMAGE_FORMAT_OPTIONS,
+  type ConvertJob,
+  type ConvertVideoCodec
+} from '../../contracts/convert.ts'
 import { audioConvertArgs, audioConvertOutputPath, isAllowedAudioFormat } from './rules-audio.ts'
 import {
   VIDEO_SIZES_LIST,
   gaihuaOutputPath,
+  isAllowedVideoCodec,
   isAllowedVideoFormat,
   resizeArgs,
   convertArgs,
@@ -22,6 +27,7 @@ import {
 
 export interface ConvertRunOptions {
   format?: string
+  codec?: ConvertVideoCodec
   ratio?: string
 }
 
@@ -85,6 +91,8 @@ async function runVideoFormat(
     out.reserve(gifPath)
     return convertVideoToGif(runtime, job, probe, signal, out, gifPath)
   }
+  const rawCodec = typeof options.codec === 'string' ? options.codec : 'h264'
+  const codec: ConvertVideoCodec = isAllowedVideoCodec(rawCodec) ? rawCodec : 'h264'
   const finalPath = gaihuaOutputPath(job.path, out.folder, { format, taken: out.taken })
   out.reserve(finalPath)
   await writeOutput(
@@ -92,7 +100,7 @@ async function runVideoFormat(
     async (tempPath) => {
       const result = await runBridge(
         runtime,
-        convertArgs({ input: job.path, output: tempPath }),
+        convertArgs({ input: job.path, output: tempPath, codec }),
         signal,
         {
           durationSeconds: probe.durationSeconds,

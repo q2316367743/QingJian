@@ -23,6 +23,8 @@ export type ConvertStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancele
 
 export type ConvertAudioFormat = 'mp3' | 'aac' | 'm4a' | 'flac' | 'wav' | 'alac' | 'ogg' | 'opus'
 
+export type ConvertVideoCodec = 'h264' | 'h265'
+
 export type ConvertImageFormat = 'jpg' | 'png' | 'webp' | 'avif' | 'ico'
 
 export interface ConvertJob {
@@ -62,6 +64,8 @@ export interface ConvertStartInput {
   outputDir?: string
   /** 视频目标扩展名（含点）或图片/音频格式名 */
   format?: string
+  /** 视频转格式的目标编码（仅 MP4/MKV/MOV/FLV 支持） */
+  codec?: ConvertVideoCodec
   /** 视频目标比例，例如 `9:16` */
   ratio?: string
   /** PDF 每个输入文件的总页数，用于决定是否建批量文件夹 */
@@ -223,6 +227,37 @@ export const VIDEO_FORMAT_OPTIONS: VideoFormatOption[] = [
   }
 ]
 
+export interface VideoCodecOption {
+  codec: ConvertVideoCodec
+  label: string
+  desc: string
+  usage: string
+  needs: ConvertOptionNeeds
+}
+
+export const VIDEO_CODEC_OPTIONS: VideoCodecOption[] = [
+  {
+    codec: 'h264',
+    label: 'H.264',
+    desc: '兼容性最好',
+    usage: '所有设备都能播',
+    needs: { encoders: ['libx264'] }
+  },
+  {
+    codec: 'h265',
+    label: 'H.265',
+    desc: '体积更小，画质相近',
+    usage: '新设备、省空间',
+    needs: { encoders: ['libx265'] }
+  }
+]
+
+export const VIDEO_CODEC_FORMATS: readonly string[] = ['.mp4', '.mkv', '.mov', '.flv']
+
+export function videoFormatSupportsCodec(ext: string): boolean {
+  return VIDEO_CODEC_FORMATS.includes(ext)
+}
+
 export interface AudioFormatOption {
   format: ConvertAudioFormat
   label: string
@@ -279,6 +314,8 @@ export function capabilitiesAllow(
   needs?: ConvertOptionNeeds
 ): boolean {
   if (!capabilities.known || needs === undefined) return true
+  // 能力列表为空视为探测不完整，按未知处理，避免把全部选项隐藏
+  if (capabilities.encoders.length === 0 || capabilities.filters.length === 0) return true
   const encoders = needs.encoders ?? []
   const filters = needs.filters ?? []
   if (encoders.some((name) => !capabilities.encoders.includes(name))) return false

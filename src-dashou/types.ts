@@ -159,6 +159,8 @@ export interface JobItem {
   name: string
   action: SoundAction
   mode: SeparateMode
+  /** 人声分离时是否为视频输入按所选模式额外合成对应音频的视频 */
+  mergeVideo: boolean
   status: JobStatus
   progress: number
   message: string
@@ -187,6 +189,7 @@ export interface StartJobsInput {
   files: string[]
   action: SoundAction
   mode: SeparateMode
+  mergeVideo?: boolean
 }
 
 export interface StartJobsResult {

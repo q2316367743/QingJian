@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="og-content">
+        <ModuleIntro module="organize" />
         <SourcePicker />
         <VadNotice v-if="org.hasSource && !org.vadReady" />
 
@@ -114,6 +115,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import SourcePicker from './components/SourcePicker.vue'
 import ScanStatus from './components/ScanStatus.vue'
 import VadNotice from './components/VadNotice.vue'

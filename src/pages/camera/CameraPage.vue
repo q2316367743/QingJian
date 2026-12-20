@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="camera-content">
+        <ModuleIntro module="camera" />
         <div
           class="fj-card cm-drop"
           :class="{ dragging, picked: scan !== null }"
@@ -135,6 +136,7 @@
 
 <script setup lang="ts">
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import LaneList from './components/LaneList.vue'
 import SyncSheet from './components/SyncSheet.vue'
 import ResultOverlay from './components/ResultOverlay.vue'

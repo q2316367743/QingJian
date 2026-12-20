@@ -2,15 +2,23 @@ import { existsSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import {
   IMAGE_FORMAT_OPTIONS,
+  videoFormatSupportsCodec,
   type ConvertAction,
   type ConvertKind,
-  type ConvertStartInput
+  type ConvertStartInput,
+  type ConvertVideoCodec
 } from '../../contracts/convert.ts'
 import { pathKey } from '../../lib/fsUtil.ts'
 import { MIYIN_BATCH_FOLDER_PREFIX, timestampedFolderName } from '../sound/rules.ts'
 import { convertKindOf } from './rules-media.ts'
 import { isAllowedAudioFormat } from './rules-audio.ts'
-import { gaihuaFolderName, gaihuaUsesFolder, isAllowedVideoFormat, videoSizeFor } from './rules-video.ts'
+import {
+  gaihuaFolderName,
+  gaihuaUsesFolder,
+  isAllowedVideoCodec,
+  isAllowedVideoFormat,
+  videoSizeFor
+} from './rules-video.ts'
 import { imageFolderName } from './rules-image.ts'
 import { pdfFolderName } from './rules-pdf.ts'
 
@@ -61,6 +69,7 @@ export interface StartEntry {
 export interface StartPlan {
   action: ConvertAction
   format?: string
+  codec?: ConvertVideoCodec
   ratio?: string
   baseDir: string
   explicitDir: boolean
@@ -107,12 +116,21 @@ export function planConvertStart(
   }
   if (action === 'pdf-merge' && accepted.length < 2) throw new Error('至少要选两份 PDF 才能合并。')
   let format: string | undefined
+  let codec: ConvertVideoCodec | undefined
   let ratio: string | undefined
   if (action === 'video-format') {
     const value = typeof input.format === 'string' && input.format !== '' ? input.format.toLowerCase() : '.mp4'
     if (!isAllowedVideoFormat(value)) throw new Error('请选择要转成的格式。')
-    if (value === '.gif') action = 'video-gif'
-    else format = value
+    if (value === '.gif') {
+      action = 'video-gif'
+    } else {
+      format = value
+      if (videoFormatSupportsCodec(value)) {
+        const raw = typeof input.codec === 'string' ? input.codec : 'h264'
+        if (!isAllowedVideoCodec(raw)) throw new Error('请选择要转成的视频编码。')
+        codec = raw
+      }
+    }
   } else if (action === 'video-gif') {
     format = '.gif'
   } else if (action === 'audio-convert') {
@@ -164,6 +182,7 @@ export function planConvertStart(
   return {
     action,
     format,
+    codec,
     ratio,
     baseDir,
     explicitDir,

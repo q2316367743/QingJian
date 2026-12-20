@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="fl-content">
+        <ModuleIntro module="filter" />
         <FileBar />
 
         <div v-if="banner" class="fj-card-flat fl-banner" :class="{ error: banner.error }">
@@ -75,6 +76,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import FileBar from './components/FileBar.vue'
 import ModeCards from './components/ModeCards.vue'
 import RetakePanel from './components/RetakePanel.vue'

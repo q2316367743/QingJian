@@ -18,6 +18,7 @@ import {
   extractOutputPath,
   isAlreadyThere,
   isSilent,
+  isVideoFile,
   keepsMusic,
   keepsVocals,
   loudnessApplyArgs,
@@ -25,6 +26,7 @@ import {
   parseLoudness,
   separateDecodeArgs,
   separateEncodeArgs,
+  separateMergeArgs,
   separateOutputPaths,
   soundOutputFor,
   soundOutputPath
@@ -277,11 +279,19 @@ async function runSeparate(
 ): Promise<JobResult> {
   if (!runtime.model.isReady('separate')) throw new Error('缺少人声分离模型，请先下载。')
   const mode = job.mode
-  const paths = separateOutputPaths(job.path, out.folder, { taken: out.taken, mode })
+  const mergeVideo = job.mergeVideo === true && isVideoFile(job.path)
+  const videoFormat = mergeVideo ? soundOutputFor(job.path) : null
+  const paths = separateOutputPaths(job.path, out.folder, {
+    taken: out.taken,
+    mode,
+    videoExtension: videoFormat?.extension
+  })
   const keepVocals = keepsVocals(mode)
   const keepMusic = keepsMusic(mode)
   if (keepVocals) out.reserve(paths.vocals)
   if (keepMusic) out.reserve(paths.music)
+  if (paths.videoVocals !== null) out.reserve(paths.videoVocals)
+  if (paths.videoMusic !== null) out.reserve(paths.videoMusic)
   const workDir = await workDirOf(runtime, job)
   const raw = join(workDir, 'in.f32')
   const stemsDir = join(workDir, 'stems')
@@ -327,6 +337,10 @@ async function runSeparate(
     }
 
     out.update('encoding', 0.96, true)
+    const merges: Array<{ audio: string; output: string }> = []
+    if (paths.videoVocals !== null) merges.push({ audio: paths.vocals, output: paths.videoVocals })
+    if (paths.videoMusic !== null) merges.push({ audio: paths.music, output: paths.videoMusic })
+    const totalSteps = jobs.length + merges.length
     for (let index = 0; index < jobs.length; index += 1) {
       const item = jobs[index]
       await writeOutput(
@@ -338,9 +352,29 @@ async function runSeparate(
             signal,
             info.durationSeconds,
             (percent) =>
-              out.update('encoding', 0.96 + ((index + percent) * 0.04) / jobs.length)
+              out.update('encoding', 0.96 + ((index + percent) * 0.04) / totalSteps)
           )
           if (encoded.code !== 0) throw new Error('人声分离失败，请重试。')
+        },
+        signal
+      )
+      made.push(item.output)
+    }
+    for (let index = 0; index < merges.length; index += 1) {
+      const item = merges[index]
+      const step = jobs.length + index
+      await writeOutput(
+        item.output,
+        async (tempPath) => {
+          const merged = await runBridge(
+            runtime,
+            separateMergeArgs({ source: job.path, audio: item.audio, output: tempPath }),
+            signal,
+            info.durationSeconds,
+            (percent) =>
+              out.update('encoding', 0.96 + ((step + percent) * 0.04) / totalSteps)
+          )
+          if (merged.code !== 0) throw new Error('人声分离失败，请重试。')
         },
         signal
       )

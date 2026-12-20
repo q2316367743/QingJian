@@ -22,20 +22,24 @@ ffmpeg 执行与队列在 service / jobs 层。
    - `vocals`：只要人声 / 去掉背景音乐
    - `music`：只要配乐 / 去掉说话声
    - `both`：两份都要 / 各存一个 WAV
+   - 三种模式下都显示「自动合成视频」开关（`work.mergeVideo`，默认关）。勾选后视频输入会按所选模式
+     额外合成对应成片：`vocals` 多存保留人声的成片，`music` 多存配乐成片，`both` 两份成片都存；
+     音频文件仍按所选模式导出；不勾选只导出音频。
 4. 选中「人声分离」或「降噪」时显示对应模型条 `ModelBar`（`pack="separate"` / `pack="denoise"`）；
    提取音频与音量统一不需要模型。
 5. 底部开始按钮文案为动作名 + 已选数量（如「人声分离（3）」）。未选文件点开始提示「先添加要处理的
    视频或音频。」；对应模型未就绪时提示「先下载人声分离模型。」/「先下载降噪模型。」。开始时把
    已选文件提交给 core，成功后清空已选并提示「已加入处理队列。」；有任务运行时显示「取消全部」。
 6. `JobList` 显示队列条目：动作 / 模式标签、状态文案与百分比、进度条、失败 / 完成提示、结果
-   chip（点击在文件夹中显示：人声 / 伴奏 / 音量统一 / 降噪 / 音频）、取消按钮，以及「清空已完成」。
+   chip（点击在文件夹中显示：人声 / 伴奏 / 人声视频 / 配乐视频 / 音量统一 / 降噪 / 音频）、取消按钮，以及「清空已完成」。
 7. 窗口 store 默认 `work.action = 'separate'`、`work.mode = 'both'`。
 
 ## 队列与通用流程
 
-- `JobQueue.start(files, action, mode)`：动作必须是 `SOUND_ACTIONS` 之一（否则 core 抛
-  「请选择要做的事。」）；mode 非法回退 `both`。`separate` 需要 `separate` 模型包、`denoise` 需要
-  `denoise` 模型包，未就绪时返回 `{ jobIds: [], modelReady: false }` 且不入队。
+- `JobQueue.start(files, action, mode, mergeVideo)`：动作必须是 `SOUND_ACTIONS` 之一（否则 core 抛
+  「请选择要做的事。」）；mode 非法回退 `both`；`mergeVideo` 仅在 `action === 'separate'` 时记入任务
+  （缺省 `false`），与模式无关。`separate` 需要 `separate` 模型包、`denoise` 需要 `denoise` 模型包，
+  未就绪时返回 `{ jobIds: [], modelReady: false }` 且不入队。
 - 文件按 `resolve(path).toLowerCase()` 去重；全部无效时抛「没有可以处理的视频或音频。」。
 - 队列串行：一次只处理一个文件，同一批（同一次提交）共用一个输出文件夹。
 - 每个任务先进入 `decoding`（进度 0.01），调用 `probeMedia` 读取 ffmpeg `-hide_banner -i` 输出
@@ -137,10 +141,13 @@ ffmpeg 执行与队列在 service / jobs 层。
 
 - 需要 `separate` 模型包就绪，否则「缺少人声分离模型，请先下载。」。
 - 输出固定 WAV 16-bit / 44.1kHz / 双声道（`-rf64 auto`）。
-- 路径：`separateOutputPaths`：`<原名>_人声.wav`、`<原名>_伴奏.wav`；只检查本次保留的份，若与源
-  文件同路径、已存在或本批已占用，则**成对**改用 `<原名>_1_人声.wav` / `<原名>_1_伴奏.wav`（再
-  `_2`…最多 1001 次），超出抛「同一目录下同名文件太多，无法保存结果。」。保留的输出先在本批
-  预留。
+- 路径：`separateOutputPaths` 返回 `{ vocals, music, videoVocals, videoMusic }`：音频为
+  `<原名>_人声.wav`、`<原名>_伴奏.wav`；只检查本次保留的份，若与源文件同路径、已存在或本批已占用，
+  则本次保留的输出一起改用 `<原名>_1_人声.wav` / `<原名>_1_伴奏.wav`（再 `_2`…最多 1001 次），超出抛
+  「同一目录下同名文件太多，无法保存结果。」。保留的音频与成片先在本批预留。`job.mergeVideo` 为真且
+  输入为视频时，按模式额外规划成片：`vocals` 规划 `<原名>_人声<视频扩展名>`，`music` 规划
+  `<原名>_伴奏<视频扩展名>`，`both` 两者都规划（扩展名由 `soundOutputFor` 决定：`.mp4` / `.m4v` /
+  `.mov` 保持原扩展名，其余视频为 `.mkv`）；成片与音频一起参与撞名判断与序号（同一 `base` 一起 `_1`…）。
 - 临时目录 `ctx.paths.temp/qingjian-separate-<jobId>/`：`in.f32`、`stems/`。
 - 步骤：
   1. `decoding`（0.01 → 0.02）：
@@ -166,9 +173,17 @@ ffmpeg 执行与队列在 service / jobs 层。
      -y -f f32le -ar 44100 -ac 2 -i <stems/xxx.f32> -c:a pcm_s16le -rf64 auto <output>
      ```
 
-     多份时进度按 `0.96 + ((index + p) * 0.04) / 份数` 推进；任一编码非零退出码 →
-     「人声分离失败，请重试。」。
-  4. `finally`：未全部成功时删除已生成的成品；无论成败都删除临时目录。
+     需要自动合成视频时，再按模式把对应 WAV（人声 / 配乐）合回原视频（画面直接复制，音轨按
+     `soundOutputFor(source)` 重新编码为 AAC 256k，mp4 系加 `-movflags +faststart`）：
+
+     ```text
+     -y -loglevel error -i <source> -i <人声或配乐.wav> -map 0:v:0 -map 1:a:0 -c:v copy -sn -dn <format.audioArgs> <output>
+     ```
+
+     进度按总步数（保留的音频份数 + 需要合成的成片数，`both` 勾选时为 4 步）以
+     `0.96 + ((step + p) * 0.04) / 步数` 推进；任一编码或合成非零退出码 →「人声分离失败，请重试。」。
+     成品输出顺序：先音频（人声、伴奏），再成片（人声成片、配乐成片）。
+  4. `finally`：未全部成功时删除已生成的成品（含已写出的配乐音频与成片）；无论成败都删除临时目录。
 
 ## 输出位置
 
@@ -214,7 +229,7 @@ ffmpeg 执行与队列在 service / jobs 层。
 | 提取音频 | `pending → decoding → extracting → done` | 探针 0.01；提取 `0.02 + p×0.97` |
 | 音量统一 | `pending → decoding → measuring → adjusting → done`（静音 / 已达标单文件直接 `done` 且无输出；批量已达标复制后 `done`） | 探针 0.01；测量 `0.03 + p×0.42`；调整 `0.45 + p×0.55` |
 | 降噪 | `pending → decoding → denoising → encoding → done` | 探针 0.01；解码 `0.01 + p×0.04`；降噪 `0.05 + p×0.85`；编码 `0.9 + p×0.1` |
-| 人声分离 | `pending → decoding → separating → encoding → done` | 探针 0.01；解码 `0.01 + p×0.01`；分离 `0.02 + p×0.94`；编码 `0.96 + ((i + p)×0.04)/份数` |
+| 人声分离 | `pending → decoding → separating → encoding → done` | 探针 0.01；解码 `0.01 + p×0.01`；分离 `0.02 + p×0.94`；编码 `0.96 + ((i + p)×0.04)/步数`（保留的音频份数 + 成片数） |
 
 - `done` 时 `progress = 1`、`message` 为 `result.message`（大多数为空，静音 / 已达标有提示文案）。
 - 异常分支：`failed`（`message` 为结论文案）或 `canceled`（`message = '已取消'`）。
@@ -286,17 +301,20 @@ ffmpeg 执行与队列在 service / jobs 层。
   `非丨觅音导出_YYYYMMDD_HHMMSS` 文件夹（批量）。
 - **批量已达标素材**：音量统一在批量任务中对已达标素材原样复制（单文件直接跳过）。
 - **解析失败直接判定「无法读取」**：以 ffmpeg 探针输出判定媒体信息，没有额外播放器探测。
+- **自动合成视频**：仅在输入为视频且勾选开关时生效，三种模式都支持（`both` 分别合成人声成片和配乐成片）；
+  按源视频容器策略输出成片（画面流复制，不重新编码视频；源为 mp4/m4v/mov 保持扩展名，其余为 `.mkv`），
+  音轨为 AAC 256k。界面结果标签区分「人声视频」「配乐视频」与音频「人声」「伴奏」。
 - 术语统一为「配乐 / 伴奏」（旧文档中的「环境音」即模型输出的伴奏轨）。
 
 ## 文件与职责
 
 - `src-dashou/features/sound/rules.ts`：密音纯规则与统一再导出（动作信息、扩展名表、输出容器矩阵、
-  命名与防重、响度、降噪、分离参数与模式）；`rules-extract.ts`：提取音频与格式参数；
-  两者均无 I/O。
+  命名与防重、响度、降噪、分离参数与模式、自动合成视频的命名与合成参数 `separateMergeArgs`）；
+  `rules-extract.ts`：提取音频与格式参数；两者均无 I/O。
 - `src-dashou/features/sound/service.ts`：`processSoundJob` 四个动作的流程、进度与错误文案；
   `probe.ts` / `probeParse.ts`：ffmpeg 探针执行与纯日志解析。
 - `src-dashou/features/sound/rules.test.ts`：`pnpm test` 运行的 15 项测试（规则、sidecar 参数、探针解析、
-  错误映射、下载归属、原子写）。
+  错误映射、下载归属、原子写）；`rules-merge.test.ts`：自动合成视频按模式命名与合成参数 2 项测试。
 - `src-dashou/jobs.ts`：队列、批次与输出文件夹、预留路径、取消与清理、`qj:job` 节流 120ms。
 - `src-dashou/ffmpeg.ts`：`FfmpegBridge`（15 分钟超时、日志上限 64 KB 默认、按 runId 收尾并返回
   `{ code, logs }`、转发 `qj:ffmpeg-run` / `qj:ffmpeg-cancel`）。

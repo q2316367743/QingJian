@@ -416,8 +416,8 @@ export function separateEncodeArgs(options: { pcm: string; output: string }): st
 }
 
 /**
- * 分出来的文件：`名字_人声.wav`、`名字_伴奏.wav`；有一个重名就两个一起加序号。
- * 只留一份时只看留下的那个重不重名。
+ * 分出来的文件：`名字_人声.wav`、`名字_伴奏.wav`；有一个重名就本次保留的输出一起加序号。
+ * 只留一份时只看留下的那个重不重名；自动合成视频时按模式规划对应成片（人声 / 配乐）。
  */
 export function separateOutputPaths(
   input: string,
@@ -425,19 +425,50 @@ export function separateOutputPaths(
   options: {
     taken: (candidate: string) => boolean
     mode?: SeparateMode
+    videoExtension?: string
   }
-): { vocals: string; music: string } {
-  const { taken, mode = DEFAULT_SEPARATE_MODE } = options
+): { vocals: string; music: string; videoVocals: string | null; videoMusic: string | null } {
+  const { taken, mode = DEFAULT_SEPARATE_MODE, videoExtension } = options
   const name = stemOf(input)
   for (let index = 0; index <= 1000; index += 1) {
     const base = index === 0 ? name : `${name}_${index}`
     const vocals = join(folder, `${base}_人声.wav`)
     const music = join(folder, `${base}_伴奏.wav`)
+    const videoVocals =
+      videoExtension === undefined || !keepsVocals(mode) ? null : join(folder, `${base}_人声${videoExtension}`)
+    const videoMusic =
+      videoExtension === undefined || !keepsMusic(mode) ? null : join(folder, `${base}_伴奏${videoExtension}`)
     const kept: string[] = []
     if (keepsVocals(mode)) kept.push(vocals)
     if (keepsMusic(mode)) kept.push(music)
+    if (videoVocals !== null) kept.push(videoVocals)
+    if (videoMusic !== null) kept.push(videoMusic)
     const clash = kept.some((candidate) => taken(candidate) || samePath(candidate, input))
-    if (!clash) return { vocals, music }
+    if (!clash) return { vocals, music, videoVocals, videoMusic }
   }
   throw new Error('同一目录下同名文件太多，无法保存结果。')
+}
+
+/** 把分离出的 WAV 合回原视频：画面直接复制，音轨按视频容器重新编码为 AAC。 */
+export function separateMergeArgs(options: { source: string; audio: string; output: string }): string[] {
+  const format = soundOutputFor(options.source)
+  return [
+    '-y',
+    '-loglevel',
+    'error',
+    '-i',
+    options.source,
+    '-i',
+    options.audio,
+    '-map',
+    '0:v:0',
+    '-map',
+    '1:a:0',
+    '-c:v',
+    'copy',
+    '-sn',
+    '-dn',
+    ...format.audioArgs,
+    options.output
+  ]
 }

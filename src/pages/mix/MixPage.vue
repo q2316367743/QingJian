@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="mx-content">
+        <ModuleIntro module="mix" />
         <SourcePanel
           @pick-source="onPickSource"
           @pick-export="onPickExport"
@@ -71,6 +72,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import SourcePanel from './components/SourcePanel.vue'
 import MixProgress from './components/MixProgress.vue'
 import ParamsDialog from './components/ParamsDialog.vue'

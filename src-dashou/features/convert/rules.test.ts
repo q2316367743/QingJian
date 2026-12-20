@@ -267,6 +267,16 @@ test('convertArgs：各目标格式的编码器、音轨策略与快速启动', 
   assert.equal(valueAfter(wmv, '-b:a'), '192k')
   assert.equal(wmv.includes('-pix_fmt'), false)
   assert.equal(wmv.includes('-movflags'), false)
+
+  const h265 = convertArgs({ input: 'in.flv', output: 'out.mp4', codec: 'h265' })
+  inOrder(h265, ['-c:v', 'libx265', '-crf', '28', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1'], 'H.265 MP4')
+  assert.equal(valueAfter(h265, '-c:a'), 'aac')
+  assert.equal(h265.includes('-movflags'), true)
+  const h265Mkv = convertArgs({ input: 'in.mp4', output: 'out.mkv', codec: 'h265' })
+  assert.equal(valueAfter(h265Mkv, '-c:v'), 'libx265')
+  assert.equal(h265Mkv.includes('-tag:v'), false)
+  const h265Avi = convertArgs({ input: 'in.mp4', output: 'out.avi', codec: 'h265' })
+  assert.equal(valueAfter(h265Avi, '-c:v'), 'mpeg4')
 })
 
 test('音频格式：八种格式参数、元数据保留与默认码率', () => {

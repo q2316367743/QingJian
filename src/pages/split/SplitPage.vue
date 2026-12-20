@@ -17,6 +17,7 @@
 
     <div class="page-scroll">
       <div class="sp-content">
+        <ModuleIntro module="split" />
         <section
           class="sp-file"
           aria-label="导入视频"
@@ -144,6 +145,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
+import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import ImportDialog from './components/ImportDialog.vue'
 import DurationForm from './components/DurationForm.vue'
 import ShotForm from './components/ShotForm.vue'
