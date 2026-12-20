@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "plugin:dev": "dashou-plugin dev",
     "build:sidecar": "cargo build --release --manifest-path sidecar/Cargo.toml --locked && cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separate-macos-arm64",
-    "build:yunjing": "swift build -c relase --package-path sidecar-yunjing && cp sidecar-yunjing/.build/release/yunjing src-dashou/binaries/yunjing-macos-arm64",
+    "build:yunjing": "swift build -c release --package-path sidecar-yunjing && cp sidecar-yunjing/.build/release/yunjing src-dashou/binaries/yunjing-macos-arm64",
     "build:sidecars": "pnpm build:sidecar && pnpm build:yunjing",
     "plugin:build": "pnpm build:sidecars && dashou-plugin build"
   },
