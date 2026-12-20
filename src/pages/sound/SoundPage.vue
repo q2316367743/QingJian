@@ -1,7 +1,7 @@
 <template>
   <div class="page sound-page">
     <WindowHeader
-      :title="pageTitle"
+      title="密音"
       :back="true"
       :show-progress="true"
       :progress="app.overallProgress / 100"
@@ -67,7 +67,6 @@ const app = useAppStore()
 const work = useWorkStore()
 const starting = ref(false)
 
-const pageTitle = computed(() => `密音 · ${actionLabel(work.action)}`)
 const footerNote = computed(() =>
   work.count > 1 ? '结果保存在原文件所在文件夹，多个文件放进新建文件夹' : '结果保存在原文件所在文件夹'
 )
