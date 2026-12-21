@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useFrameStore } from '../../stores/frame'
 import { percentOf } from '../../lib/format'
+import { dropFilePaths } from '../../lib/dropPaths'
 import { PhoneModel } from './lib/phoneSpec'
 import { renderPhoneFrame } from './lib/framePainter'
 import { exportPlaceText, plainText, safeMessage } from './lib'
@@ -53,7 +54,7 @@ export function useFramePage() {
   function drawPreview(): void {
     const canvas = previewCanvas.value
     if (canvas === null) return
-    renderPhoneFrame(canvas, PhoneModel.parse(store.state.modelKey))
+    renderPhoneFrame(canvas, PhoneModel.parse(store.state.modelKey), { preview: true })
   }
 
   async function startRun(compress: boolean, modelKey: string): Promise<void> {
@@ -111,11 +112,7 @@ export function useFramePage() {
   async function onDrop(event: DragEvent): Promise<void> {
     dragging.value = false
     if (pageBusy.value) return
-    const paths: string[] = []
-    for (const item of Array.from(event.dataTransfer?.files ?? [])) {
-      const path: unknown = Reflect.get(item, 'path')
-      if (typeof path === 'string' && path.trim() !== '') paths.push(path)
-    }
+    const paths = dropFilePaths(event)
     if (paths.length === 0) {
       MessagePlugin.info('请把图片、视频或文件夹拖进来。')
       return

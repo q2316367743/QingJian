@@ -57,6 +57,7 @@
 import { computed, ref } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useFilterStore } from '../../../stores/filter'
+import { dropFilePaths } from '../../../lib/dropPaths'
 import { formatDuration, safeMessage } from '../lib'
 import type { FilterItemView } from '../../../../src-dashou/contracts/filter'
 
@@ -102,12 +103,7 @@ async function pick(kind: 'files' | 'folder'): Promise<void> {
 async function onDrop(event: DragEvent): Promise<void> {
   dragging.value = false
   if (filter.busy) return
-  const dropped = Array.from(event.dataTransfer?.files ?? [])
-  const paths: string[] = []
-  for (const file of dropped) {
-    const raw: unknown = Reflect.get(file, 'path')
-    if (typeof raw === 'string' && raw !== '') paths.push(raw)
-  }
+  const paths = dropFilePaths(event)
   if (paths.length === 0) {
     MessagePlugin.info('请用上面的按钮选择文件或文件夹。')
     return

@@ -7,7 +7,7 @@ QingJian/
 ├── src/                             窗口代码（沙箱页面，无 Node）
 │   ├── components/common/           AppIcon（TDesign 图标本地映射）、ModelBar（按 pack 展示模型包）
 │   ├── components/shell/            WindowHeader（品牌 / 返回 / 中央进度 / 右侧插槽）
-│   ├── lib/                         backend（useApi 单例）、theme、format、hostFfmpeg、ffmpegBridge
+│   ├── lib/                         backend（useApi 单例）、theme、format、hostFfmpeg、ffmpegBridge、dropPaths（拖入文件经 getPathForFile 取真实路径）
 │   ├── pages/
 │   │   ├── home/                    HomePage + ModuleGrid
 │   │   ├── sound/                   SoundPage + VideoPicker / SoundMenu / ModePicker / JobList

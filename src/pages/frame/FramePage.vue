@@ -19,13 +19,12 @@
           @dragleave="onDragLeave"
           @drop.prevent="onDrop"
         >
-          <div class="frm-stage-head">
+          <div class="frm-stage-top">
             <ModeSwitch
               :mode="store.state.mode"
               :disabled="pageBusy"
               @update:mode="setMode"
             />
-            <span class="frm-stage-model">{{ modelLabel }}</span>
           </div>
           <div class="frm-stage-canvas-wrap">
             <canvas
@@ -36,6 +35,7 @@
             />
           </div>
           <div class="frm-stage-foot">
+            <strong class="frm-stage-name" :title="modelLabel">{{ modelLabel }}</strong>
             <div v-if="preparing || running" class="frm-pill">
               <span class="frm-spinner" aria-hidden="true" />
               <span class="frm-pill-text">{{ stageText }}</span>
@@ -72,11 +72,7 @@
           </div>
         </section>
 
-        <section class="fj-card frm-pick-card" aria-label="选择机型和素材">
-          <div class="frm-pick-head">
-            <strong>手机外框</strong>
-            <span>选好机型和配色，再拖入图片或视频</span>
-          </div>
+        <section class="frm-controls" aria-label="选择机型和素材">
           <ModelPicker
             :model-key="store.state.modelKey"
             :disabled="pageBusy"

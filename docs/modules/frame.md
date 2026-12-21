@@ -5,9 +5,9 @@
 ## 入口与文件
 
 - 窗口页面：
-  - `src/pages/frame/FramePage.vue`：外框预览展台（Canvas 2D、拖放、单个 / 拼贴切换、进度与停止 / 按这个再出一张）、机型与素材卡、保存位置、提示与结果列表；组件 `ModelPicker.vue`（品牌 / 机型 / 配色色点）、`ModeSwitch.vue`、`CollageDialog.vue`（压缩询问）、`ResultList.vue`。
+  - `src/pages/frame/FramePage.vue`：外框预览展台（Canvas 2D、拖放、单个 / 拼贴切换、进度与停止 / 按这个再出一张）、机型与素材选择区、保存位置、提示与结果列表；拖入文件用 `@dashou/api` 的 `getPathForFile` 取真实磁盘路径（Electron 32 起 `File.path` 已移除，取不到时回退旧 `path` 字段）；预览区用浅色渐变展台，模式切换居中放在展台顶部，机型名与提示放在预览下方；组件 `ModelPicker.vue`（品牌文字标签、机型胶囊、配色圆点与当前配色名）、`ModeSwitch.vue`、`CollageDialog.vue`（压缩询问）、`ResultList.vue`。
   - `src/pages/frame/useFramePage.ts` / `lib.ts` / `frame.css`：页面逻辑、结论文案与样式；`lib/phoneSpec.ts` 重导出共享机型表。
-  - `src/pages/frame/lib/framePainter.ts`：Canvas 2D 绘制壳图（`renderPhoneFrame` / `renderPhoneFrameCanvas` / `canvasToPngBase64`），按 pxPerMm 标定、金属渐变、黑边、挖孔 / 药丸、侧键、天线线，屏幕区透明，横放整体逆时针 90°（摄像头在左）。
+  - `src/pages/frame/lib/framePainter.ts`：Canvas 2D 绘制壳图（`renderPhoneFrame` / `renderPhoneFrameCanvas` / `canvasToPngBase64`），按 pxPerMm 标定、金属渐变、黑边、挖孔 / 药丸、侧键、天线线，屏幕区透明，横放整体逆时针 90°（摄像头在左）；预览模式下先在屏幕内画示例壁纸（渐变、时间与底部横条）再叠壳，导出壳图（`renderPhoneFrameCanvas`）仍保持屏幕透明。
   - `src/stores/frame.ts`：订阅 `qj:frame`、bootstrap、选文件 / 拖入 / 运行 `frameRun(compress)`、取消 / 清结果 / 保存位置 / 显示；`ensureFrames(modelKey)` 在开跑前用 Canvas 画竖 / 横两张壳图并经 `frameSaveFrame` 上传 core；维护 `preparing`、`canRedo`、`headerProgress` 与本次拖入缓存。
 - core：
   - `src-dashou/contracts/frame-phone-base.ts` / `frame-phone-specs.ts` / `frame-phone.ts`：17 款机型、配色与按钮数据，`phoneLayoutOf`、`PhoneModel`（`standard` / `parse` / `orientedFor` / `key` / `frameKey`）、`phoneModelByFrameKey`、`argbToCss`。窗口 Canvas 与 core 共用同一份机型表。

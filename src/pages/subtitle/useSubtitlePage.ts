@@ -4,6 +4,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../../stores/app'
 import { useSubtitleStore } from '../../stores/subtitle'
 import { formatBytes, messageOf, percentOf } from '../../lib/format'
+import { dropFilePaths } from '../../lib/dropPaths'
 import { isAudioFileName } from '../../../src-dashou/contracts/media'
 import { copyToClipboard, exportPlaceText, plainText, safeMessage } from './lib'
 
@@ -109,11 +110,7 @@ export function useSubtitlePage() {
   async function onDrop(event: DragEvent): Promise<void> {
     dragging.value = false
     if (pageBusy.value) return
-    const paths: string[] = []
-    for (const item of Array.from(event.dataTransfer?.files ?? [])) {
-      const path: unknown = Reflect.get(item, 'path')
-      if (typeof path === 'string' && path.trim() !== '') paths.push(path)
-    }
+    const paths = dropFilePaths(event)
     if (paths.length === 0) {
       MessagePlugin.info('请把视频、音频或口播稿文件拖进来。')
       return

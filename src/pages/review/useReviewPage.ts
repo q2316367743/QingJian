@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../../stores/app'
 import { useReviewStore } from '../../stores/review'
+import { dropFilePaths } from '../../lib/dropPaths'
 import {
   reviewFixCount,
   reviewFixable,
@@ -104,11 +105,7 @@ export function useReviewPage() {
   async function onDrop(event: DragEvent): Promise<void> {
     dragging.value = false
     if (busy.value) return
-    const paths: string[] = []
-    for (const item of Array.from(event.dataTransfer?.files ?? [])) {
-      const path: unknown = Reflect.get(item, 'path')
-      if (typeof path === 'string' && path.trim() !== '') paths.push(path)
-    }
+    const paths = dropFilePaths(event)
     if (paths.length === 0) {
       MessagePlugin.info('请把视频或音频拖进来。')
       return

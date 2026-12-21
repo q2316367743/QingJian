@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useCameraStore } from '../../stores/camera'
+import { dropFilePaths } from '../../lib/dropPaths'
 import type {
   CameraPickKind,
   CameraPickResult,
@@ -112,11 +113,7 @@ export function useCameraPage() {
   async function onDrop(event: DragEvent): Promise<void> {
     dragging.value = false
     if (camera.busy) return
-    const paths: string[] = []
-    for (const file of Array.from(event.dataTransfer?.files ?? [])) {
-      const path = Reflect.get(file, 'path')
-      if (typeof path === 'string' && path.trim() !== '') paths.push(path)
-    }
+    const paths = dropFilePaths(event)
     if (paths.length === 0) {
       MessagePlugin.info('请把文件夹里的视频或录音拖进来。')
       return

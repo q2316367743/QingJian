@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useMotionStore } from '../../stores/motion'
 import { percentOf } from '../../lib/format'
+import { dropFilePaths } from '../../lib/dropPaths'
 import { motionExportText, plainText, safeMessage } from './lib'
 import type {
   MotionAmp,
@@ -123,11 +124,7 @@ export function useMotionPage() {
   async function onDrop(event: DragEvent): Promise<void> {
     dragging.value = false
     if (pageBusy.value || unavailableText.value !== '') return
-    const paths: string[] = []
-    for (const item of Array.from(event.dataTransfer?.files ?? [])) {
-      const path: unknown = Reflect.get(item, 'path')
-      if (typeof path === 'string' && path.trim() !== '') paths.push(path)
-    }
+    const paths = dropFilePaths(event)
     if (paths.length === 0) {
       MessagePlugin.info('请把截图或录屏拖进来。')
       return

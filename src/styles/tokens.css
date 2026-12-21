@@ -61,6 +61,7 @@
   --fj-shadow-card: 0 2px 10px rgba(31, 35, 41, 0.06);
   --fj-shadow-hover: 0 6px 18px rgba(98, 0, 238, 0.12);
   --fj-shadow-accent: 0 4px 14px rgba(98, 0, 238, 0.16);
+  --fj-shadow-phone: drop-shadow(0 12px 20px rgba(38, 24, 92, 0.2));
 
   /* 圆角、字体、动效与尺寸 */
   --fj-radius-sm: 6px;
@@ -164,6 +165,7 @@ html[theme-mode='dark'][data-theme='dark'] {
   --fj-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3);
   --fj-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.42);
   --fj-shadow-accent: 0 4px 14px rgba(0, 0, 0, 0.36);
+  --fj-shadow-phone: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
 
   --td-brand-color-1: #2a2338;
   --td-brand-color-2: #3a2f52;

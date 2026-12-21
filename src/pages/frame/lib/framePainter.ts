@@ -2,6 +2,7 @@ import {
   argbToCss,
   phoneLayoutOf,
   type PhoneFinish,
+  type PhoneLayout,
   type PhoneModel,
   type PhoneSpec
 } from './phoneSpec'
@@ -343,8 +344,78 @@ export function paintPhoneFrame(
   }
 }
 
+/** 预览用的示例壁纸：画在屏幕区域内、壳的下方；导出壳图时保持屏幕透明。 */
+function paintScreenPreview(ctx: CanvasRenderingContext2D, layout: PhoneLayout): void {
+  const x = layout.screenX
+  const y = layout.screenY
+  const w = layout.screenWidth
+  const h = layout.screenHeight
+  ctx.save()
+  ctx.beginPath()
+  roundedRectSubpath(ctx, x, y, w, h, layout.screenRadius)
+  ctx.clip()
+
+  const base = ctx.createLinearGradient(x, y, x + w * 0.4, y + h)
+  base.addColorStop(0, '#2f3c99')
+  base.addColorStop(0.3, '#6b47bf')
+  base.addColorStop(0.55, '#c45c9f')
+  base.addColorStop(0.78, '#f0955d')
+  base.addColorStop(1, '#f8cb93')
+  ctx.fillStyle = base
+  ctx.fillRect(x, y, w, h)
+
+  const rose = ctx.createRadialGradient(
+    x + w * 0.8,
+    y + h * 0.24,
+    0,
+    x + w * 0.8,
+    y + h * 0.24,
+    w * 0.75
+  )
+  rose.addColorStop(0, 'rgba(255, 168, 200, 0.35)')
+  rose.addColorStop(1, 'rgba(255, 168, 200, 0)')
+  ctx.fillStyle = rose
+  ctx.fillRect(x, y, w, h)
+
+  const amber = ctx.createRadialGradient(
+    x + w * 0.18,
+    y + h * 0.86,
+    0,
+    x + w * 0.18,
+    y + h * 0.86,
+    w * 0.75
+  )
+  amber.addColorStop(0, 'rgba(255, 210, 140, 0.5)')
+  amber.addColorStop(1, 'rgba(255, 210, 140, 0)')
+  ctx.fillStyle = amber
+  ctx.fillRect(x, y, w, h)
+
+  ctx.font = `600 ${Math.round(w * 0.09)}px "PingFang SC", -apple-system, "Helvetica Neue", sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'
+  ctx.fillText('9:41', x + w / 2, y + h * 0.085)
+
+  const barW = w * 0.34
+  const barH = Math.max(4, h * 0.0052)
+  fillRoundedRect(
+    ctx,
+    x + (w - barW) / 2,
+    y + h - h * 0.042,
+    barW,
+    barH,
+    barH / 2,
+    'rgba(255, 255, 255, 0.55)'
+  )
+  ctx.restore()
+}
+
 /** 把壳画到指定 canvas：竖放按竖屏尺寸，横放整体逆时针转 90°，屏幕位置保持透明。 */
-export function renderPhoneFrame(canvas: HTMLCanvasElement, model: PhoneModel): void {
+export function renderPhoneFrame(
+  canvas: HTMLCanvasElement,
+  model: PhoneModel,
+  options?: { preview?: boolean }
+): void {
   const layout = phoneLayoutOf(model.spec)
   canvas.width = model.frameWidth
   canvas.height = model.frameHeight
@@ -357,6 +428,7 @@ export function renderPhoneFrame(canvas: HTMLCanvasElement, model: PhoneModel): 
     ctx.translate(0, layout.frameWidth)
     ctx.rotate(-Math.PI / 2)
   }
+  if (options?.preview === true) paintScreenPreview(ctx, layout)
   paintPhoneFrame(ctx, model.spec, model.finish)
   ctx.restore()
 }

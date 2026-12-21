@@ -26,21 +26,23 @@
         {{ spec.label }}
       </button>
     </div>
-    <div class="frm-finishes" role="group" aria-label="配色">
-      <button
-        v-for="finish in current.spec.finishes"
-        :key="finish.name"
-        type="button"
-        :class="['frm-finish-btn', { active: finish.name === current.finish.name }]"
-        :aria-pressed="finish.name === current.finish.name"
-        :aria-label="`配色 ${finish.name}`"
-        :title="finish.name"
-        :disabled="disabled"
-        @click="chooseFinish(finish)"
-      >
-        <span class="frm-finish-dot" :style="{ background: argbToCss(finish.metal) }" />
-        <span class="frm-finish-name">{{ finish.name }}</span>
-      </button>
+    <div class="frm-finish-row">
+      <div class="frm-finishes" role="group" aria-label="配色">
+        <button
+          v-for="finish in current.spec.finishes"
+          :key="finish.name"
+          type="button"
+          :class="['frm-finish-btn', { active: finish.name === current.finish.name }]"
+          :aria-pressed="finish.name === current.finish.name"
+          :aria-label="`配色 ${finish.name}`"
+          :title="finish.name"
+          :disabled="disabled"
+          @click="chooseFinish(finish)"
+        >
+          <span class="frm-finish-dot" :style="{ background: argbToCss(finish.metal) }" />
+        </button>
+      </div>
+      <span class="frm-finish-current">{{ current.finish.name }}</span>
     </div>
   </div>
 </template>

@@ -153,6 +153,7 @@ import SegmentList from './components/SegmentList.vue'
 import SplitResultDialog from './components/SplitResultDialog.vue'
 import { useSplitStore } from '../../stores/split'
 import { percentOf } from '../../lib/format'
+import { dropFilePaths } from '../../lib/dropPaths'
 import { safeMessage } from './lib'
 
 const router = useRouter()
@@ -236,12 +237,7 @@ async function resetOutput(): Promise<void> {
 async function onDrop(event: DragEvent): Promise<void> {
   dragging.value = false
   if (split.busy) return
-  const dropped = Array.from(event.dataTransfer?.files ?? [])
-  const paths: string[] = []
-  for (const file of dropped) {
-    const raw: unknown = Reflect.get(file, 'path')
-    if (typeof raw === 'string' && raw !== '') paths.push(raw)
-  }
+  const paths = dropFilePaths(event)
   if (paths.length === 0) {
     MessagePlugin.info('请用上面的按钮选择视频或文件夹。')
     return
