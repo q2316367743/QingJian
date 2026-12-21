@@ -14,10 +14,12 @@
     "build:sidecar": "cargo build --release --manifest-path sidecar/Cargo.toml --locked && cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separate-macos-arm64",
     "build:yunjing": "swift build -c release --package-path sidecar-yunjing && cp sidecar-yunjing/.build/release/yunjing src-dashou/binaries/yunjing-macos-arm64",
     "build:sidecars": "pnpm build:sidecar && pnpm build:yunjing",
-    "plugin:build": "pnpm build:sidecars && dashou-plugin build"
+    "build:sidecars:win": "node scripts/build-sidecars.mjs",
+    "plugin:build:mac": "pnpm build:sidecars && dashou-plugin build --target macos-arm64",
+    "plugin:build:win": "pnpm build:sidecars:win && dashou-plugin build --target windows-x64"
   },
   "devDependencies": {
-    "@dashou/api": "^1.5.0",
+    "@dashou/api": "^1.8.0",
     "@dashou/cli": "^1.6.0",
     "@dashou/core": "^1.4.0",
     "@types/node": "^24.10.0",

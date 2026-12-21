@@ -7,6 +7,7 @@ src-dashou/binaries/qingjian-separate-*
 src-dashou/binaries/yunjing-*
 sidecar/target/
 sidecar-yunjing/.build/
+sidecar-yunjing-win/build/
 .dashou-mock/
 .DS_Store
 *.log

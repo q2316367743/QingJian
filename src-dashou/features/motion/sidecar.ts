@@ -45,6 +45,32 @@ type BufferedEvent =
   | { kind: 'exit'; pid: number; payload: ShellExitEvent }
 
 const MAX_BUFFERED_EVENTS = 64
+const HOST_FFMPEG_UNAVAILABLE = '视频处理组件不可用，请在设置里指定或重新下载。'
+
+interface HostFfmpegApi {
+  paths(): Promise<unknown>
+}
+
+interface HostFfmpegPaths {
+  ffmpeg: string
+  ffprobe: string
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isHostFfmpegApi(value: unknown): value is HostFfmpegApi {
+  return isRecord(value) && typeof value.paths === 'function'
+}
+
+function hostFfmpegPaths(value: unknown): HostFfmpegPaths | null {
+  if (!isRecord(value)) return null
+  const ffmpeg = typeof value.ffmpeg === 'string' ? value.ffmpeg.trim() : ''
+  const ffprobe = typeof value.ffprobe === 'string' ? value.ffprobe.trim() : ''
+  if (ffmpeg === '') return null
+  return { ffmpeg, ffprobe }
+}
 
 /**
  * 运镜随包程序的启动器：按 pid 匹配事件，按行解析 `分析 0.x` / `进度 0.x`，
@@ -70,7 +96,7 @@ export class MotionSidecar {
         resolve(false)
       }, 6000)
     })
-    const check = this.run(['--help'], { signal: controller.signal }).then(
+    const check = this.runProcess(['--help'], { signal: controller.signal }, false).then(
       (outcome) => motionProbeOk(outcome),
       () => false
     )
@@ -83,10 +109,20 @@ export class MotionSidecar {
   }
 
   async run(args: string[], options: MotionToolOptions): Promise<MotionToolOutcome> {
+    return this.runProcess(args, options, true)
+  }
+
+  private async runProcess(
+    args: string[],
+    options: MotionToolOptions,
+    withHostTools: boolean
+  ): Promise<MotionToolOutcome> {
+    if (options.signal.aborted) throw canceledError()
+    const env = withHostTools && process.platform === 'win32' ? await this.hostToolEnv() : null
     if (options.signal.aborted) throw canceledError()
     let pid: number
     try {
-      pid = await this.ctx.shell.spawn(MOTION_PROGRAM, args, {})
+      pid = await this.ctx.shell.spawn(MOTION_PROGRAM, args, env === null ? {} : { env })
     } catch (error) {
       this.ctx.log(`运镜组件启动失败：${errorText(error)}`, 'error')
       throw new Error(MOTION_SIDECAR_UNAVAILABLE)
@@ -127,6 +163,27 @@ export class MotionSidecar {
       if (active) active.aborted = true
     }
     await Promise.all(pids.map((pid) => this.ctx.shell.kill(pid, { force: true }).catch(() => false)))
+  }
+
+  private async hostToolEnv(): Promise<Record<string, string>> {
+    // 宿主已提供 ctx.ffmpeg.paths，当前锁定的 SDK 类型还没有该成员，先动态读取兼容旧宿主
+    const host: unknown = Reflect.get(this.ctx, 'ffmpeg')
+    if (!isHostFfmpegApi(host)) return {}
+    let raw: unknown
+    try {
+      raw = await host.paths()
+    } catch (error) {
+      this.ctx.log(`获取视频处理组件路径失败：${errorText(error)}`, 'error')
+      throw new Error(HOST_FFMPEG_UNAVAILABLE)
+    }
+    const paths = hostFfmpegPaths(raw)
+    if (paths === null) {
+      this.ctx.log('获取视频处理组件路径失败：返回结果缺少路径', 'warn')
+      throw new Error(HOST_FFMPEG_UNAVAILABLE)
+    }
+    const env: Record<string, string> = { YUNJING_FFMPEG: paths.ffmpeg }
+    if (paths.ffprobe !== '') env.YUNJING_FFPROBE = paths.ffprobe
+    return env
   }
 
   private onData(kind: 'stdout' | 'stderr', payload: ShellDataEvent): void {

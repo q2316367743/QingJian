@@ -16,8 +16,8 @@ importers:
         version: 6.5.438
     devDependencies:
       '@dashou/api':
-        specifier: ^1.5.0
-        version: 1.7.0
+        specifier: ^1.8.0
+        version: 1.8.0
       '@dashou/cli':
         specifier: ^1.6.0
         version: 1.10.0
@@ -78,8 +78,8 @@ packages:
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
 
-  '@dashou/api@1.7.0':
-    resolution: {integrity: sha512-EtJMTfy+EoAWt+3Wlk1ZLiCJr4gKt+VZhjSa7nAKj4+sIZKLJvyPllOeGaS3VQEYaIl0QBVbA0+mxSAyBclYxA==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fapi/-/1.7.0/@dashou%2Fapi-1.7.0.tgz}
+  '@dashou/api@1.8.0':
+    resolution: {integrity: sha512-51B5s4ivVLaBC4Sot1/QSwIatjguWvH8tLlu3bD9hJgBHIjdtwPEwvuYW3KpXar7m/FxfmvqNJ5BfdQ88AJFkw==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fapi/-/1.8.0/@dashou%2Fapi-1.8.0.tgz}
 
   '@dashou/cli@1.10.0':
     resolution: {integrity: sha512-I3eVz6vK8AxdLVNg1HP1FoPkffC8mWa/ZIvoVJ+kgNWLDV/1NiTgpKot+A1roVFpHJNXCslGRBdxNuooHDPg6A==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fcli/-/1.10.0/@dashou%2Fcli-1.10.0.tgz}
@@ -88,11 +88,11 @@ packages:
   '@dashou/core@1.8.0':
     resolution: {integrity: sha512-wjka8JIu7bu7wR2ov3kjdni5NLblmswJMTRS6U59OFnaV14gy01l4liXZ4lAaE6gPxt0GiQUuT/mlPHGumGsXQ==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fcore/-/1.8.0/@dashou%2Fcore-1.8.0.tgz}
 
-  '@dashou/schema@1.9.0':
-    resolution: {integrity: sha512-ZUstE4nwV8Z3IJgPeb4oFRi6YUylZm19V3TpJwSkQoZlxAWkWExcnhxqr1JDfOv/i6ECEY1ZFceQw6IXXHgOXw==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fschema/-/1.9.0/@dashou%2Fschema-1.9.0.tgz}
-
   '@dashou/schema@2.0.0':
     resolution: {integrity: sha512-XTNWvBntChCVTM8iCT6oL5RkoGnim4vzzum77bNRBInQjiTiGla3aKww5EQCbqEwmCzrNMU/+jzm2RoTkboYZQ==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fschema/-/2.0.0/@dashou%2Fschema-2.0.0.tgz}
+
+  '@dashou/schema@2.1.0':
+    resolution: {integrity: sha512-ohf6O6mhqmJk6aLrIZrUIpcXBHPKctOV02xXexe9U0hMLhUa+/oHpywFxQ6pbwTsJVRo3keO8JNQdIJl1lPf7g==, tarball: https://onedev-esion.iepose.cn/da-shou/da-shou-ext/~npm/@dashou%2Fschema/-/2.1.0/@dashou%2Fschema-2.1.0.tgz}
 
   '@esbuild/aix-ppc64@0.25.12':
     resolution: {integrity: sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA==}
@@ -989,9 +989,9 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
-  '@dashou/api@1.7.0':
+  '@dashou/api@1.8.0':
     dependencies:
-      '@dashou/schema': 1.9.0
+      '@dashou/schema': 2.1.0
 
   '@dashou/cli@1.10.0':
     dependencies:
@@ -1003,11 +1003,11 @@ snapshots:
     dependencies:
       '@dashou/schema': 2.0.0
 
-  '@dashou/schema@1.9.0':
+  '@dashou/schema@2.0.0':
     dependencies:
       zod: 4.6.7
 
-  '@dashou/schema@2.0.0':
+  '@dashou/schema@2.1.0':
     dependencies:
       zod: 4.6.7
 

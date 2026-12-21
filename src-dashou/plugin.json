@@ -14,7 +14,8 @@
   "activation": "onCommand",
   "resident": false,
   "platforms": [
-    "macos"
+    "macos",
+    "windows"
   ],
   "windows": [
     {

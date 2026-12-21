@@ -5,7 +5,7 @@
 把同一场录的多路视频和录音按声音对齐到同一条时间线，给视频加文字或图片水印，把视频或音频里的说话转成带时间的字幕和文案，给图片或视频装进手机外框展示，发出去前按规则审一遍声音、开头结尾画面、文件信息与口播敏感说法并一键修好，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
 拆分与合并 PDF。搭手插件版，
 Vue 3 + Vite 7 + TypeScript + TDesign Vue Next + Pinia + Vue Router；音频处理由宿主
-ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪、机位、水印、字幕、加壳与审片同理；运镜由随包 Swift 程序用 SceneKit + AVFoundation 直接渲染与编码，不走 ffmpeg），人声分离、降噪、说话占比、去口误识别、字幕识别与审片口播监听由随包 Rust
+ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、混剪、机位、水印、字幕、加壳与审片同理；运镜在 macOS 由随包 Swift 程序用 SceneKit + AVFoundation 直接渲染与编码，在 Windows 由随包 C++17 程序用 Direct3D 11 + WIC 渲染并调用宿主 ffmpeg 编码），人声分离、降噪、说话占比、去口误识别、字幕识别与审片口播监听由随包 Rust
 sidecar + sherpa-onnx 完成；
 PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负责规则、队列与落盘。
 
@@ -92,7 +92,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - **运镜**（`/motion`）：把截图或录屏做成带镜头运动的 3D 视频，看哪里与怎么动都按规则判断，不调用 AI。拖入或选择截图（`png/jpg/jpeg/webp/heic/bmp/tif/tiff`）与录屏（`mp4/mov/m4v`），取景器按 6fps 小图回放镜头轨迹：截图可点重点位置（最多 6 处，点已有框可删，改后自动重排时间并重出预览），录屏先分析（进度显示在取景器）再预览：
   - 样式 10 种：平推 / 侧滑（默认）/ 立起 / 悬浮 / 拉远揭示 / 聚光 / 放大镜 / 分层浮起 / 甩镜 / 跳切；幅度轻（默认）/ 中 / 强；节奏曲线自动（默认，按样式配最顺）/ 柔和 / 利落 / 弹性 / 匀速 / 甩；外观深色（默认）/ 浅色 / 透明。
   - 按快门冻结样式、幅度、节奏、外观与保存位置逐条出片，成片 `原名_运镜_样式.mp4`（透明为 ProRes 4444 `.mov`，重名 `_1`、`_2`…），默认 1920×1080、每帧 16 次采样做景深与运动模糊；截图时长按找到的字块数在 6–10 秒；输出先写临时名再原子改名，进度可停止（kill 当前出片进程），取消保留已出成品，结果卡可打开成片、打开结果文件夹或在访达显示（多文件取消只出 1 条也显示「已出片 1 条」）。
-  - 保存位置默认桌面（可自选或改回默认）；启动即探测随包程序可用性（探测结束前显示加载卡片），不可用 / 显卡不支持 3D 运镜 / 文件读不了 / 尺寸不支持 / 写盘失败都只给结论提示；不依赖外部 ffmpeg、不新增权限或关键词。
+  - 保存位置默认桌面（可自选或改回默认）；启动即探测随包程序可用性（探测结束前显示加载卡片），不可用 / 显卡不支持 3D 运镜 / 文件读不了 / 尺寸不支持 / 写盘失败都只给结论提示。macOS 不依赖外部 ffmpeg；Windows 通过宿主 `plugin:ffmpeg|paths` 取得 ffmpeg 与可选 ffprobe 路径，优先用 ffprobe、缺失时由 ffmpeg 日志解析兜底；不新增权限或关键词。
 - **审片**（`/review`）：拖入或选择视频 / 音频，发出去前按规则查一遍，不调用 AI；能修的问题默认勾上，一次 FFmpeg 另存为成品，源文件不动：
   - 检查：整条声音（响度、起伏、峰值、静音段）与开头 / 结尾画面（黑屏、定格）、开头静音与长停顿、结尾黑屏 / 定格；文件里的抖音视频编号、拍摄地点、HDR 传输特性、低画质、低帧率、横屏；有声且未被判整条无声时按需听口播找敏感说法（5 类词表 + 例外 + 效果承诺正则，可点「不算」或维护忽略词 / 关闭口播检查）。
   - 问题按「能修 / 要你看 / 知道就行」分组：声音忽大忽小、太响、偏小、爆音风险、剪开头结尾与停顿、平台编号 / 地点、HDR 转普通画面可勾选一键修；没声音、画质偏低（文案「画面像是被平台压过，有原片就用原片」/「尺寸太小，发出去会糊；有原片就用原片」）、画面太卡、口播敏感说法只提示；横屏仅作参考；某项检查没跑成会标「没查全」而不是当成没问题。
@@ -261,8 +261,8 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 
 ## 限制
 
-- 只打包 `macos-arm64`（`--target macos-arm64`）；其他平台可参照 `docs/modules/sidecar.md` 追加变体。
-- 模型与 sidecar 均不随仓库提交；模型运行时按需下载，sidecar 需本地构建后放入 `src-dashou/binaries/`。
+- 打包 `macos-arm64` 与 `windows-x64`（分别用 `pnpm plugin:build:mac` / `pnpm plugin:build:win`，对应 `--target macos-arm64` / `--target windows-x64`）；其他平台可参照 `docs/modules/sidecar.md` 追加变体。
+- 模型与随包程序均不随仓库提交；模型运行时按需下载，随包程序需在对应平台构建后放入 `src-dashou/binaries/`（Windows 随包程序须在 Windows 上构建）。
 - 暂不支持录音 / 从麦克风采集（宿主当前没有麦克风 API）；「密音」不含录音。
 - 提取音频固定输出 WAV；需要换格式时到「转换」里转（支持 8 种音频格式）。
 - 转换页的视频 / 音频 / 图片能力取决于宿主 ffmpeg 的编码器与滤镜：缺失的选项会在界面隐藏，未探测到或探测结果为空时照常展示。
@@ -299,7 +299,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 水印 v1 不依赖 `drawtext`：文字水印由窗口 Canvas 2D 用系统字体生成透明 PNG（字号按飞剪源码夹取 12..400，计划文档里的「12–120：400」视为笔误）；HDR 仅在能力已知且宿主 ffmpeg 带 `zscale` + `tonemap` 时转 SDR，否则不转色且不保留 10 位输出；未实现飞剪的 `sampled` / `VideoRate` 档位；拖入仅图片时只给引导提示，不自动设为水印图；未做真机 ffmpeg / Canvas 字体 / 宿主窗口交互验证的部分见 `docs/modules/watermark.md`。
 - 字幕 v1 不做链接 / 剪贴板下载、图集与 yt-dlp 入口；只识别本地音视频；AI 智能校对通过 core 的 `ctx.ai.chat` 只发送文字与常用词，未配置或失败时降级为按识别结果导出，宿主调用进行中无法中止（只在调用前后检查取消）；校对弹窗是只读「查看智能校对改动」，改动已按飞剪行为自动写入导出文件，不提供接受 / 全收或回滚；拖入多个文件只采用第一个音视频源与第一份口播稿；复用 `asr` 模型包（约 310 MB）但真实模型下载与 sidecar 识别推理、宿主 AI 运行时与剪贴板权限 `clipboard-manager:allow-write-text` 的真实放行均待真机验证，详见 `docs/modules/subtitle.md`。
 - 加壳 v1 的壳图由窗口 Canvas 2D 绘制并上传给 core 校验缓存在 `frames/<key>.png`（飞剪在应用内直接现画）；视频拼贴总时长按飞剪源码取最长一路（与 `parity-plan.md` 验收文字的「最短」不同），流级 `DURATION` 缺失时补测视频流自身时长（失败回退容器时长），帧率取输入最大有效值并限制 1–120 且不超过 60；`videoStartOffset` 仅来自日志流级 `start` 元数据，常见 MP4 缺省为 0（已知限制）；错误文案为「视频拼贴功能支持 2–4 个视频」（飞剪无空格 `2-4`）并附带当前数量；取消时清理本次已生成成品与新建空文件夹（飞剪保留已完成项）；不复制文案到剪贴板，不新增权限 / 命令 / 关键词；透明视频编码（HEVC alpha 与 ProRes 4444 回退）、HDR 转 SDR 试编、真实 ffmpeg 套壳流程与 Canvas 壳图绘制的真机效果均待验证，详见 `docs/modules/frame.md`。
-- 运镜 v1 仅 macOS；随包 Swift 程序 `sidecar-yunjing` 需在开发机用 Xcode 命令行工具编译并复制为 `src-dashou/binaries/yunjing-macos-arm64`（用户运行期无需编译、无需安装 ffmpeg；二进制被 `.gitignore` 忽略不提交）；CLI 已移除 `--ffmpeg` 选项（传入报「不认识的选项 --ffmpeg」，属不兼容变更）。透明成片由 AVAssetWriter 写 ProRes 4444 `.mov`、体积明显大于普通 mp4，色彩标签 / 播放器兼容性、剪辑软件导入与真实 Metal 渲染体验仍待真机验证；`--samples 16` 默认采样下 1080p 的渲染耗时未实测；取景器是 CSS 3D 对齐投影（无真实景深 / 运动模糊与多层光影），仅用于预览镜头轨迹与重点框；多文件输入时取景器只显示第一个可读文件，其余靠出片时各自分析；无 Metal 提示、10 种样式全量出片、真机交互与打包收集均待验证，详见 `docs/modules/motion.md`。
+- 运镜随包程序按平台两套实现：macOS 为 `sidecar-yunjing/` Swift（SceneKit + Metal 渲染、AVAssetWriter 写 H.264 `.mp4` / 透明 ProRes 4444 `.mov`，不依赖外部 ffmpeg）；Windows 为 `sidecar-yunjing-win/` C++17（Direct3D 11 + WIC 渲染、外部 ffmpeg 编码，宿主通过 `plugin:ffmpeg|paths` 提供工具路径，ffprobe 缺失时用 `ffmpeg -i` 日志兜底）。两套均需开发机编译并复制到 `src-dashou/binaries/yunjing-<platform>-<arch>`（macOS 用 Xcode 命令行工具，Windows 用 MSVC + CMake 并在 Windows 上构建；用户运行期无需编译；二进制被 `.gitignore` 忽略不提交）。CLI 已移除 `--ffmpeg` 选项（传入报「不认识的选项 --ffmpeg」，属不兼容变更）。macOS 透明成片由 AVAssetWriter 写 ProRes 4444 `.mov`、体积明显大于普通 mp4，色彩标签 / 播放器兼容性、剪辑软件导入与真实 Metal 渲染体验仍待真机验证；`--samples 16` 默认采样下 1080p 的渲染耗时未实测；Windows 版 C++ 编译、D3D/WIC 渲染、宿主路径注入与真实出片尚未在 Windows 实机验证；取景器是 CSS 3D 对齐投影（无真实景深 / 运动模糊与多层光影），仅用于预览镜头轨迹与重点框；多文件输入时取景器只显示第一个可读文件，其余靠出片时各自分析；无 Metal 提示、10 种样式全量出片、真机交互与打包收集均待验证，详见 `docs/modules/motion.md`。
 - 审片 v1 不调用 AI、不新增模型；口播敏感说法复用 `asr` 模型包与 sidecar，模型未就绪时记「口播没查」不阻断其它检查；转写行用整句文本与首词开始时间（飞剪用 `punctuated` 与行级 start）；取消正在审的批次会清空本批条目（飞剪保留条目仅重置阶段）；HDR 在实现中按参考 Dart 归为能修级，只有信息级问题（如横屏）时按钮显示「好的」而非禁用修正按钮；跳过项与单击时间预览未实现（P2）；敏感词通知、修正确认与设置均为页面内弹窗；真机 ffmpeg 日志样本、真实 ASR 推理 / 补听、多段 `concat` / HDR / 音量滤镜出片、`-/filter_complex` 兼容回退与取消清理均待真机验证，详见 `docs/modules/review.md`。
 - 音量统一、降噪处理视频时保留原画面轨、只替换音轨；音轨编码为 AAC 256k。
 
@@ -383,9 +383,13 @@ pnpm exec dashou-plugin dev --mock
 
 默认地址 `http://localhost:5227`。
 
-### 构建 sidecar 并放到工程里
+### 构建随包程序并放到工程里
 
-打包时 `pnpm plugin:build` 会自动先编译两个随包程序并复制产物；单独重建 Rust 可运行：
+打包前会先构建对应平台的随包程序并复制产物：macOS 走 `pnpm build:sidecars`（Rust 通用程序 + Swift 运镜），
+Windows 走 `pnpm build:sidecars:win`（Rust 通用程序 + C++ 运镜）。原通用的 `plugin:build` 已移除，改为
+`plugin:build:mac` / `plugin:build:win`。
+
+单独重建 Rust 通用程序（macOS）：
 
 ```bash
 pnpm build:sidecar
@@ -398,6 +402,10 @@ cargo build --release --manifest-path sidecar/Cargo.toml --locked
 cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separate-macos-arm64
 ```
 
+Windows 版由 `pnpm build:sidecars:win` 用
+`cargo build --release --manifest-path sidecar/Cargo.toml --locked --target x86_64-pc-windows-msvc`
+构建并复制为 `src-dashou/binaries/qingjian-separate-windows-x64.exe`（脚本拒绝在非 Windows 上运行）。
+
 同一个随包程序 `qingjian-separate` 同时承载人声分离（默认参数）、降噪（`denoise` 子命令，
 `sidecar/src/denoise.rs`）、说话占比识别（`vad` 子命令，`sidecar/src/vad.rs`，silero VAD）与去口误
 识别（`asr` 子命令，`sidecar/src/asr.rs`，silero VAD + Paraformer + 标点模型）。
@@ -406,9 +414,9 @@ cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separat
 在 `.gitignore` 中，不提交；改 Rust 后可运行 `cargo test --release`（当前 14 项：`asr` 7 + `denoise` 3 +
 `vad` 4）。
 
-### 构建运镜随包程序（sidecar-yunjing）
+### 构建运镜随包程序（sidecar-yunjing / sidecar-yunjing-win）
 
-单独重建可运行：
+macOS 版单独重建可运行：
 
 ```bash
 pnpm build:yunjing
@@ -421,11 +429,25 @@ swift build -c release --package-path sidecar-yunjing
 cp sidecar-yunjing/.build/release/yunjing src-dashou/binaries/yunjing-macos-arm64
 ```
 
-运镜是独立的 SwiftPM 包（`swift-tools-version:5.9` 工具链，本机 Swift 6 编译），渲染用 SceneKit + Metal，编码用 AVFoundation `AVAssetWriter`
-（不透明 H.264 `.mp4` 带 bt709 标签、透明 ProRes 4444 `.mov`），不依赖外部 ffmpeg；需要本机 Xcode
-命令行工具（`/usr/bin/swift`）才能编译，**仅开发机构建需要**，用户运行期不需要编译。`sidecar-yunjing/.build/`
-与 `src-dashou/binaries/yunjing-*` 都在 `.gitignore` 中，不提交。CLI 协议（`plan` / `preview` / `render`）、
-AVAssetWriter 与原 ffmpeg 版的差异、spike 验证结果与未验证项见 `docs/modules/motion.md`。
+macOS 运镜是独立的 SwiftPM 包（`swift-tools-version:5.9` 工具链，本机 Swift 6 编译），渲染用 SceneKit + Metal，
+编码用 AVFoundation `AVAssetWriter`（不透明 H.264 `.mp4` 带 bt709 标签、透明 ProRes 4444 `.mov`），
+不依赖外部 ffmpeg；需要本机 Xcode 命令行工具（`/usr/bin/swift`）才能编译，**仅开发机构建需要**，用户运行期
+不需要编译。`sidecar-yunjing/.build/` 与 `src-dashou/binaries/yunjing-*` 都在 `.gitignore` 中，不提交。
+CLI 协议（`plan` / `preview` / `render`）、AVAssetWriter 与旧 ffmpeg 版的差异、spike 验证结果与未验证项见
+`docs/modules/motion.md`。
+
+Windows 版由 `pnpm build:sidecars:win` 构建（`node scripts/build-sidecars.mjs`）：
+
+```bash
+cmake -S sidecar-yunjing-win -B sidecar-yunjing-win/build -A x64
+cmake --build sidecar-yunjing-win/build --config Release --target yunjing
+```
+
+脚本把产物复制为 `src-dashou/binaries/yunjing-windows-x64.exe`。工程为 C++17 + Direct3D 11 + WIC +
+外部 ffmpeg / ffprobe（`CMakeLists.txt` 链接 `d3d11 dxgi d3dcompiler windowscodecs ole32 shell32`），
+需要 Windows 与 MSVC 工具链，**不能在 macOS 上编译**；脚本在非 Windows 平台直接报错。CLI 协议与 macOS 版一致
+（`plan | preview | render`），工具路径按环境变量 `YUNJING_FFMPEG` / `YUNJING_FFPROBE` → 程序同目录 → PATH 查找；
+没有 ffprobe 时用 `ffmpeg -i` 日志解析兜底。Windows 版尚未实机编译与验证，细节见 `docs/modules/motion.md`。
 
 开发流程：
 
@@ -435,15 +457,25 @@ AVAssetWriter 与原 ffmpeg 版的差异、spike 验证结果与未验证项见 
 
 ### 打包
 
+macOS：
+
 ```bash
-pnpm plugin:build --target macos-arm64
+pnpm plugin:build:mac
 ```
 
-`plugin:build` 会先通过 `pnpm build:sidecars` 依次编译 Rust sidecar（cargo）与运镜 Swift 程序，
-把产物复制到 `src-dashou/binaries/`，再执行 `dashou-plugin build` 构建前端并生成安装包。
-产物在 `src-dashou/dashou-dist/com.dashou.qingjian-<version>-macos-arm64.dsp`（以及解包目录）；
-CLI 会选中 `binaries/qingjian-separate-macos-arm64`，重命名为 `binaries/qingjian-separate` 并补执行位；
-按 `bundle.externalBin` 也会打包运镜的 `binaries/yunjing-macos-arm64`（重命名为 `binaries/yunjing` 并补执行位）。
+Windows（在 Windows 上执行）：
+
+```bash
+pnpm plugin:build:win
+```
+
+`plugin:build:mac` / `plugin:build:win` 会先通过 `pnpm build:sidecars` / `pnpm build:sidecars:win` 编译对应平台的
+Rust 通用程序与运镜随包程序并复制产物到 `src-dashou/binaries/`，再执行 `dashou-plugin build --target macos-arm64`
+或 `--target windows-x64` 构建前端并生成安装包。产物在
+`src-dashou/dashou-dist/com.dashou.qingjian-<version>-macos-arm64.dsp` /
+`com.dashou.qingjian-<version>-windows-x64.dsp`（以及解包目录）；CLI 按目标平台选取
+`qingjian-separate-<platform>-<arch>` 与 `yunjing-<platform>-<arch>` 变体，并按 `bundle.externalBin`
+收集为包内随包程序。
 
 ## 文档
 

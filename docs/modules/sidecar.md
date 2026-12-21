@@ -221,8 +221,10 @@ mkdir -p src-dashou/binaries
 cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separate-macos-arm64
 ```
 
-`pnpm plugin:build --target macos-arm64` 会先自动执行 `pnpm build:sidecars`（Rust sidecar + 运镜 Swift）
-再打包整个项目。
+打包脚本按平台区分（原 `pnpm plugin:build` 已移除）：macOS 执行 `pnpm plugin:build:mac`，会先跑
+`pnpm build:sidecars`（Rust sidecar + 运镜 Swift）再打包；Windows 执行 `pnpm plugin:build:win`，会先跑
+`pnpm build:sidecars:win`（Rust `x86_64-pc-windows-msvc` + 运镜 C++17，须在 Windows 上构建）再打
+`windows-x64` 包。
 
 - 只依赖本机 `cargo` 与 Apple 工具链；本机是 `aarch64-apple-darwin`，产出直接是 arm64。人声分离、
   降噪、说话占比与去口误识别在同一个二进制内（`mod denoise; mod vad; mod asr;`），无需额外产物或
@@ -246,7 +248,10 @@ cp sidecar/target/release/qingjian-separate src-dashou/binaries/qingjian-separat
 - Linux x64/arm64：`qingjian-separate-linux-x64` / `qingjian-separate-linux-arm64`
 
 同时更新 `plugin.json` 的 `platforms`、`build` 与 `bundle.externalBin` 说明，并分别执行
-`pnpm plugin:build --target <platform>-<arch>`。
+`pnpm plugin:build:mac`（`--target macos-arm64`）/ `pnpm plugin:build:win`（`--target windows-x64`）；
+Windows 两个随包程序（`qingjian-separate-windows-x64.exe`、`yunjing-windows-x64.exe`）当前由
+`build:sidecars:win` 在 Windows 上构建，其他目标需先手动构建对应变体再执行
+`pnpm exec dashou-plugin build --target <platform>-<arch>`。
 
 ## 调试提示
 

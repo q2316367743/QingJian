@@ -123,7 +123,7 @@ QingJian/
 │   │   └── rules.test.ts / probe.test.ts / collect.test.ts  规则测试（16 项）、探测与时长（2 项）、收集 / 重做缓存 / 结果标题（3 项）
 │   ├── features/motion/             运镜规则与流程（详见 motion.md）
 │   │   ├── rules.ts                 样式 / 幅度 / 曲线 / 外观表与默认值、点重点与重排、命名与冲突、时长 / 进度 / 错误结论、preview JSON 解析、小图帧序号
-│   │   ├── sidecar.ts / prepare.ts  `MotionSidecar` 启动 `binaries/yunjing`（按 pid 收事件、进度行、取消 kill）；预览流水线（plan / preview / 6fps 小图抽取 / 按需取单帧 / 过期临时目录清理）
+│   │   ├── sidecar.ts / prepare.ts  `MotionSidecar` 启动 `binaries/yunjing`（按 pid 收事件、进度行、取消 kill；Windows 运行前经宿主 `ctx.ffmpeg.paths()` 注入工具路径环境变量）；预览流水线（plan / preview / 6fps 小图抽取 / 按需取单帧 / 过期临时目录清理）
 │   │   ├── output.ts / settings.ts / reveal.ts  保存位置白名单、选项持久化、结果白名单与访达显示
 │   │   ├── service.ts / ipc.ts / module.ts  MotionService 状态 / 锁定 / 事件节流、`motion*` API 转调与 `MotionModule` 装配
 │   │   └── rules.test.ts            规则测试（11 项）
@@ -141,9 +141,12 @@ QingJian/
 │   ├── binaries/                    qingjian-separate-* 与 yunjing-* 变体（gitignore）
 │   └── ui/、dashou-dist/            生成物，不手改
 ├── sidecar/                         Rust 随包程序：src/main.rs（人声分离）、src/denoise.rs（降噪）、src/vad.rs（说话占比）、src/asr.rs（去口误与字幕识别）
-├── sidecar-yunjing/                 SwiftPM 随包程序 yunjing（swift-tools-version 5.9 工具链，本机 Swift 6 编译，AVAssetWriter 编码，详见 motion.md）
+├── sidecar-yunjing/                 macOS SwiftPM 随包程序 yunjing（swift-tools-version 5.9 工具链，本机 Swift 6 编译，AVAssetWriter 编码，详见 motion.md）
 │   ├── Package.swift
 │   └── Sources/yunjing/             Analyze / Choreo / Focus / Media / Motion / Plan / Stage / Render / main.swift
+├── sidecar-yunjing-win/             Windows C++17 随包程序 yunjing（CMake + MSVC，Direct3D 11 + WIC 渲染，外部 ffmpeg/ffprobe，media_probe 日志兜底，详见 motion.md）
+│   ├── CMakeLists.txt
+│   └── src/                         main / analyze / focus / json / media / media_probe / motion / plan / process / render / resample / stage
 └── docs/
 ```
 
@@ -437,7 +440,7 @@ QingJian/
   智能校对消息 / 解析 / 确定性校验 / 应用 / 校对记录），`features/filter/asr.ts` 与字幕流程共用；`features/subtitle/` 为字幕探测与抽 PCM、sidecar 识别、规则整理、可选 AI 校对（记录标题只写「AI 校对」）、
   独占目录导出与取消清理、严格 UTF-8 口播稿读取、运行快照与异步状态复查、`contracts/media.ts` 共享音频扩展名、设置持久化、状态视图与 `ipc.ts` 转调，详见 [subtitle.md](subtitle.md)。
 - `features/frame/`、`contracts/frame.ts` 与 `contracts/frame-phone*.ts`：加壳规则（17 款机型 / 配色 / 布局、横放换算、圆角蒙版与单图 / 单视频 / 图片拼贴 / 视频拼贴滤镜与编码参数、透明编码探测与 ProRes 4444 回退、HDR 识别与转 SDR 试编、压缩循环、布局 / 像素上限 / 命名 / 冲突编号）、壳图校验保存与运行前检查、圆角遮罩缓存、视频探测与流时长补测（复用 `features/shared/videoDuration.ts`）、保存位置与显示白名单、`protect.phone` 记忆、源路径重做缓存与结果标题纯逻辑、`FrameService`（状态 / 锁定 / 进度 / 取消清理 / `qj:frame`）与 `FrameModule` / `ipc.ts` 转调；详见 [frame.md](frame.md)。
-- `features/motion/` 与 `contracts/motion.ts`：运镜规则（10 种样式 / 3 档幅度 / 6 种曲线与自动映射 / 3 种外观、默认侧滑 / 轻 / 自动 / 深色、截图时长、截图点重点与最多 6 处 / 框与 zoom 夹取、命名 `原名_运镜_样式.mp4`（透明 `.mov`）与冲突 `_1`…、总进度折算、错误结论映射（含尺寸不支持与写盘失败）、`preview` JSON 严格解析、按需小图帧序号（preview 帧号换算成片帧号后查 `timeMap`）、取景器浮起层按原 focus 索引配对、`probe` 判定与截图标尺）、`MotionSidecar` 启动 `binaries/yunjing`（`ctx.shell.spawn`，按 pid 收事件、`分析` / `进度` 行解析与取消 kill）、预览流水线（录屏 `plan` + 宿主 ffmpeg 抽 6fps 960 宽小图 + `preview`；截图 `--still` 摆正与读回，未产出摆正 PNG 时统一 ffmpeg 抽首帧缩到最长边 1600；改选项 / 点重点 `--plan` / `--retime` 重排并在失败时回滚方案；单帧按需读取；1 天前临时目录清理）、保存位置白名单与结果显示白名单、选项持久化、`MotionService`（可用性探测、冻结设置逐条 `render`、临时名写盘后原子改名、进度事件节流、取消与 `qj:motion`）与 `MotionModule` / `ipc.ts` 转调；详见 [motion.md](motion.md)。
+- `features/motion/` 与 `contracts/motion.ts`：运镜规则（10 种样式 / 3 档幅度 / 6 种曲线与自动映射 / 3 种外观、默认侧滑 / 轻 / 自动 / 深色、截图时长、截图点重点与最多 6 处 / 框与 zoom 夹取、命名 `原名_运镜_样式.mp4`（透明 `.mov`）与冲突 `_1`…、总进度折算、错误结论映射（含尺寸不支持与写盘失败）、`preview` JSON 严格解析、按需小图帧序号（preview 帧号换算成片帧号后查 `timeMap`）、取景器浮起层按原 focus 索引配对、`probe` 判定与截图标尺）、`MotionSidecar` 启动 `binaries/yunjing`（`ctx.shell.spawn`，按 pid 收事件、`分析` / `进度` 行解析与取消 kill；Windows 运行前经宿主 `ctx.ffmpeg.paths()` 注入 `YUNJING_FFMPEG` / `YUNJING_FFPROBE`）、预览流水线（录屏 `plan` + 宿主 ffmpeg 抽 6fps 960 宽小图 + `preview`；截图 `--still` 摆正与读回，未产出摆正 PNG 时统一 ffmpeg 抽首帧缩到最长边 1600；改选项 / 点重点 `--plan` / `--retime` 重排并在失败时回滚方案；单帧按需读取；1 天前临时目录清理）、保存位置白名单与结果显示白名单、选项持久化、`MotionService`（可用性探测、冻结设置逐条 `render`、临时名写盘后原子改名、进度事件节流、取消与 `qj:motion`）与 `MotionModule` / `ipc.ts` 转调；详见 [motion.md](motion.md)。
 - `features/review/` 与 `contracts/review.ts`：审片规则（日志解析与片段合并、声音 / 开头 / 停顿 / 结尾 / 文件信息 / 画面问题与阈值分组、5 类敏感词 + 例外 + 效果承诺正则 + 忽略词、`ReviewFix` 切段 / 声音滤镜 / HDR 转 BT.709 / 编码与拷贝白名单 / 元数据清理 / 多段滤镜脚本 / `-/filter_complex` 及回退、命名 `原名_审过.ext` 与冲突 `_1`…）、探测（显示宽高旋转取偶、帧率 / 码率 / 色彩 / 说明信息，缺失留 null）、并发声音与开头结尾测量（没查成记 `missed`）、口播 ASR（`noModel` / 失败 / 补听）、修正流水线（原子写、失败与取消清理、修后复查保留口播与低画质）、保存位置白名单（默认桌面）、结果显示白名单（单条文件 / 多条文件夹）、敏感词设置持久化、`ReviewService`（状态 / 锁定 / 进度 / 取消 / `qj:review`）与 `ReviewModule` / `ipc.ts` 转调；详见 [review.md](review.md)。
 - `features/shared/asrClient.ts` / `asrArgs.ts`：过滤与字幕共用的 ASR 客户端（解析转写 JSON、抽 16k 单声道 PCM、调 sidecar `asr`）与音频参数，详见 [asr.md](asr.md)。
 - `model.ts` / `model-cache.ts` / `model-defs.ts`：四个模型包（`separate` / `denoise` / `vad` / `asr`）的
@@ -456,7 +459,11 @@ QingJian/
 
 ## ffmpeg 桥
 
-core 没有 ffmpeg 命名空间，只通过宿主 `plugin:ffmpeg|run` / `plugin:ffmpeg|kill` 在窗口侧执行。
+core 通过宿主只读接口 `plugin:ffmpeg|paths`（宿主 `ctx.ffmpeg.paths()`，超时 10 分钟）取得已配置 / 已下载的
+`ffmpeg` 与可选 `ffprobe` 路径（复用现有 ffmpeg 下载会话，不执行进程、不触发下载），当前仅用于 Windows 运镜
+随包程序的 `YUNJING_FFMPEG` / `YUNJING_FFPROBE` 环境变量注入；实际 ffmpeg 执行仍通过宿主
+`plugin:ffmpeg|run` / `plugin:ffmpeg|kill` 在窗口侧完成。旧宿主没有 `ctx.ffmpeg` 时运镜按空环境继续，
+依赖随包程序自身同目录 / PATH 查找。
 
 ### core 侧 `FfmpegBridge`（`src-dashou/ffmpeg.ts`）
 
@@ -492,14 +499,14 @@ core 通过 `ctx.shell.spawn('binaries/qingjian-separate', args, {})` 启动随�
 core 起进程时事件里的 `runId` 是空串，因此 `SidecarTool` 一律按 `pid` 匹配，并缓存 `spawn` 返回 pid
 之前早到的事件（最多 64 条）；stdout 解析 `PROGRESS <0..1>` 与预留的 `LOG <文本>` 行；stderr 逐行累积，
 按 UTF-8 字节上限 8 KB 保留尾部（裁掉开头时跳过残缺多字节字符）。`spawn` 失败时向日志写真实错误，向界面抛出「音频组件不可用，请重新安装轻剪。」（RL-08 /
-RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `binaries/yunjing`（Swift，见 `sidecar-yunjing/`）：`MotionSidecar` 同样按 pid 匹配事件并缓存早到事件，stdout 按行识别 `分析 0.x` / `进度 0.x`，其余行作为 JSON 或日志返回；`probe()` 启动时跑 `--help`（6 秒超时，退出码 2 且 stderr 含「运镜」「用法」判可用，取消 / 超时 / 输出不符判不可用）。构建与编码差异见 [motion.md](motion.md)。
+RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `binaries/yunjing`（macOS 为 Swift `sidecar-yunjing/`，Windows 为 C++17 `sidecar-yunjing-win/`）：`MotionSidecar` 同样按 pid 匹配事件并缓存早到事件，stdout 按行识别 `分析 0.x` / `进度 0.x`，其余行作为 JSON 或日志返回；`probe()` 启动时跑 `--help`（6 秒超时，退出码 2 且 stderr 含「运镜」「用法」判可用，取消 / 超时 / 输出不符判不可用，不查询宿主工具路径也不触发下载）；Windows 正式运行前动态读取 `ctx.ffmpeg`（当前 SDK 类型未含该成员）调 `paths()` 注入工具环境变量，失败给纯中文结论。构建与编码差异见 [motion.md](motion.md)。
 
 ## 权限清单（`plugin.json`）
 
 版本号为 `1.1.1`；整理阶段在 `core-base` 新增 AI 复核所需的最小权限 `ai:allow-chat` 与
 `ai:allow-models`（窗口不直接调用 AI），并补充描述与「整理 / 素材整理 / 去重 / 归档」等关键词；机位阶段新增系统播放器所需
 `opener:allow-open-path`（未写 scope，用于试听与打开对齐检查）；水印模块不新增权限、命令或关键词；字幕阶段在 `main-ui` 新增
-`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；加壳、运镜与审片模块不新增权限、命令或关键词（运镜仅在 `bundle.externalBin` 追加 `binaries/yunjing`；审片复用 ffmpeg 桥与 `asr` sidecar / 模型）；其余复用已有权限：
+`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；加壳、运镜与审片模块不新增插件权限、命令或关键词（运镜在 `bundle.externalBin` 声明 `binaries/yunjing`，Windows 通过宿主 `ctx.ffmpeg.paths()` 取得工具路径，复用宿主 ffmpeg 配置 / 下载会话且不新增权限；审片复用 ffmpeg 桥与 `asr` sidecar / 模型）；其余复用已有权限：
 
 - `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`、`clipboard-manager:allow-write-text`。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
@@ -508,7 +515,7 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 - core-base 不写 capability 的 `shell` 白名单：core 侧 `ctx.shell.spawn` 不受该白名单约束，
   随包程序名称命中 `bundle.externalBin` 即按随包程序解析；当前 SDK 校验能力声明时也未传入
   `bundle.externalBin`，写了反而会被误判为未声明。
-- `bundle.externalBin` 声明 `binaries/qingjian-separate` 与 `binaries/yunjing`（前者同一个二进制含 `denoise`、`vad` 与 `asr` 子命令，无需新增条目；后者是运镜的 Swift 随包程序，产物 `yunjing-macos-arm64` 由开发机编译，见 [motion.md](motion.md)）；模型不进包，运行时下载到 `ctx.paths.data/models/sound-v1/`。
+- `bundle.externalBin` 声明 `binaries/qingjian-separate` 与 `binaries/yunjing`（前者同一个二进制含 `denoise`、`vad` 与 `asr` 子命令，无需新增条目；后者是运镜随包程序，macOS 产物 `yunjing-macos-arm64` / Windows 产物 `yunjing-windows-x64.exe` 均由开发机在对应平台编译，见 [motion.md](motion.md)）；模型不进包，运行时下载到 `ctx.paths.data/models/sound-v1/`。
 - `csp`：`img-src 'self' plugin: data: blob:; worker-src blob:`（转换的 pdf.js worker 以 Blob URL 启动，
   已由 `worker-src blob:` 满足；转换模块不新增权限）。
 
@@ -516,7 +523,7 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 
 - `package.json` scripts：`dev`（vite）、`build`（`vue-tsc -b && vite build`）、`typecheck`
   （`vue-tsc -b`）、`test`（`node --test` 依次跑密音、转换、整理、过滤、分割、混剪、机位、水印、字幕、加壳、运镜、审片与模型缓存 41 个测试文件）、
-  `preview`、`plugin:dev`、`plugin:build`。依赖新增窗口侧动态加载的 `pdfjs-dist` 与 `pdf-lib`。
+  `preview`、`plugin:dev`、`build:sidecar`、`build:yunjing`、`build:sidecars`、`build:sidecars:win`、`plugin:build:mac`、`plugin:build:win`（原通用 `plugin:build` 已移除；Windows 随包程序由 `build:sidecars:win` 在 Windows 上构建）。依赖新增窗口侧动态加载的 `pdfjs-dist` 与 `pdf-lib`。
 - `tsconfig.dashou.json`：`composite`、`emitDeclarationOnly`，`rootDir` 为 `src-dashou`、输出到
   `node_modules/.cache/tsbuild/dashou`，开启 `allowImportingTsExtensions`（配合 `node --test` 直接
   运行带 `.ts` 后缀导入的 TS 规则文件），`exclude` 掉 `dashou-dist` / `ui` 生成物。
@@ -543,7 +550,7 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
   响度解析与达标边界与滤镜参数、分离解码编码参数、降噪声道与参数、sidecar 参数、探针解析、错误映射、
   下载归属、原子写；详见 `sound.md`、[convert.md](convert.md)、[organize.md](organize.md) 与 [split.md](split.md)。
 - 浏览器 mock 验证：`pnpm exec dashou-plugin dev --mock`（默认 `http://localhost:5227`），UI 在浏览器
-  预览、core 的 Node 照常执行；真实 ffmpeg / sidecar / 宿主 AI / 剪贴板写入流程以真机为准（字幕尚未做真实 ASR 推理、宿主 AI 与剪贴板权限验证，见 [subtitle.md](subtitle.md)；加壳的 Canvas 壳图绘制 / 上传与透明编码、HDR 转换尚未做真机验证，见 [frame.md](frame.md)；运镜的 Swift sidecar 已用命令行验证 `--help`/`--ffmpeg`/`plan`/`preview`/`render` 与透明 alpha、只读目录错误映射，但真机宿主交互、无 Metal 提示、10 种样式全量出片与打包收集尚未验证，见 [motion.md](motion.md)；审片的真机 ffmpeg 日志样本、真实 ASR 推理 / 补听、多段 `concat` / HDR / 音量滤镜出片、`-/filter_complex` 兼容回退与取消清理尚未验证，见 [review.md](review.md)）。
+  预览、core 的 Node 照常执行；真实 ffmpeg / sidecar / 宿主 AI / 剪贴板写入流程以真机为准（字幕尚未做真实 ASR 推理、宿主 AI 与剪贴板权限验证，见 [subtitle.md](subtitle.md)；加壳的 Canvas 壳图绘制 / 上传与透明编码、HDR 转换尚未做真机验证，见 [frame.md](frame.md)；运镜的 macOS Swift sidecar 已用命令行验证 `--help`/`--ffmpeg`/`plan`/`preview`/`render` 与透明 alpha、只读目录错误映射，但真机宿主交互、无 Metal 提示、10 种样式全量出片与打包收集尚未验证；Windows C++ 版尚未在 Windows 编译与验证，见 [motion.md](motion.md)；审片的真机 ffmpeg 日志样本、真实 ASR 推理 / 补听、多段 `concat` / HDR / 音量滤镜出片、`-/filter_complex` 兼容回退与取消清理尚未验证，见 [review.md](review.md)）。
 
 ## 排障
 
@@ -564,6 +571,6 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 | 机位读声音 / 出片 / 试听失败 | core 日志 `机位探测失败：…`、`机位读声音失败（…）`、`机位渲染失败（…）`、`机位拼屏失败：…`、`机位出文件失败（准备 / 存放位置 / 出文件 / 行名）：…`、`机位试听失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测、解码、逐行渲染与拼屏都走宿主 ffmpeg）；结果弹窗失败项与页面横幅；字体 / `xstack` / 试听打开权限与降级细节见 `camera.md` |
 | 字幕识别 / 校对 / 导入失败或没生成文件 | core 日志 `字幕识别失败：…`、`字幕智能校对失败：…`、`字幕导入口播稿失败：…`、`读取字幕设置失败：…`、`保存字幕设置失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测与抽 PCM 走宿主 ffmpeg）；`asr` 模型包是否就绪与 sidecar `asr` 子命令；窗口是否声明 `clipboard-manager:allow-write-text`（自动复制失败不阻断导出，结果卡仍可点复制）；`ctx.ai.chat` 仅发送文字，未配置 / 失败按识别结果导出并提示；细节见 `subtitle.md` |
 | 水印预览 / 出片失败 | core 日志 `水印任务失败：…`、日志回调里的 `ffmpeg 退出码 …`；`qj:ffmpeg-run` 是否到达窗口（探测、预览抽帧与成片渲染走宿主 ffmpeg）；窗口生成的覆盖图是否通过 `watermarkPutOverlay` 写入并带正确 key；结果弹窗失败项与页面横幅；HDR / 编码回退 / 预设持久化细节见 `watermark.md` |
-| 运镜不可用 / 预览或出片失败 | `src-dashou/binaries/yunjing-macos-arm64` 是否存在且有执行位（开发机需在 `sidecar-yunjing` 下 `swift build -c release` 编译并复制）；core 日志 `运镜预览失败：…`、`运镜出片失败（…）`、`运镜任务失败：…`；`bundle.externalBin` 是否声明 `binaries/yunjing`；`qj:motion` 是否到达窗口（预览小图 / 分析进度 / 出片进度）；`plan` 是否可读输入与截图的 `--still` 摆正文件；详见 [motion.md](motion.md) |
+| 运镜不可用 / 预览或出片失败 | macOS：`src-dashou/binaries/yunjing-macos-arm64` 是否存在且有执行位（开发机需在 `sidecar-yunjing` 下 `swift build -c release` 编译并复制）；Windows：`src-dashou/binaries/yunjing-windows-x64.exe` 是否由 `pnpm build:sidecars:win` 产出、宿主 `ctx.ffmpeg.paths()` 是否返回有效 `ffmpeg`（`ffprobe` 可为空并走 `ffmpeg -i` 日志兜底）；core 日志 `运镜预览失败：…`、`运镜出片失败（…）`、`运镜任务失败：…`、`获取视频处理组件路径失败：…`、`运镜组件启动失败：…`；`bundle.externalBin` 是否声明 `binaries/yunjing`；`qj:motion` 是否到达窗口（预览小图 / 分析进度 / 出片进度）；`plan` 是否可读输入与截图的 `--still` 摆正文件；详见 [motion.md](motion.md) |
 | 加壳预览 / 出片失败 | core 日志 `加壳失败：…`、`保存壳图失败：…`、`图片加壳失败（…）`、`视频加壳失败（…）`；`qj:ffmpeg-run` 是否到达窗口（壳校验、圆角遮罩、单图 / 单视频 / 拼贴都走宿主 ffmpeg）；窗口 Canvas 壳图是否通过 `frameSaveFrame` 上传且尺寸匹配 `frames/<key>.png`；透明编码 / HDR 试编日志与回退、壳数据 `contracts/frame.ts`、细节见 `frame.md` |
 | 审片读不了 / 听口播失败 / 修正失败 | core 日志 `审片失败：…`、`审片听口播失败（…）`、`审片修正失败（…）`、`审片修正没有成功：…`、`审片修正任务失败：…`、`审片听口播失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测、声音 / 画面检查与修正都走宿主 ffmpeg）；`asr` 模型包是否就绪与 sidecar `asr` 子命令；`ffmpeg -i` 日志能否解析出时长与音视频流；`qj:review` 是否到达窗口（阶段 / 进度 / 条目）；保存位置与显示白名单、复查与回退细节见 [review.md](review.md) |
