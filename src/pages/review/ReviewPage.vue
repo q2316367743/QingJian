@@ -99,15 +99,26 @@
                     修好 {{ fixCount }} 处
                   </t-button>
                   <t-button v-else-if="fixable > 0" variant="outline" disabled>一处都没勾</t-button>
-                  <t-button v-else variant="outline" @click="back">好的</t-button>
+                  <t-button
+                    variant="outline"
+                    title="清空当前审片"
+                    :disabled="busy"
+                    @click="clearReview"
+                  >
+                    清空
+                  </t-button>
                 </template>
-                <t-button
-                  v-else-if="state.phase === 'fixed'"
-                  variant="outline"
-                  @click="reveal()"
-                >
-                  在文件夹中显示
-                </t-button>
+                <template v-else-if="state.phase === 'fixed'">
+                  <t-button variant="outline" @click="reveal()">在文件夹中显示</t-button>
+                  <t-button
+                    variant="outline"
+                    title="清空当前审片"
+                    :disabled="busy"
+                    @click="clearReview"
+                  >
+                    清空
+                  </t-button>
+                </template>
               </div>
             </section>
           </template>
@@ -183,6 +194,7 @@ const {
   saveWords,
   closeWords,
   stop,
+  clearReview,
   pickOutput,
   resetOutput,
   reveal,

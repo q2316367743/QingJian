@@ -27,6 +27,9 @@ export function reviewCenter(service: ReviewService) {
     reviewCancel(): void {
       service.cancel()
     },
+    reviewClear(): void {
+      service.clear()
+    },
     reviewToggle(input: ReviewToggleInput): void {
       service.toggle(input)
     },

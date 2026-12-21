@@ -162,6 +162,35 @@ test('服务口播开关：关掉后收起口播没查，重新打开后补听',
   }
 })
 
+test('服务清空：清掉当前条目回到空态，保留口播设置并能审下一批', async () => {
+  const env = await createEnv()
+  try {
+    await env.service.collectPaths({ paths: [env.files.a] })
+    await waitIdle(env.service)
+    await env.service.setWords({ enabled: false, ignored: ['最'] })
+
+    env.service.clear()
+    const cleared = env.service.state()
+    assert.equal(cleared.phase, 'idle')
+    assert.equal(cleared.running, false)
+    assert.equal(cleared.progress, 0)
+    assert.equal(cleared.message, '')
+    assert.deepEqual(cleared.items, [])
+    assert.equal(cleared.wordsOn, false)
+    assert.deepEqual(cleared.ignored, ['最'])
+    assert.equal(env.emitted.at(-1)?.phase, 'idle')
+    assert.equal(env.emitted.at(-1)?.items.length, 0)
+
+    const next = await env.service.collectPaths({ paths: [env.files.b] })
+    assert.equal(next.added, 1)
+    await waitIdle(env.service)
+    assert.equal(env.service.state().phase, 'reviewed')
+    assert.equal(env.service.state().items[0].name, 'b.wav')
+  } finally {
+    await env.cleanup()
+  }
+})
+
 test('服务口播开关：关掉后收起口播没听成', async () => {
   const env = await createEnv({ asrReady: true, spawnFails: true })
   try {

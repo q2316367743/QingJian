@@ -135,6 +135,15 @@ export class ReviewService {
     this.controller?.abort()
   }
 
+  clear(): void {
+    this.assertIdle()
+    this.items = []
+    this.phase = 'idle'
+    this.progress = 0
+    this.message = ''
+    this.emit(true)
+  }
+
   toggle(input: ReviewToggleInput): void {
     this.assertIdle()
     const kind = input?.kind

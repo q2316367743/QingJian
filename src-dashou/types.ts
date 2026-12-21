@@ -419,6 +419,7 @@ export type Api = {
   reviewCollectPaths: (_ctx: unknown, input: ReviewPathsInput) => Promise<ReviewCollectResult>
   reviewRun: () => Promise<void>
   reviewCancel: () => Promise<void>
+  reviewClear: () => Promise<void>
   reviewToggle: (_ctx: unknown, input: ReviewToggleInput) => Promise<void>
   reviewSetWords: (_ctx: unknown, input: ReviewWordsInput) => Promise<void>
   reviewListenAgain: () => Promise<void>

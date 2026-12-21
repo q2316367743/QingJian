@@ -340,6 +340,9 @@ const plugin = definePluginApi({
     reviewCancel: async () => {
       getCenter().review.api.reviewCancel()
     },
+    reviewClear: async () => {
+      getCenter().review.api.reviewClear()
+    },
     reviewToggle: async (_ctx, input: ReviewToggleInput) => {
       getCenter().review.api.reviewToggle(input)
     },

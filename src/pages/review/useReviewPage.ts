@@ -181,6 +181,16 @@ export function useReviewPage() {
     }
   }
 
+  async function clearReview(): Promise<void> {
+    if (busy.value) return
+    try {
+      await store.clear()
+      selectedId.value = null
+    } catch (error) {
+      MessagePlugin.error(safeMessage(error))
+    }
+  }
+
   async function pickOutput(): Promise<void> {
     if (busy.value) return
     try {
@@ -286,6 +296,7 @@ export function useReviewPage() {
     saveWords,
     closeWords,
     stop,
+    clearReview,
     pickOutput,
     resetOutput,
     reveal,

@@ -300,6 +300,16 @@ export const useReviewStore = defineStore('review', () => {
     await api.reviewCancel()
   }
 
+  async function clear(): Promise<void> {
+    localBusy.value = true
+    try {
+      await api.reviewClear()
+      await refreshState()
+    } finally {
+      localBusy.value = false
+    }
+  }
+
   async function toggle(id: string, kind: ReviewKind): Promise<void> {
     await api.reviewToggle({ id, kind })
     await refreshState()
@@ -376,6 +386,7 @@ export const useReviewStore = defineStore('review', () => {
     collect,
     run,
     cancel,
+    clear,
     toggle,
     setWords,
     listenAgain,

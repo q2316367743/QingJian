@@ -5,9 +5,9 @@
 ## 入口与文件
 
 - 窗口页面：
-  - `src/pages/review/ReviewPage.vue`：标题栏与进度、空态拖放区、文件列表 / 详情切换、保存位置与底部操作区（修好 N 处 / 停止 / 在文件夹中显示）、修正确认与敏感词设置弹窗；组件 `ReviewListView.vue`、`ReviewDetail.vue`、`ReviewWordsCard.vue`、`ReviewResultCard.vue`、`ReviewModelCard.vue`、`FixDialog.vue`、`WordSettingsDialog.vue`。
+  - `src/pages/review/ReviewPage.vue`：标题栏与进度、空态拖放区、文件列表 / 详情切换、保存位置与底部操作区（修好 N 处 / 停止 / 清空 / 在文件夹中显示）、修正确认与敏感词设置弹窗；组件 `ReviewListView.vue`、`ReviewDetail.vue`、`ReviewWordsCard.vue`、`ReviewResultCard.vue`、`ReviewModelCard.vue`、`FixDialog.vue`、`WordSettingsDialog.vue`。
   - `src/pages/review/useReviewPage.ts` / `lib.ts` / `review.css`：页面编排与结论式文案（列表标题 / 进度 / 小签 / 行状态 / 通过行 / 原话引用 / 保存位置说明）、样式。
-  - `src/stores/review.ts`：订阅 `qj:review`、bootstrap、状态与条目归一化、列表选择与弹窗状态、选择 / 拖入 / 审片 / 勾选 / 忽略词 / 敏感词开关与忽略词同步 / 补听 / 保存位置 / 修正 / 停止 / 显示。
+  - `src/stores/review.ts`：订阅 `qj:review`、bootstrap、状态与条目归一化、列表选择与弹窗状态、选择 / 拖入 / 审片 / 勾选 / 忽略词 / 敏感词开关与忽略词同步 / 补听 / 保存位置 / 修正 / 停止 / 清空 / 显示。
 - core：
   - `src-dashou/contracts/review.ts`：共享类型（`ReviewItemView`、`ReviewState`、`ReviewIssue`、`ReviewWordHit`、`ReviewBootstrap`、各输入 / 结果契约与 `qj:review` 事件名 `REVIEW_EVENT`；敏感词 5 类顺序与中文标签）。
   - `src-dashou/features/review/probe.ts`：探测 `ffmpeg -hide_banner -i` 日志——`Duration`、音视频流、显示宽高（旋转转正、取偶）、fps、码率、编码、`color_transfer`、`Metadata:` 说明信息（键名小写，跳过 `duration` / `start` / `bitrate` / `stream` / `input` / `output` / `encoder` / `handler_name`；同名多行合并）；缺失留 `null` 不猜，没有视频行或宽高时视频字段全为 `null`；复用 `convert/probe.ts` 的 `parseConvertProbe` 处理旋转显示尺寸。
@@ -22,8 +22,8 @@
   - `src-dashou/features/review/listen.ts` / `listen-task.ts`：`reviewTranscriptLines` 把转写行转成（开始时间，整句）——优先行级 `text`，为空时用 words 文本拼接，时间取首词 `start`（无飞剪 `punctuated` 与行级 start）；`runListenTask` 逐条抽 PCM → sidecar `asr` → 写 `item.lines` 并刷新问题；ASR 模型未就绪（`asrPaths() === null`）记 `words: 'noModel'` 不阻断别的检查；单条失败记 `failed` 并记日志；取消时清掉未完成的 `pending` 为 `failed`。
   - `src-dashou/features/review/fix.ts` / `fix-task.ts`：`runReviewFix` 写临时滤镜脚本，经 `writeOutput` 原子写（临时名落盘后改名，失败 / 取消不留半成品）；`-/filter_complex` 不受支持时依次回退 `-filter_complex_script` 与（脚本 ≤ 8000 字的）内联 `-filter_complex`；进度回调、末 3 行日志；`runReviewFixTask` 逐条处理勾选项（占用已预留名与已存在文件），成功后 `recheckReviewItem` 自动复查，失败按条记录结论不中断其它文件；取消时删掉本次已生成成品并重置修正状态与 `after`；之前已修好的文件保留。
   - `src-dashou/features/review/output.ts` / `reveal.ts` / `settings.ts`：保存位置选择与白名单校验（默认桌面，桌面不存在回用户目录；`setOutput(null)` 改回默认）、`revealReviewOutput`（只允许本次成品：指定条目显示文件、只有一条成品显示文件、多条打开所在文件夹；路径经 `fsPolicy` 转结论）、设置持久化（`wordsOn` 与忽略词列表，读取 / 保存失败只记日志不阻断）。
-  - `src-dashou/features/review/state.ts` / `service.ts` / `ipc.ts` / `module.ts`：后台条目与对外视图（`chosenKinds` 去重、`publishable` 判定、未查成的检查项、`itemView` 不暴露真实路径）；`ReviewService` 状态 / 锁（运行中拒绝选择、勾选、改设置、改位置，提示「正在审片，请稍等。」）/ 拖入与选择后自动开审 / 并发任务追踪 / 取消 / 进度事件 120ms 节流 / 修正与补听 / `qj:review` 状态 emit；`reviewCenter` 转调 12 个 `review*` 方法；`ReviewModule` 装配在 `Center.review`。
-- 首页入口与公共改动：`src/router/index.ts` 增加 `/review`；`HomePage.vue` / `ModuleGrid.vue` 开放第 12 个模块「审片」（占位清零）；`types.ts` / `index.ts` / `center.ts` 注册 12 个 `review*` API、`ReviewBootstrap`、`EVENTS.REVIEW`；`plugin.json` 未改（版本保持 `1.1.1`，不新增权限 / 命令 / 关键词 / 模型），复用已有 ffmpeg 桥与 `asr` 模型包 / sidecar。
+  - `src-dashou/features/review/state.ts` / `service.ts` / `ipc.ts` / `module.ts`：后台条目与对外视图（`chosenKinds` 去重、`publishable` 判定、未查成的检查项、`itemView` 不暴露真实路径）；`ReviewService` 状态 / 锁（运行中拒绝选择、勾选、改设置、改位置，提示「正在审片，请稍等。」）/ 拖入与选择后自动开审 / 并发任务追踪 / 取消 / 清空（清掉条目回到 `idle`，保留保存位置、口播开关与忽略词）/ 进度事件 120ms 节流 / 修正与补听 / `qj:review` 状态 emit；`reviewCenter` 转调 13 个 `review*` 方法；`ReviewModule` 装配在 `Center.review`。
+- 首页入口与公共改动：`src/router/index.ts` 增加 `/review`；`HomePage.vue` / `ModuleGrid.vue` 开放第 12 个模块「审片」（占位清零）；`types.ts` / `index.ts` / `center.ts` 注册 13 个 `review*` API、`ReviewBootstrap`、`EVENTS.REVIEW`；`plugin.json` 未改（版本保持 `1.1.1`，不新增权限 / 命令 / 关键词 / 模型），复用已有 ffmpeg 桥与 `asr` 模型包 / sidecar。
 
 ## 问题与规则
 
@@ -65,6 +65,7 @@
   - 成品命名：`原名_审过.ext`（`.mp4/.mov/.m4v` 保留小写否则 `.mp4`），重名 `_1`、`_2`…；源文件不动；写入经 `writeOutput` 临时名落盘再改名，失败 / 取消不留半成品（`writeOutput` 在 `commitOutput` 完成后若取消已置位，会删掉刚提交的最终文件并抛取消错误）。
   - 修完自动复查：重新探测与量声音 / 开头结尾 / 画面，保留口播敏感说法与原片低画质结论（未重编码画面时说法照原样），带出「没查成哪几项」与「修好了没复查」。
 - 取消修正：中止当前 ffmpeg，删除本次已生成的成品，修正状态与复查结果回滚，之前已修好的条目保留；`fix-task` 先登记成品再判断是否已取消，避免取消恰好落在单条修正返回后时成品漏清理。
+- 清空：审完或修完后点「清空」清掉本批条目与结果，回到空态可直接选择 / 拖入下一个；保留保存位置、口播开关与忽略词，不删除已生成文件；运行中拒绝清空。
 - 结果展示：列表 / 详情行状态显示「已修好 → 文件名」或「已修好 N 处 · 还剩 M 处」「没修成…」；顶部标题「修好了 N 条」、副标题统计「N 条可以发 / 还有没修的 / 要你看 / 修好了没复查 / 没查全」等；「在文件夹中显示」按结果白名单打开文件或所在文件夹（单条成品显示文件，多条打开文件夹）。
 - 文案与交互：界面只给结论，不露路径、英文错误、ffmpeg 参数或错误码；无原生 `alert/confirm/prompt/select`，确认与设置都走页面内弹窗；图标仅用 `AppIcon` 映射名；深色模式只用 token。
 
@@ -73,12 +74,13 @@
 - 事件 `qj:review`：`ReviewState`（`phase`：`idle / reviewing / reviewed / fixing / fixed`、`running`、`progress` 0..1、`message`、`outputName`（空串为默认桌面）、`wordsOn`、`ignored`、`items`；非强制 emit 节流 120ms，阶段切换与终态强制发）。
 - `ReviewItemView`：`id`、`name`、`stage`（`waiting/checking/listening/done/failed`）、`progress`（听口播 0..1）、`error`、`media`（时长 / 音视频 / 宽高 / fps）、`words`（`pending/done/noModel/none/failed`）、`issues`（初次问题）、`after`（修后复查问题，未修为 null）、`off`、`chosenKinds`、`unchecked`、`recheckMissing`、`wordsChecked`、`publishable`、`fixStage`、`fixProgress`、`fixError`、`outputName`、`fixedCount`；不包含真实路径。
 - `ReviewBootstrap`：`{ state }`。
-- 12 个 `review*` API：
+- 13 个 `review*` API：
   - `reviewBootstrap()` → `ReviewBootstrap`
   - `reviewPick()` → `ReviewCollectResult`（系统多选视频 / 音频，收起后自动开审）
   - `reviewCollectPaths({ paths })` → `ReviewCollectResult`（拖入路径，自动开审）
   - `reviewRun()` → `void`（审当前这批，空批报错）
   - `reviewCancel()` → `void`（停止审片 / 听口播 / 修正）
+  - `reviewClear()` → `void`（清空当前审片条目回到空态，保留保存位置、口播开关与忽略词；运行中拒绝）
   - `reviewToggle({ id, kind })` → `void`（勾选或取消能修项）
   - `reviewSetWords({ enabled?, ignored? })` → `void`（口播敏感词开关与忽略词；打开时补听未听条目）
   - `reviewListenAgain()` → `void`（模型就绪后给 `noModel` 条目补听）
@@ -95,19 +97,19 @@
 
 ## 测试与未验证项
 
-- 单测（6 个文件、26 项，追加进 `package.json` 的 `test` 脚本后共 41 个文件、280 项；另在 `sound/rules.test.ts` 新增 1 项「延迟 commit 后 abort 删除成品」）：
+- 单测（6 个文件、27 项，追加进 `package.json` 的 `test` 脚本后共 41 个文件、281 项；另在 `sound/rules.test.ts` 新增 1 项「延迟 commit 后 abort 删除成品」）：
   - `rules.test.ts`（6 项）：声音日志解析、画面日志解析、片段合并与检查参数（含阈值常量）、声音问题、开头与停顿、结尾问题。
   - `rules-media.test.ts`（3 项）：文件信息与画面问题（平台编号 / 地点 / HDR / 低画质 / 低帧率 / 横屏 / 敏感词）、问题排序与结论计数、成品命名与识别。
   - `rules-words.test.ts`（5 项）：5 类词表匹配、例外词、效果承诺正则、同句同种去重与多类排序、忽略词与原句保留。
   - `rules-fix.test.ts`（5 项）：保留段与多段合并、声音滤镜、编码 / 拷贝 / 元数据 / 容器与 faststart 参数、`-/filter_complex` 多段脚本、命名冲突与上限。
   - `probe.test.ts`（4 项）：探测日志解析（时长 / 显示尺寸 / 帧率 / 码率 / 编码 / 色彩 / 说明信息 / 同名合并）、转角取偶 / 分数帧率 / 显式字段与 HDR 识别、缺失与纯音频留 null、探测执行参数 / 非零退出照常解析 / 取消错误与转写行格式。
-  - `service.test.ts`（3 项）：服务重审 `run()` 换上新条目并推进；口播开关关闭收起「口播没查 / 没听成」、重开补听；`listenAgain` 在关闭时不补听。
+  - `service.test.ts`（4 项）：服务重审 `run()` 换上新条目并推进；清空回到空态、保留口播设置并能审下一批；口播开关关闭收起「口播没查 / 没听成」、重开补听；`listenAgain` 在关闭时不补听。
 - 与飞剪差异：
   - ASR 转写行使用 `line.text` 或 words 拼接、时间取首词 `start`（飞剪使用 `punctuated` 与行级 start）。
   - 审片取消时清空本次条目回到空态（飞剪保留已审条目仅把阶段重置；这里取消正在审的批次后条目清空，修正或补听取消不清空条目）。
   - 跳过项 / 单击时间预览（跳转音频时间轴）未实现（P2，不阻塞主流程）；敏感词设置、修正确认均为页面内弹窗。
   - 口播敏感词命中范围按飞剪 5.36.0 词表与例外移植；不同句按转写行粒度判断。
-  - HDR 在实现中按参考 Dart 归为能修级（`hdr` 为 `fix`，默认勾选可一键转普通画面）；只有信息级问题（如横屏）时按钮显示「好的」而非禁用修正按钮（与 `docs/parity-plan.md` §2.12 文案口径差异）。
+  - HDR 在实现中按参考 Dart 归为能修级（`hdr` 为 `fix`，默认勾选可一键转普通画面）；只有信息级问题（如横屏）时按钮显示「清空」而非禁用修正按钮（与 `docs/parity-plan.md` §2.12 文案口径差异）。
 - 尚未验证：
   - 真机 ffmpeg 日志样本（不同编码器 / 封装 / 手机 HDR / 旋转视频 / 平台下载文件的 `comment` 与 `location` 标签）与探测字段缺失时的真实表现。
   - 真实 ASR 推理与 `noModel → 下载后补听` 真机流程、转写句切分对敏感词命中的影响。
