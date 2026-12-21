@@ -23,7 +23,8 @@ import {
   defaultQuickExportRoot,
   openQuickSource,
   pickQuickExportDir,
-  pickQuickVideo
+  pickQuickVideo,
+  previewRouteFile
 } from './open.ts'
 import { revealQuickPath } from './reveal.ts'
 import { executeQuickRun } from './run.ts'
@@ -41,7 +42,7 @@ import {
 
 const EMIT_INTERVAL_MS = 120
 
-/** 快剪服务：单个视频会话 → 临时目录预览副本 → 波形与切割分块 → 复用混剪渲染导出。 */
+/** 快剪服务：单个视频会话 → 数据目录预览副本（经声明式路由供窗口播放）→ 波形与切割分块 → 复用混剪渲染导出。 */
 export class QuickService {
   private source: QuickSource | null = null
   private loading = false
@@ -63,7 +64,7 @@ export class QuickService {
   private loadToken = 0
   private waveController: AbortController | null = null
   private lastEmit = 0
-  private readonly tempRoot: string
+  private readonly sessionRoot: string
 
   constructor(
     private readonly ctx: PluginContext,
@@ -71,11 +72,15 @@ export class QuickService {
     private readonly capabilities: FfmpegCapabilities,
     private readonly emitState: (state: QuickState) => void
   ) {
-    this.tempRoot = join(ctx.paths.temp, 'qingjian-quick')
+    this.sessionRoot = join(ctx.paths.data, 'qingjian-quick')
   }
 
   async init(): Promise<void> {
-    await rm(this.tempRoot, { recursive: true, force: true }).catch(() => undefined)
+    await rm(this.sessionRoot, { recursive: true, force: true }).catch(() => undefined)
+  }
+
+  previewRouteFile(): string | null {
+    return previewRouteFile(this.ctx.paths.data, this.source?.previewPath ?? null)
   }
 
   state(): QuickState {
@@ -162,7 +167,7 @@ export class QuickService {
       if (token !== this.loadToken || controller.signal.aborted) return
       const prepared = await openQuickSource({
         bridge: this.bridge,
-        tempRoot: this.tempRoot,
+        sessionRoot: this.sessionRoot,
         paths,
         signal: controller.signal,
         setText: (text) => this.setLoadingText(token, text)
@@ -462,10 +467,7 @@ export class QuickService {
   }
 
   private track(promise: Promise<void>): void {
-    const tracked = promise.then(
-      () => undefined,
-      () => undefined
-    )
+    const tracked = promise.then(() => undefined, () => undefined)
     this.active.add(tracked)
     void tracked.finally(() => this.active.delete(tracked))
   }
@@ -484,7 +486,7 @@ export class QuickService {
         new Promise<void>((resolveWait) => setTimeout(resolveWait, 3000))
       ])
     }
-    await rm(this.tempRoot, { recursive: true, force: true }).catch(() => undefined)
+    await rm(this.sessionRoot, { recursive: true, force: true }).catch(() => undefined)
   }
 
   private emit(force: boolean): void {

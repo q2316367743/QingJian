@@ -53,6 +53,7 @@
     </div>
 
     <QuickTimeline
+      :source-key="store.source?.previewPath ?? ''"
       :duration="duration"
       :current-time="currentTime"
       :waveform="store.waveform"
@@ -71,7 +72,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { convertFileSrc } from '@dashou/api'
+import { routeUrl } from '@dashou/api'
 import { MessagePlugin } from 'tdesign-vue-next'
 import QuickTimeline from './QuickTimeline.vue'
 import { useQuickStore } from '../../../stores/quick'
@@ -90,7 +91,8 @@ const offset = computed(() => Math.max(0, store.source?.startOffset ?? 0))
 const disabled = computed(() => store.busy)
 const previewUrl = computed(() => {
   const path = store.source?.previewPath ?? ''
-  return path === '' ? '' : convertFileSrc(path)
+  if (path === '') return ''
+  return `${routeUrl('/quick/preview')}?v=${encodeURIComponent(path)}`
 })
 
 function clampTime(value: number): number {

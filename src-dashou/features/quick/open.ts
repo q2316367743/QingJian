@@ -1,13 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, extname, join, resolve } from 'node:path'
+import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { PluginContext } from '@dashou/core'
 import type { FfmpegBridge } from '../../ffmpeg.ts'
 import { probeSplitMedia } from '../split/media.ts'
 import { SPLIT_VIDEO_EXTENSIONS, isSplitVideo } from '../split/rules.ts'
 import { preparePreviewLink } from './media.ts'
 import type { QuickSource } from './rules.ts'
+
+/** 返回可交给声明式路由的预览文件路径（相对插件数据目录）；无效时返回 null。 */
+export function previewRouteFile(dataRoot: string, previewPath: string | null): string | null {
+  if (previewPath === null) return null
+  const file = relative(dataRoot, previewPath)
+  if (file === '' || file === '.' || file.startsWith('..') || isAbsolute(file)) return null
+  return file
+}
 
 export interface QuickPreparedSource {
   source: QuickSource
@@ -16,7 +24,7 @@ export interface QuickPreparedSource {
 
 export interface OpenQuickSourceOptions {
   bridge: FfmpegBridge
-  tempRoot: string
+  sessionRoot: string
   paths: readonly unknown[]
   signal: AbortSignal
   setText: (text: string) => void
@@ -34,7 +42,7 @@ async function removeDir(dir: string): Promise<void> {
   if (dir !== '') await rm(dir, { recursive: true, force: true }).catch(() => undefined)
 }
 
-/** 校验来源、准备临时预览副本并探测视频信息；取消时返回 null 并清理会话目录。 */
+/** 校验来源、准备数据目录下的预览副本并探测视频信息；取消时返回 null 并清理会话目录。 */
 export async function openQuickSource(
   options: OpenQuickSourceOptions
 ): Promise<QuickPreparedSource | null> {
@@ -50,7 +58,7 @@ export async function openQuickSource(
     const sourcePath = valid[0]
     if (sourcePath === undefined) throw new Error('请选择一个视频文件。')
     if (options.signal.aborted) return null
-    dir = join(options.tempRoot, randomUUID())
+    dir = join(options.sessionRoot, randomUUID())
     await mkdir(dir, { recursive: true }).catch(() => {
       throw new Error('写不了临时文件，请检查磁盘空间。')
     })

@@ -17,7 +17,7 @@ QingJian/
 │   │   ├── split/                   SplitPage + ImportDialog / DurationForm / ShotForm / SegmentList / SplitResultDialog，lib.ts、split.css
 │   │   ├── mix/                     MixPage + SourcePanel / ParamsDialog / MixProgress / MixResultDialog，lib.ts、mix.css
 │   │   ├── merge/                   MergePage + ClipList / MergeProgress / MergeResultDialog，lib.ts、merge.css
-│   │   ├── quick/                   QuickPage + QuickStage / QuickTimeline / QuickProgress / QuickResultDialog，lib.ts、quick.css
+│   │   ├── quick/                   QuickPage + QuickStage / QuickTimeline / QuickProgress / QuickResultDialog，composables/useTimelineView.ts、lib.ts、quick.css
 │   │   ├── camera/                  CameraPage + LaneList / SyncSheet / ResultOverlay，useCameraPage.ts、lib.ts、camera.css
 │   │   ├── watermark/               WatermarkPage + PreviewStage / StylePanel（Look/Adjust/Place/Pace）/ PresetsDialog / ResultDialog / FileList，useWatermarkPage.ts、useWatermarkPreview.ts、lib.ts、lib/textWatermarkPng.ts、watermark.css
 │   │   ├── subtitle/                SubtitlePage + SubtitleOptions / ProofreadDialog / ResultCard，useSubtitlePage.ts、lib.ts、subtitle.css
@@ -97,7 +97,7 @@ QingJian/
 │   │   └── rules.test.ts            规则测试（6 项）
 │   ├── features/quick/             快剪规则与流程（详见 quick.md）
 │   │   ├── rules.ts                 切点校验、插入 / 移除与分块删除规则、保留段、输出命名与重名避让、片段映射、波形参数与 PCM 峰值
-│   │   ├── media.ts / open.ts       临时预览硬链 / 复制回退、波形解码；打开视频与探测、选择器与默认目录
+│   │   ├── media.ts / open.ts       数据目录会话副本（硬链 / 复制回退）与路由路径、波形解码；打开视频与探测、选择器与默认目录
 │   │   ├── run.ts / reveal.ts       单次快剪导出（复用混剪渲染管线、CPU 回退、取消清理）与显示白名单
 │   │   ├── service.ts / ipc.ts / module.ts  QuickService 状态 / 切点 / 任务 / 事件、`quick*` API 转调与 QuickModule 装配
 │   │   └── rules.test.ts            规则测试（10 项）
@@ -311,7 +311,7 @@ store（避免触发它们的初始化副作用）。`lib/tasks.ts` 把各模块
 
 合并专属类型与 13 个 `merge*` 方法（`mergeBootstrap`、`mergePick`、`mergeCollectPaths`、`mergeReorder`、`mergeRemove`、`mergeClear`、`mergePickExport`、`mergeSetExport`、`mergeRun`、`mergeCancelJob`、`mergeCancelAll`、`mergeClearFinished`、`mergeRevealPath`）、事件 `qj:merge` 见 [merge.md](merge.md)；未新增权限、命令或关键词，版本保持 `1.1.1`。
 
-快剪专属类型与 14 个 `quick*` 方法（`quickBootstrap`、`quickPick`、`quickCollectPaths`、`quickAddCut`、`quickRemoveCut`、`quickToggleBlock`、`quickClearCuts`、`quickPickExport`、`quickSetExport`、`quickRun`、`quickCancelJob`、`quickCancelAll`、`quickClearFinished`、`quickRevealPath`）、事件 `qj:quick` 见 [quick.md](quick.md)；为在窗口用 `convertFileSrc` 播放临时预览副本，`main-ui` 新增 `fs:default`、`csp` 追加 `media-src 'self' plugin: blob:`；未新增命令或关键词，版本保持 `1.4.1`。
+快剪专属类型与 14 个 `quick*` 方法（`quickBootstrap`、`quickPick`、`quickCollectPaths`、`quickAddCut`、`quickRemoveCut`、`quickToggleBlock`、`quickClearCuts`、`quickPickExport`、`quickSetExport`、`quickRun`、`quickCancelJob`、`quickCancelAll`、`quickClearFinished`、`quickRevealPath`）、事件 `qj:quick` 见 [quick.md](quick.md)；预览通过声明式路由 `/quick/preview` 回传 `ctx.paths.data/qingjian-quick/<uuid>/source<ext>`（`src-dashou/index.ts` 的 `routes` 转 `QuickModule.previewRoute()`，宿主按 Range 流式返回），未新增权限、CSP、命令或关键词，版本保持 `1.4.1`。
 
 机位专属类型与 14 个 `camera*` 方法（`cameraBootstrap`、`cameraPick`、`cameraCollectPaths`、`cameraAnalyze`、`cameraChoose`、
 `cameraDrop`、`cameraPreview`、`cameraPickOutput`、`cameraSetOutput`、`cameraRun`、`cameraCancel`、`cameraClearResult`、
@@ -469,7 +469,7 @@ store（避免触发它们的初始化副作用）。`lib/tasks.ts` 把各模块
   单次执行（`run.ts` 复用混剪 `chooseMixEncoder` / `renderMontageOutput`，取消清理临时目录与成品，硬件编码失败自动 CPU 回退）、
   显示白名单（`reveal.ts`）、`MergeService`（状态 / 添加与探测 / 排序 / 移除 / 清空 / 保存位置 / 任务 / 取消 / `qj:merge`）与 `ipc.ts` 转调；详见 [merge.md](merge.md)。
 - `features/quick/` 与 `contracts/quick.ts`：快剪规则（切点边界与 0.1 秒间距、插入切点继承删除、移除切点两侧合并、分块 / 保留段、60 段上限、`快剪视频_YYYYMMDD_HHMMSS.mp4` 与 `_2` 避让、片段映射与偶数化画布、
-  波形参数与 PCM 峰值）、B 方案临时预览（`open.ts` / `media.ts`：`ctx.paths.temp/qingjian-quick/<uuid>/` 硬链副本、跨卷 / 不支持时复制回退、探测复用 `probeSplitMedia`、ffmpeg 写临时 PCM 后即删）、
+  波形参数与 PCM 峰值）、声明式路由预览（`open.ts` / `media.ts`：`ctx.paths.data/qingjian-quick/<uuid>/` 硬链副本、跨卷 / 不支持时复制回退、`previewRouteFile` 转为相对数据目录的路径、探测复用 `probeSplitMedia`、ffmpeg 写临时 PCM 后即删）、
   单次执行（`run.ts` 复用混剪 `chooseMixEncoder` / `renderMontageOutput`，取消清理临时目录与成品，硬件编码失败自动 CPU 回退）、
   显示白名单（`reveal.ts`）、`QuickService`（状态 / 打开 / 切点与分块 / 保存位置 / 任务 / 取消 / `qj:quick`）与 `QuickModule` / `ipc.ts` 转调；详见 [quick.md](quick.md)。
 - `features/camera/` 与 `contracts/camera.ts`：机位声音数学（FFT、起伏曲线、部分重叠相似度、GCC-PHAT 细对与时钟比）、
@@ -551,9 +551,9 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 版本号为 `1.4.1`；整理阶段在 `core-base` 新增 AI 复核所需的最小权限 `ai:allow-chat` 与
 `ai:allow-models`（窗口不直接调用 AI），并补充描述与「整理 / 素材整理 / 去重 / 归档」等关键词；机位阶段新增系统播放器所需
 `opener:allow-open-path`（未写 scope，用于试听与打开对齐检查）；水印模块不新增权限、命令或关键词；字幕阶段在 `main-ui` 新增
-`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；加壳、运镜、审片与合并模块不新增插件权限、命令或关键词（运镜在 `bundle.externalBin` 声明 `binaries/yunjing`，Windows 通过宿主 `ctx.ffmpeg.paths()` 取得工具路径，复用宿主 ffmpeg 配置 / 下载会话且不新增权限；审片复用 ffmpeg 桥与 `asr` sidecar / 模型）；快剪（B 方案）在 `main-ui` 新增 `fs:default` 并在 `csp` 追加 `media-src 'self' plugin: blob:`，用于播放 `ctx.paths.temp` 下的临时预览副本；标题栏置顶按钮在 `main-ui` 新增 `core:window:allow-is-always-on-top` 与 `core:window:allow-set-always-on-top`；其余复用已有权限：
+`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；加壳、运镜、审片与合并模块不新增插件权限、命令或关键词（运镜在 `bundle.externalBin` 声明 `binaries/yunjing`，Windows 通过宿主 `ctx.ffmpeg.paths()` 取得工具路径，复用宿主 ffmpeg 配置 / 下载会话且不新增权限；审片复用 ffmpeg 桥与 `asr` sidecar / 模型）；快剪的预览改用声明式路由 `/quick/preview`（预览副本存于 `ctx.paths.data/qingjian-quick/`，路由不进 `plugin.json`），不新增插件权限、CSP、命令或关键词；标题栏置顶按钮在 `main-ui` 新增 `core:window:allow-is-always-on-top` 与 `core:window:allow-set-always-on-top`；其余复用已有权限：
 
-- `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`core:window:allow-is-always-on-top`、`core:window:allow-set-always-on-top`、`ffmpeg:default`、`fs:default`、`clipboard-manager:allow-write-text`（置顶按钮使用两项窗口层级权限；`fs:default` 供快剪预览副本与 `convertFileSrc` 使用）。
+- `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`core:window:allow-is-always-on-top`、`core:window:allow-set-always-on-top`、`ffmpeg:default`、`clipboard-manager:allow-write-text`（置顶按钮使用两项窗口层级权限）。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
   `dialog:allow-open`、`opener:allow-open-path`、`opener:allow-reveal-item-in-dir`、`shell:allow-spawn`、`shell:allow-kill`、
   `ai:allow-chat`、`ai:allow-models`。
@@ -561,8 +561,8 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
   随包程序名称命中 `bundle.externalBin` 即按随包程序解析；当前 SDK 校验能力声明时也未传入
   `bundle.externalBin`，写了反而会被误判为未声明。
 - `bundle.externalBin` 声明 `binaries/qingjian-separate` 与 `binaries/yunjing`（前者同一个二进制含 `denoise`、`vad` 与 `asr` 子命令，无需新增条目；后者是运镜随包程序，macOS 产物 `yunjing-macos-arm64` / Windows 产物 `yunjing-windows-x64.exe` 均由开发机在对应平台编译，见 [motion.md](motion.md)）；模型不进包，运行时下载到 `ctx.paths.data/models/sound-v1/`。
-- `csp`：`img-src 'self' plugin: data: blob:; media-src 'self' plugin: blob:; worker-src blob:`（转换的 pdf.js worker 以 Blob URL 启动，
-  已由 `worker-src blob:` 满足；`media-src 'self' plugin: blob:` 为快剪临时预览副本的 `<video>` 播放，使用 `convertFileSrc` 即 `plugin:` 协议；转换模块不新增权限）。
+- `csp`：`img-src 'self' plugin: data: blob:; worker-src blob:`（转换的 pdf.js worker 以 Blob URL 启动，
+  已由 `worker-src blob:` 满足；快剪预览走声明式路由即 `plugin:` 协议，宿主基线 `media-src` 已允许，无需追加；转换模块不新增权限）。
 
 ## 构建与测试
 
@@ -614,7 +614,7 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 | 分割失败 / 片段没生成 / 回退缓慢 | core 日志 `分割任务失败：…`、`分割硬件编码失败，已改用 CPU（…）`；`qj:ffmpeg-run` 是否到达窗口（硬件探测、分块帧流与片段编码都走宿主 ffmpeg）；结果区失败项与提示；细节见 `split.md` |
 | 混剪分析 / 出片失败或跳过素材 | core 日志 `镜头分析失败（…）`、`混剪成片失败（第 N 条）：…`、`混剪失败：…`；`qj:ffmpeg-run` 是否到达窗口（镜头与废片分析、逐条编码都走宿主 ffmpeg）；结果弹窗失败项与页面横幅；滤镜脚本兼容与降级细节见 `mix.md` |
 | 合并读不了视频 / 出片失败 | core 日志 `读取视频失败（…）`（`ctx.log` warn）、`合并任务失败：…`、`合并硬件编码失败，已改用 CPU（…）`；`qj:ffmpeg-run` 是否到达窗口（探测与合并编码都走宿主 ffmpeg）；添加提示与页面横幅；保存位置白名单与细节见 `merge.md` |
-| 快剪预览黑屏 / 没声音 / 波形空 / 出片失败 | `main-ui` 是否声明 `fs:default`、`plugin.json` 的 `csp` 是否含 `media-src 'self' plugin: blob:`（窗口用 `convertFileSrc` 播放 `ctx.paths.temp/qingjian-quick/<uuid>/` 下的硬链 / 复制副本）；`convertFileSrc` 与临时会话目录是否可读；core 日志 `打开快剪视频失败：…`、`读取波形失败（…）`、`快剪任务失败：…`、`快剪导出硬件编码失败，已改用 CPU（…）`；`qj:ffmpeg-run` 是否到达窗口（探测、波形解码与导出都走宿主 ffmpeg）；保存位置与细节见 `quick.md` |
+| 快剪预览黑屏 / 没声音 / 波形空 / 出片失败 | `src-dashou/index.ts` 是否注册 `routes['/quick/preview']`、`QuickModule.previewRoute()` 是否返回相对 `ctx.paths.data` 的文件路径（会话副本在 `ctx.paths.data/qingjian-quick/<uuid>/`）；窗口是否用 `routeUrl('/quick/preview')` 而非 `convertFileSrc`（开发版媒体请求无 Referer，会触发宿主日志「读取文件被拒绝：来源不是本插件页面」）；宿主日志里的路由 404 / 403；core 日志 `打开快剪视频失败：…`、`读取波形失败（…）`、`快剪任务失败：…`、`快剪导出硬件编码失败，已改用 CPU（…）`；`qj:ffmpeg-run` 是否到达窗口（探测、波形解码与导出都走宿主 ffmpeg）；保存位置与细节见 `quick.md` |
 | 机位读声音 / 出片 / 试听失败 | core 日志 `机位探测失败：…`、`机位读声音失败（…）`、`机位渲染失败（…）`、`机位拼屏失败：…`、`机位出文件失败（准备 / 存放位置 / 出文件 / 行名）：…`、`机位试听失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测、解码、逐行渲染与拼屏都走宿主 ffmpeg）；结果弹窗失败项与页面横幅；字体 / `xstack` / 试听打开权限与降级细节见 `camera.md` |
 | 字幕识别 / 校对 / 导入失败或没生成文件 | core 日志 `字幕识别失败：…`、`字幕智能校对失败：…`、`字幕导入口播稿失败：…`、`读取字幕设置失败：…`、`保存字幕设置失败：…`；`qj:ffmpeg-run` 是否到达窗口（探测与抽 PCM 走宿主 ffmpeg）；`asr` 模型包是否就绪与 sidecar `asr` 子命令；窗口是否声明 `clipboard-manager:allow-write-text`（自动复制失败不阻断导出，结果卡仍可点复制）；`ctx.ai.chat` 仅发送文字，未配置 / 失败按识别结果导出并提示；细节见 `subtitle.md` |
 | 水印预览 / 出片失败 | core 日志 `水印任务失败：…`、日志回调里的 `ffmpeg 退出码 …`；`qj:ffmpeg-run` 是否到达窗口（探测、预览抽帧与成片渲染走宿主 ffmpeg）；窗口生成的覆盖图是否通过 `watermarkPutOverlay` 写入并带正确 key；结果弹窗失败项与页面横幅；HDR / 编码回退 / 预设持久化细节见 `watermark.md` |

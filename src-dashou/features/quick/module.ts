@@ -1,4 +1,4 @@
-import type { PluginContext } from '@dashou/core'
+import type { PluginContext, PluginRouteResponse } from '@dashou/core'
 import type { FfmpegBridge } from '../../ffmpeg.ts'
 import type { FfmpegCapabilities } from '../convert/capabilities.ts'
 import {
@@ -32,6 +32,12 @@ export class QuickModule {
 
   bootstrap(): QuickBootstrap {
     return this.service.bootstrap()
+  }
+
+  previewRoute(): PluginRouteResponse {
+    const file = this.service.previewRouteFile()
+    if (file === null) return { status: 404, body: null }
+    return { file }
   }
 
   shutdown(): Promise<void> {

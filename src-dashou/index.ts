@@ -109,6 +109,10 @@ function getCenter(): Center {
 }
 
 const plugin = definePluginApi({
+  routes: {
+    '/quick/preview': () => getCenter().quick.previewRoute()
+  },
+
   async onReady(ctx: PluginContext) {
     center = new Center(ctx)
     await center.init()

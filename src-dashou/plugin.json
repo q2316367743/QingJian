@@ -78,7 +78,6 @@
         "core:window:allow-is-always-on-top",
         "core:window:allow-set-always-on-top",
         "ffmpeg:default",
-        "fs:default",
         "clipboard-manager:allow-write-text"
       ]
     },
@@ -108,7 +107,7 @@
       "binaries/yunjing"
     ]
   },
-  "csp": "img-src 'self' plugin: data: blob:; media-src 'self' plugin: blob:; worker-src blob:",
+  "csp": "img-src 'self' plugin: data: blob:; worker-src blob:",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:5227",

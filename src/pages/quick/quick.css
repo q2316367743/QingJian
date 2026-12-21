@@ -198,11 +198,37 @@
   opacity: 0.65;
 }
 
+.qk-viewport {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.qk-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.qk-track {
+  position: relative;
+  min-width: 100%;
+}
+
 .qk-ruler {
   position: relative;
   height: 18px;
   margin: 0 2px;
   color: var(--fj-text-faint);
+  touch-action: none;
+}
+
+.qk-timeline.is-zoomed .qk-ruler {
+  cursor: grab;
+}
+
+.qk-timeline.is-zoomed .qk-ruler.panning {
+  cursor: grabbing;
 }
 
 .qk-tick {
@@ -444,6 +470,44 @@
 
 .qk-block.removed .qk-block-state {
   color: var(--fj-danger);
+}
+
+.qk-scrollbar {
+  position: relative;
+  height: 10px;
+  margin-top: 4px;
+  padding: 2px 0;
+  border-radius: 999px;
+  background: var(--fj-fill);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.qk-scrollbar.disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.qk-scrollbar-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  min-width: 24px;
+  border-radius: 999px;
+  background: var(--fj-accent);
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity var(--fj-dur-fast) var(--fj-ease-out);
+}
+
+.qk-scrollbar:not(.disabled):hover .qk-scrollbar-thumb {
+  opacity: 1;
+}
+
+.qk-scrollbar.disabled .qk-scrollbar-thumb {
+  background: var(--fj-line);
+  opacity: 1;
 }
 
 /* 保存位置 */

@@ -13,7 +13,7 @@ function fsCode(error: unknown): string {
 }
 
 /**
- * B 方案：把源视频硬链到插件临时目录供窗口预览播放（同卷零拷贝，默认 scope 内不弹授权框）；
+ * 把源视频硬链到插件数据目录下的会话副本，经声明式路由供窗口预览播放（同卷零拷贝，不申请原路径权限）；
  * 跨卷或文件系统不支持硬链时回退为复制。
  */
 export async function preparePreviewLink(sourcePath: string, targetPath: string): Promise<void> {
