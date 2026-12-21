@@ -140,16 +140,20 @@ export const useMotionStore = defineStore('motion', () => {
   const view = ref<MotionPreviewView | null>(null)
   const viewError = ref('')
   const localBusy = ref(false)
+  const viewSyncing = ref(false)
   const booted = ref(false)
   let subscribed = false
   let unlisten: UnlistenFn | null = null
   let bootPromise: Promise<void> | null = null
+  let refreshSerial = 0
   let frameGeneration = -1
   const frameCache = new Map<number, string>()
   const framePending = new Map<number, Promise<string | null>>()
 
   const running = computed(() => state.value.running)
-  const busy = computed(() => localBusy.value || state.value.running || state.value.analyzing !== null)
+  const busy = computed(
+    () => localBusy.value || viewSyncing.value || state.value.running || state.value.analyzing !== null
+  )
   const progress = computed(() => state.value.progress)
   const message = computed(() => state.value.message)
   const result = computed(() => state.value.result)
@@ -187,6 +191,15 @@ export const useMotionStore = defineStore('motion', () => {
       previewIndex: typeof data.previewIndex === 'number' ? data.previewIndex : 0,
       hasPreview: data.view !== null
     }
+    // 录屏在后台准备：立即核对一次核心状态，避免返回值与事件到达顺序造成状态回退
+    if (data.files.length > 0 && data.view === null) void refreshState()
+  }
+
+  function onStateEvent(previous: MotionState, next: MotionState): void {
+    const ready = next.hasPreview && view.value === null
+    const failed =
+      !next.hasPreview && view.value === null && previous.analyzing !== null && next.analyzing === null
+    if (ready || failed) void refreshState()
   }
 
   async function subscribe(): Promise<void> {
@@ -194,7 +207,9 @@ export const useMotionStore = defineStore('motion', () => {
     subscribed = true
     try {
       unlisten = await listenEvent<MotionState>(MOTION_EVENT, (event) => {
-        state.value = normalizeState(state.value, event.payload)
+        const previous = state.value
+        state.value = normalizeState(previous, event.payload)
+        onStateEvent(previous, state.value)
       })
     } catch (error) {
       subscribed = false
@@ -219,11 +234,15 @@ export const useMotionStore = defineStore('motion', () => {
   }
 
   async function refreshState(): Promise<void> {
+    const serial = ++refreshSerial
+    viewSyncing.value = true
     try {
       const data: MotionBootstrap = await api.motionBootstrap()
-      applyBootstrap(data)
+      if (serial === refreshSerial) applyBootstrap(data)
     } catch {
       // 刷新状态失败时保持当前界面，不打断已有预览
+    } finally {
+      if (serial === refreshSerial) viewSyncing.value = false
     }
   }
 

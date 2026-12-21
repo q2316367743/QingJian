@@ -1,78 +1,48 @@
 <template>
-  <div class="motion-viewer-wrap">
-    <div v-if="view === null" class="motion-empty">
-      <template v-if="analyzing !== null">
-        <span class="motion-spinner" aria-hidden="true" />
-        <strong>正在看录屏… {{ percentOf(analyzing) }}%</strong>
-        <t-progress
-          :percentage="percentOf(analyzing)"
-          :label="false"
-          theme="line"
-          size="small"
-          status="active"
-        />
-      </template>
-      <template v-else-if="busy">
-        <span class="motion-spinner" aria-hidden="true" />
-        <strong>正在准备画面…</strong>
-      </template>
-      <template v-else-if="errorText !== ''">
-        <AppIcon name="info-circle" />
-        <strong>{{ errorText }}</strong>
-        <span>换一张截图或一段录屏再试试。</span>
-      </template>
-      <template v-else>
-        <AppIcon name="upload" />
-        <strong>拖入截图或录屏</strong>
-        <span>这里会播放镜头运动的预览</span>
-      </template>
-    </div>
-
-    <div
-      v-else
-      ref="surfaceEl"
-      class="motion-surface"
-      :class="[`look-${look}`, { editable }]"
-      role="img"
-      aria-label="运镜取景器预览"
-      @click="onSurfaceClick"
-    >
-      <template v-if="geometry !== null">
-        <div class="motion-board" :style="boardStyle">
-          <img v-if="boardSrc !== null" class="motion-board-img" :src="boardSrc" alt="" draggable="false" />
-          <div v-else class="motion-board-loading">正在读取画面…</div>
-          <div
-            v-if="geometry.dim > 0.01"
-            class="motion-dim"
-            :style="{ opacity: Math.min(0.85, geometry.dim).toFixed(2) }"
-          />
-          <FocusOverlay
-            :focus="focus"
-            :clicks="clicks"
-            :time="elapsed / 1000"
-            :editable="editable"
-          />
-        </div>
+  <div
+    ref="surfaceEl"
+    class="motion-surface"
+    :class="{ editable: editable && view !== null }"
+    role="img"
+    aria-label="运镜取景器预览"
+    @click="onSurfaceClick"
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="endPointer"
+    @pointercancel="endPointer"
+    @pointerleave="endPointer"
+  >
+    <template v-if="view !== null && geometry !== null">
+      <div class="motion-board" :style="boardStyle">
+        <img v-if="boardSrc !== null" class="motion-board-img" :src="boardSrc" alt="" draggable="false" />
+        <div v-else class="motion-board-loading">正在读取画面…</div>
         <div
-          v-for="(layer, index) in geometry.layers"
-          :key="`layer-${index}`"
-          class="motion-layer"
-          :style="layerStyle(layer)"
+          v-if="geometry.dim > 0.01"
+          class="motion-dim"
+          :style="{ opacity: Math.min(0.85, geometry.dim).toFixed(2) }"
         />
-      </template>
-      <div v-if="editable && !busy" class="motion-edit-tip">点一下画面可以加或删重点</div>
-    </div>
+        <FocusOverlay
+          :focus="focus"
+          :clicks="clicks"
+          :time="elapsed / 1000"
+          :editable="editable"
+        />
+      </div>
+      <div
+        v-for="(layer, index) in geometry.layers"
+        :key="`layer-${index}`"
+        class="motion-layer"
+        :style="layerStyle(layer)"
+      />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue'
-import AppIcon from '../../../components/common/AppIcon.vue'
 import FocusOverlay from './FocusOverlay.vue'
-import { percentOf } from '../../../lib/format'
-import { motionFrameIndex, type MotionLook, type MotionPreviewView } from '../../../../src-dashou/contracts/motion'
+import { motionFrameIndex, type MotionPreviewView } from '../../../../src-dashou/contracts/motion'
 import {
-  plainText,
   screenToBoard,
   viewerFrameIndex,
   viewerGeometry,
@@ -82,16 +52,14 @@ import {
 
 const props = defineProps<{
   view: MotionPreviewView | null
-  look: MotionLook
   editable: boolean
   busy: boolean
-  analyzing: number | null
-  viewError: string
   loadFrame: (index: number) => Promise<string | null>
 }>()
 
 const emit = defineEmits<{
   (event: 'focus', u: number, v: number): void
+  (event: 'amp-step', direction: 1 | -1): void
 }>()
 
 const surfaceEl = ref<HTMLElement | null>(null)
@@ -104,8 +72,11 @@ let raf = 0
 let startAt = 0
 let loopMs = 1000
 let loadToken = 0
+let pressY: number | null = null
+let dragAcc = 0
+let dragged = false
+let ignoreClick = false
 
-const errorText = computed(() => plainText(props.viewError, ''))
 const plan = computed(() => props.view?.preview.plan ?? null)
 const focus = computed(() => plan.value?.focus ?? [])
 const clicks = computed(() => plan.value?.clicks ?? [])
@@ -203,6 +174,10 @@ function startLoop(): void {
 }
 
 function onSurfaceClick(event: MouseEvent): void {
+  if (ignoreClick) {
+    ignoreClick = false
+    return
+  }
   if (!props.editable || props.busy || geometry.value === null || surfaceEl.value === null) return
   const rect = surfaceEl.value.getBoundingClientRect()
   const hit = screenToBoard(
@@ -213,6 +188,35 @@ function onSurfaceClick(event: MouseEvent): void {
     geometry.value.boardH
   )
   if (hit !== null) emit('focus', hit.u, hit.v)
+}
+
+function onPointerDown(event: PointerEvent): void {
+  ignoreClick = false
+  if (event.button !== 0 || props.view === null || props.busy) {
+    pressY = null
+    return
+  }
+  pressY = event.clientY
+  dragAcc = 0
+  dragged = false
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (pressY === null) return
+  dragAcc += pressY - event.clientY
+  pressY = event.clientY
+  if (!dragged && Math.abs(dragAcc) > 4) dragged = true
+  while (Math.abs(dragAcc) >= 36) {
+    const direction: 1 | -1 = dragAcc > 0 ? 1 : -1
+    emit('amp-step', direction)
+    dragAcc -= direction * 36
+  }
+}
+
+function endPointer(): void {
+  if (pressY !== null && dragged) ignoreClick = true
+  pressY = null
+  dragAcc = 0
 }
 
 watch(

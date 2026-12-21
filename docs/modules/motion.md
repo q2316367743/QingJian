@@ -5,14 +5,14 @@
 ## 入口与文件
 
 - 窗口页面：
-  - `src/pages/motion/MotionPage.vue`：取景器卡片、样式与快门、保存位置、提示与结果；组件 `ViewerStage.vue`（CSS 3D 取景器：对齐小图序列回放、截图浮起重点块、点击加 / 删重点）、`StyleBar.vue`（样式 / 幅度 / 节奏曲线 / 外观四行选择与快门）、`FocusOverlay.vue`（重点框、序号与点击光圈）、`MotionResult.vue`（结果卡、打开文件夹 / 打开 / 访达显示）。
+  - `src/pages/motion/MotionPage.vue`：运镜相机式卡片（顶部工具条、取景器、风格拨盘、底部控制栏）、提示与结果；组件 `ViewerStage.vue`（CSS 3D 取景器：对齐小图序列回放、截图浮起重点块、点击加 / 删重点、取景器内滚轮切样式与上下拖动切幅度）、`ViewerOverlay.vue`（取景器空态 / 分析进度 / 准备中 / 错误 / 操作提示）、`AmpMeter.vue`（取景器右侧竖排「强 / 中 / 轻」幅度条）、`StyleDial.vue`（水平风格拨盘：居中当前样式与圆点、点击 / 滚轮 / 拖动切换）、`StyleBar.vue`（底部：外观圆点、圆形快门、文件名 + 清空、保存位置菜单）、`SelectChip.vue`（通用下拉胶囊，用于节奏与保存位置）、`FocusOverlay.vue`（重点框、序号与点击光圈）、`MotionResult.vue`（结果卡、打开文件夹 / 打开 / 访达显示）。
   - `src/pages/motion/useMotionPage.ts` / `lib.ts` / `motion.css`：页面逻辑与结论文案、取景器投影与反算数学（与随包程序取景几何对齐）、样式。
-  - `src/stores/motion.ts`：订阅 `qj:motion`、bootstrap、预览帧按需缓存（最多 48 帧）、乐观更新与失败回滚、选择 / 拖入 / 清空 / 改选项 / 点重点 / 保存位置 / 出片 / 停止 / 清结果 / 显示。
+  - `src/stores/motion.ts`：订阅 `qj:motion`（事件里 `hasPreview` 就绪或分析结束且无预览时拉 `motionBootstrap` 同步后台结果，`viewSyncing` 期间保持 busy）、bootstrap、预览帧按需缓存（最多 48 帧）、乐观更新与失败回滚、选择 / 拖入 / 清空 / 改选项 / 点重点 / 保存位置 / 出片 / 停止 / 清结果 / 显示。
 - core：
   - `src-dashou/contracts/motion.ts`：共享类型（`MotionState`、选项 / 计划 / 预览 / 结果 / 事件 `qj:motion` 契约）、进度行解析 `parseMotionProgressLine`、预览帧序号映射 `motionFrameIndex`（preview 帧号先换算成片帧号再查 `timeMap`）、取景器浮起层配对 `matchMotionViewerLayers`。
   - `src-dashou/features/motion/rules.ts`：样式 / 幅度 / 曲线 / 外观表与默认值、样式→自动曲线映射、输入类型与扩展名、选项归一化、截图时长 `min(10, max(6, 3.2 + 2.2 * blocks))`、点重点（框 0.28 宽、zoom clamp 1.15–2.4、最多 6 处、命中删除）、命名 `原名_运镜_样式.ext` 与冲突 `_1`…、总进度折算、错误结论映射（含尺寸不支持结论）、preview JSON 严格解析、小图路径与帧序号、探测判定 `motionProbeOk`（退出码 2 + 中文用法，取消 / 超时不可用）与截图标尺 `motionStillSize` / `motionStillScaleFilter`（最长边 1600）。
   - `src-dashou/features/motion/sidecar.ts`：`MotionSidecar` 用 `ctx.shell.spawn('binaries/yunjing', ...)` 启动随包程序（macOS Swift / Windows C++），按 `pid` 收 `shell:stdout/stderr/exit`，逐行解析 `分析 0.x` / `进度 0.x`，取消时 kill 进程；探测按 `--help` 约定判定（退出码 2 且 stderr 含「运镜」「用法」，超 6 秒 / 取消 / 输出不符即不可用），探测不查询宿主工具路径、不触发 ffmpeg 下载；Windows 正式运行前动态读取宿主 `ctx.ffmpeg` 并调用 `paths()`（宿主 `plugin:ffmpeg|paths`），把 `ffmpeg` 与非空 `ffprobe` 路径经 `YUNJING_FFMPEG` / `YUNJING_FFPROBE` 注入子进程环境，失败给中文结论「视频处理组件不可用，请在设置里指定或重新下载。」；旧宿主无该成员时按空环境继续（依赖自身同目录 / PATH 查找），启动失败给中文结论。
-  - `src-dashou/features/motion/prepare.ts`：`MotionPreparer` 负责预览流水线——录屏并行做 `plan` 分析与宿主 ffmpeg 抽 6fps 960 宽小图，再 `preview --fps 6`；截图走 `preview --still` 摆正并读回摆正画面，未产出摆正 PNG 时所有图片格式（含 png/jpg/webp）统一由宿主 ffmpeg 抽首帧并缩到最长边 1600（取消信号传入读图与 ffmpeg）；改选项 / 点重点后写 `--plan` 重出预览（点重点带 `--retime yes`，重出失败时方案回滚到取景器当前显示的那份）；按 `generation` + 帧序号从临时目录按需读单帧 JPEG；清理 1 天前临时目录。
+  - `src-dashou/features/motion/prepare.ts`：`MotionPreparer` 负责预览流水线——录屏并行做 `plan` 分析与宿主 ffmpeg 抽 6fps 960 宽小图，再 `preview --fps 6`；截图走 `preview --still` 摆正并读回摆正画面，未产出摆正 PNG 时所有图片格式（含 png/jpg/webp）统一由宿主 ffmpeg 抽首帧并缩到最长边 1600（取消信号传入读图与 ffmpeg）；`open` 只同步准备排在前面的截图，遇到录屏转 `prepareRemaining` 在后台继续（`openToken` 作废旧批次，`clear` / `abort` 时递增）；改选项 / 点重点后写 `--plan` 重出预览（点重点带 `--retime yes`，重出失败时方案回滚到取景器当前显示的那份）；按 `generation` + 帧序号从临时目录按需读单帧 JPEG；清理 1 天前临时目录。
   - `src-dashou/features/motion/service.ts` / `output.ts` / `settings.ts` / `reveal.ts` / `ipc.ts` / `module.ts`：`MotionService` 状态、可用性探测、文件收集与拖入、选项持久化（`motion.style` / `motion.amp` / `motion.curve` / `motion.look`）、按快门冻结设置与输出目录逐条 `render`、临时名写盘后原子改名、进度事件节流 120ms、取消与结果白名单；`output.ts` 保存位置白名单；`MotionModule` 经 `ipc.ts` 暴露 14 个 `motion*` 方法挂在 `Center.motion`。
 - 随包 macOS Swift 程序 `sidecar-yunjing/`（SwiftPM 包名 `yunjing`，与 `sidecar/` 同级，不进 git 的构建产物）：
   - `Package.swift`、`Sources/yunjing/{Analyze,Choreo,Focus,Media,Motion,Plan,Stage}.swift`：原样复用飞剪 `native/yunjing` 的分析、焦点、运镜编排与 SceneKit 舞台（含景深 / 运动模糊多采样平均）。
@@ -30,10 +30,20 @@
 ### 输入与取景器
 
 - 支持图片：`png/jpg/jpeg/webp/heic/bmp/tif/tiff`；录屏：`mp4/mov/m4v`（大小写不敏感）。拖入或系统选择（可多选）后按类型分流；顶层不支持 / 不存在 / 非文件计入 `skipped`，全不可用给「这些文件不支持或读不了，请换截图或录屏再试。」；多个文件依次尝试预览，取景器显示第一个可读文件，其余只在出片时逐条处理。读不了给结论（如「读不了这张图，可能坏了；别的软件打得开的话，转成 PNG 再拖进来」），不露路径与英文错误。
+- 选择 / 拖入接口不等录屏分析：排在前面的截图同步准备（很快），一旦遇到录屏立即返回（`view` 为 null、`failed` 为 0），`plan` 分析、6fps 抽帧与 `preview` 在后台继续，避免超过宿主 `plugin:api` 调用的 30 秒超时；进度经 `qj:motion` 的 `analyzing` 0..1 回传。后台准备好或失败后 core 强制发一次状态事件，窗口订阅到 `hasPreview` 就绪（或 `analyzing` 从非空变 null 且无预览）再调 `motionBootstrap` 拉取新 `view` / `viewError`；同步期间 `busy` 保持为真，界面不闪空态。`motionClearFiles` / `shutdown` 会中止后台准备（`openToken` 失效 + 终止当前进程）。
 - 启动时 `init()` 探测随包程序是否可用（`--help`，6 秒超时；按 CLI 约定退出码 2 且 stderr 含「运镜」「用法」才算可用，超时 / 取消 / 其他输出均判不可用），探测结束前页面显示加载卡片，不可用显示「运镜组件不可用，请重新安装轻剪。」与不可用卡片。
 - 取景器数据：截图由 `preview --still` 摆正并读回画面；未产出摆正 PNG 时所有图片格式（含 png/jpg/jpeg/webp/bmp/tif）统一用宿主 ffmpeg 抽首帧并缩到最长边 1600（`scale='min(1600,iw)':'min(1600,ih)':force_original_aspect_ratio=decrease`），取消信号同时终止读图与 ffmpeg；录屏并行 `plan` 分析（进度回传 `analyzing` 0..1）与抽 6fps、960 宽 JPEG 小图，再由 `preview --fps 6` 给出每帧镜头动作 `[u,v,Z,yaw,pitch,roll,bob]`（`layers` 时每块再带 `[lift,scale,pull,dim]`）。
 - 取景器播放：与飞剪同一套几何（画板宽 2.0、半视角 0.36、原距 3.25、前移 0.009；投影到容器，循环时长 `duration + 0.8` 秒），按 6fps 帧号向 core 调 `motionFrame({ index, generation })` 取当前小图（核心按需读临时目录单帧，base64 JPEG，不整包传大文件）；截图模式用摆正画面叠重点框与点击光圈。
 - 重点交互（仅截图）：点画面添加一处重点（框宽 0.28、高度按画面比例 `clamp(w*aspect*9/16, 0.12, 0.5)`，`u/v` 夹在框内，zoom = `clamp(1/(w*1.35), 1.15, 2.4)`），点已有重点框内删除；最多 6 处。修改后带 `--plan` 与 `--retime yes` 让 sidecar 按新顺序重排时间并重出预览；重出失败时把方案回滚到取景器当前显示的那份。点空白 / 无效坐标不改。
+
+### 运镜页界面与交互
+
+- 顶部工具条：左侧「选择截图或录屏」按钮（打开系统多选，忙时禁用），右侧「节奏 自动」胶囊菜单（纵向展开在右下方，列出六种曲线，当前项带对勾，点外部或按 Esc 关闭）。
+- 取景器：圆角卡片，底色跟随外观（深色深色渐变、浅色浅灰、透明棋盘格）；空态提示拖入或选文件，录屏分析显示进度条与百分比，准备预览时显示「正在准备画面…」，读图失败显示结论与重试提示；有画面时底部显示操作提示。取景器内滚轮按 160ms 节流逐条切换样式（闪一下当前样式名，1.1s 动画），上下拖动按 36px 一档切换幅度（轻 / 中 / 强）；运行中左上角显示「● 正在出片 N%」，拖入文件时显示松手遮罩。
+- 右侧幅度条：竖排「强 / 中 / 轻」（自上而下越来越轻），当前项实心圆；平时半透明，鼠标进入取景器或拖入时提亮；点击切换幅度。
+- 风格拨盘：取景器下方水平排列 10 种样式，当前样式居中且为强调色加粗，下方带小圆点，两侧渐隐；点击、滚轮（160ms 节流）或左右拖动（42px 一档）切换，切换带 280ms 平移动画。忙时整体禁用。
+- 底部控制栏：左侧三枚外观圆点（深色 / 浅色 / 透明，当前项带强调色圆环），中间圆形快门（外圈显示进度，可出片时按快门出片，运行中变红色停止块并显示进度环，无预览时禁用），右侧上方为当前文件名与清空按钮（运行中隐藏清空），下方为保存位置胶囊菜单（「桌面」或所选文件夹名，菜单向上展开，含「桌面」与「选择其他文件夹…」）。
+- 所有下拉、菜单与状态提示只用结论式中文，不暴露技术细节；外观与深浅色 token 均走 `--fj-*` 变量，同时适配浅色 / 深色模式。
 
 ### 默认值与选项
 
@@ -99,8 +109,8 @@ Windows 版工具查找不经过 CLI 选项：宿主 core 在正式 `plan` / `pr
 - `MotionBootstrap`：`{ state, view, viewError }`；`view` 为 `MotionPreviewView`（`preview`、`frameFps`=6、`frameCount`、`still` base64、`video`、`generation`）。
 - 14 个 `motion*` API：
   - `motionBootstrap()` → `MotionBootstrap`
-  - `motionPick()` → `MotionCollectResult`（系统多选截图 / 录屏）
-  - `motionCollectPaths({ paths })` → `MotionCollectResult`（拖入路径）
+  - `motionPick()` → `MotionCollectResult`（系统多选截图 / 录屏；录屏预览在后台准备，返回时 `view` 可能为 null）
+  - `motionCollectPaths({ paths })` → `MotionCollectResult`（拖入路径，同上）
   - `motionClearFiles()` → `void`（清空文件与预览）
   - `motionSetOptions({ style?, amp?, curve?, look? })` → `MotionViewResult`（`changed` 表示是否生效）
   - `motionToggleFocus({ u, v })` → `MotionViewResult`（截图点重点 / 删除）
@@ -149,7 +159,7 @@ pnpm plugin:build:win
 
 ## 测试与未验证项
 
-- 单测：`src-dashou/features/motion/rules.test.ts`（11 项；当时并入 `pnpm test` 后共 35 个文件、253 项，加入审片与服务层测试后共 41 个文件、280 项）：输入类型与默认值、选项非法回退与自动曲线映射、截图时长 6–10 秒、点重点加 / 删 / 最多 6 处 / 框与 zoom 夹取、命名与透明 `.mov` / 冲突大小写不敏感加序号、进度行解析与总进度折算（含非法行）、错误结论映射（显卡 / 读图 / 尺寸 / 写盘 / 去路径 / 英文与空）、preview JSON 严格解析、录屏小图帧序号（preview 帧号换算成片帧号后查 timeMap 不夹紧 / 超长夹紧 / 空数组回退 1:1 / 1:1 与边界）与小图路径、探测判定（退出码 2 + 中文用法；取消 / 超时 / 其他输出不可用）与截图标尺（最长边 1600 与 ffmpeg 缩放参数）、取景器浮起层按原 focus 索引配对（跳过无框项不压缩后续层）。
+- 单测：`src-dashou/features/motion/rules.test.ts`（11 项；当时并入 `pnpm test` 后共 35 个文件、253 项，加入审片与服务层测试后共 41 个文件、281 项）：输入类型与默认值、选项非法回退与自动曲线映射、截图时长 6–10 秒、点重点加 / 删 / 最多 6 处 / 框与 zoom 夹取、命名与透明 `.mov` / 冲突大小写不敏感加序号、进度行解析与总进度折算（含非法行）、错误结论映射（显卡 / 读图 / 尺寸 / 写盘 / 去路径 / 英文与空）、preview JSON 严格解析、录屏小图帧序号（preview 帧号换算成成片帧号后查 timeMap 不夹紧 / 超长夹紧 / 空数组回退 1:1 / 1:1 与边界）与小图路径、探测判定（退出码 2 + 中文用法；取消 / 超时 / 其他输出不可用）与截图标尺（最长边 1600 与 ffmpeg 缩放参数）、取景器浮起层按原 focus 索引配对（跳过无框项不压缩后续层）。
 - Swift 侧以命令行验证替代单元测试：`--help` 退出码 2 与用法、`--ffmpeg` 报未知选项、`plan` 同输入输出稳定 JSON、`preview` 产出合法 JSON、`render` 出片后 ffprobe 校验分辨率 / 时长 / 帧率 / 编码与透明 alpha、只读目录编码失败的 stderr 结论（见上节 spike 与复验结果）。
 - 尚未验证：
   - 无 Metal 环境的真实提示路径（仅验证错误映射与代码分支；当前开发机 Metal 可用）。

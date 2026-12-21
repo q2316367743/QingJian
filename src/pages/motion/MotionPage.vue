@@ -27,123 +27,86 @@
 
         <template v-else>
           <section
-            class="fj-card motion-stage"
+            class="fj-card motion-camera"
             :class="{ dragging, busy: pageBusy }"
             aria-label="运镜取景器"
             @dragover.prevent="onDragOver"
             @dragleave="onDragLeave"
             @drop.prevent="onDrop"
           >
-            <div class="motion-stage-head">
-              <div class="motion-stage-title">
-                <strong>取景器</strong>
-                <span v-if="activeFileName !== ''" class="motion-stage-file" :title="activeFileName">
-                  {{ activeFileName }}
-                </span>
-              </div>
-              <div class="motion-stage-actions">
-                <t-button
-                  size="small"
-                  theme="primary"
-                  :disabled="pageBusy"
-                  @click="chooseFiles"
-                >
-                  选择截图或录屏
-                </t-button>
-                <t-button
-                  v-if="state.files.length > 0"
-                  size="small"
-                  variant="text"
-                  :disabled="pageBusy"
-                  @click="clearFiles"
-                >
-                  清空
-                </t-button>
-              </div>
+            <div class="motion-bar">
+              <button type="button" class="motion-bar-btn" :disabled="pageBusy" @click="chooseFiles">
+                <AppIcon name="image" />
+                <span>选择截图或录屏</span>
+              </button>
+              <SelectChip
+                :text="`节奏 ${state.curve}`"
+                title="镜头动起来的节奏"
+                :items="curveItems"
+                :active="state.curve"
+                :disabled="pageBusy"
+                menu-placement="below"
+                menu-align="right"
+                @select="selectCurve"
+              />
             </div>
 
-            <ViewerStage
-              :view="view"
-              :look="state.look"
-              :editable="editableFocus"
-              :busy="pageBusy"
-              :analyzing="state.analyzing"
-              :view-error="viewError"
-              :load-frame="loadFrame"
-              @focus="toggleFocus"
-            />
-
-            <div v-if="stageText !== ''" class="motion-stage-foot">
-              <span class="motion-pill">
-                <span class="motion-spinner" aria-hidden="true" />
-                <span>{{ stageText }}</span>
+            <div
+              class="motion-viewer-wrap"
+              :class="`look-${state.look}`"
+              @wheel="onViewerWheel"
+              @pointerenter="stageHover = true"
+              @pointerleave="stageHover = false"
+            >
+              <ViewerStage
+                :view="view"
+                :editable="editableFocus"
+                :busy="pageBusy"
+                :load-frame="loadFrame"
+                @focus="toggleFocus"
+                @amp-step="stepAmp"
+              />
+              <ViewerOverlay
+                :active="view !== null"
+                :analyzing="state.analyzing"
+                :preparing="preparing"
+                :view-error="viewError"
+                :hint="focusHint"
+              />
+              <AmpMeter
+                class="motion-amp-overlay"
+                :value="state.amp"
+                :dark="state.look === '深色'"
+                :lit="stageHover || dragging"
+                :disabled="pageBusy"
+                @change="setAmp"
+              />
+              <span v-if="styleFlash > 0" :key="styleFlash" class="motion-style-flash">
+                {{ state.style }}
               </span>
-              <div v-if="running" class="motion-stage-progress" aria-hidden="true">
-                <t-progress
-                  :percentage="runPercent"
-                  :label="false"
-                  theme="line"
-                  size="small"
-                  status="active"
-                />
+              <div v-if="running" class="motion-shoot-tag">● 正在出片 {{ runPercent }}%</div>
+              <div v-if="dragging" class="motion-drop-mask">
+                <AppIcon name="upload" />
+                <strong>松开放进取景器</strong>
               </div>
             </div>
-            <p v-else-if="focusHint !== ''" class="motion-stage-hint">
-              <AppIcon name="info-circle" />
-              <span>{{ focusHint }}</span>
-            </p>
 
-            <div v-if="dragging" class="motion-drop-mask">
-              <AppIcon name="upload" />
-              <strong>松开就载入</strong>
-            </div>
-          </section>
+            <StyleDial :value="state.style" :disabled="pageBusy" @change="setStyle" />
 
-          <StyleBar
-            :style-name="state.style"
-            :amp="state.amp"
-            :curve="state.curve"
-            :look="state.look"
-            :has-preview="hasPreview"
-            :busy="pageBusy"
-            :running="running"
-            :progress="state.progress"
-            :disabled="pageBusy && !running"
-            @update:style="setStyle"
-            @update:amp="setAmp"
-            @update:curve="setCurve"
-            @update:look="setLook"
-            @shoot="shoot"
-            @stop="stop"
-          />
-
-          <section class="fj-card motion-place" aria-label="保存位置">
-            <div class="motion-place-main">
-              <AppIcon name="folder-open" />
-              <div class="motion-place-text">
-                <strong>保存位置</strong>
-                <span>{{ outputText }}</span>
-              </div>
-            </div>
-            <div class="motion-place-actions">
-              <t-button
-                size="small"
-                variant="outline"
-                :disabled="pageBusy"
-                @click="pickOutput"
-              >
-                {{ hasOutput ? '更换位置' : '选择位置' }}
-              </t-button>
-              <t-button
-                v-if="hasOutput"
-                size="small"
-                variant="text"
-                :disabled="pageBusy"
-                @click="resetOutput"
-              >
-                改回默认
-              </t-button>
-            </div>
+            <StyleBar
+              :look="state.look"
+              :busy="pageBusy"
+              :running="running"
+              :progress="state.progress"
+              :can-shoot="canShoot"
+              :active-file-name="activeFileName"
+              :output-name="state.outputName"
+              @update:look="setLook"
+              @shoot="shoot"
+              @stop="stop"
+              @clear="clearFiles"
+              @place="onPlace"
+            />
           </section>
 
           <p v-if="noticeText !== ''" class="fj-card motion-notice" role="status">
@@ -165,16 +128,22 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
 import ModuleIntro from '../../components/common/ModuleIntro.vue'
 import AppIcon from '../../components/common/AppIcon.vue'
+import SelectChip from './components/SelectChip.vue'
+import AmpMeter from './components/AmpMeter.vue'
 import ViewerStage from './components/ViewerStage.vue'
+import ViewerOverlay from './components/ViewerOverlay.vue'
+import StyleDial from './components/StyleDial.vue'
 import StyleBar from './components/StyleBar.vue'
 import MotionResult from './components/MotionResult.vue'
 import { useMotionPage } from './useMotionPage'
 
 const {
   dragging,
+  styleFlash,
   state,
   view,
   viewError,
@@ -184,16 +153,15 @@ const {
   booted,
   headerProgress,
   runPercent,
-  hasPreview,
+  canShoot,
+  preparing,
   resultReady,
-  hasOutput,
-  outputText,
   unavailableText,
   activeFileName,
   editableFocus,
-  stageText,
   noticeText,
   focusHint,
+  curveItems,
   back,
   chooseFiles,
   clearFiles,
@@ -202,17 +170,32 @@ const {
   onDrop,
   setStyle,
   setAmp,
-  setCurve,
   setLook,
+  selectCurve,
+  stepStyle,
+  stepAmp,
   toggleFocus,
   shoot,
   stop,
-  pickOutput,
-  resetOutput,
+  onPlace,
   reveal,
   open,
   loadFrame
 } = useMotionPage()
+
+const stageHover = ref(false)
+let lastWheel = 0
+
+function onViewerWheel(event: WheelEvent): void {
+  if (pageBusy.value) return
+  const delta = event.deltaY !== 0 ? event.deltaY : event.deltaX
+  if (delta === 0) return
+  event.preventDefault()
+  const now = Date.now()
+  if (now - lastWheel < 160) return
+  lastWheel = now
+  stepStyle(delta > 0 ? 1 : -1)
+}
 </script>
 
 <style src="./motion.css"></style>

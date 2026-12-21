@@ -1,135 +1,115 @@
 <template>
-  <section class="fj-card motion-controls" aria-label="运镜设置">
-    <div class="motion-controls-body">
-      <div class="motion-row">
-        <span class="motion-row-label">样式</span>
-        <div class="motion-chips motion-style-chips">
-          <button
-            v-for="option in MOTION_STYLES"
-            :key="option"
-            type="button"
-            :class="['motion-chip', { active: option === styleName }]"
-            :disabled="disabled"
-            :aria-pressed="option === styleName"
-            @click="emit('update:style', option)"
-          >
-            {{ option }}
-          </button>
-        </div>
+  <div class="motion-bottom">
+    <div class="motion-bottom-side motion-bottom-left">
+      <div class="motion-look-dots" role="group" aria-label="画面底色">
+        <button
+          v-for="option in MOTION_LOOKS"
+          :key="option"
+          type="button"
+          class="motion-look"
+          :class="{ active: option === look }"
+          :disabled="busy"
+          :aria-pressed="option === look"
+          :aria-label="`背景${option}`"
+          :title="lookTips[option]"
+          @click="emit('update:look', option)"
+        >
+          <span class="motion-look-swatch" :class="lookClass(option)" />
+        </button>
       </div>
-      <div class="motion-row">
-        <span class="motion-row-label">幅度</span>
-        <div class="motion-chips">
-          <button
-            v-for="option in MOTION_AMPS"
-            :key="option"
-            type="button"
-            :class="['motion-chip', { active: option === amp }]"
-            :disabled="disabled"
-            :aria-pressed="option === amp"
-            @click="emit('update:amp', option)"
-          >
-            {{ option }}
-          </button>
-        </div>
-      </div>
-      <div class="motion-row">
-        <span class="motion-row-label">节奏</span>
-        <div class="motion-chips">
-          <button
-            v-for="option in MOTION_CURVES"
-            :key="option"
-            type="button"
-            :class="['motion-chip', { active: option === curve }]"
-            :disabled="disabled"
-            :aria-pressed="option === curve"
-            @click="emit('update:curve', option)"
-          >
-            {{ option }}
-          </button>
-        </div>
-      </div>
-      <div class="motion-row">
-        <span class="motion-row-label">外观</span>
-        <div class="motion-chips">
-          <button
-            v-for="option in MOTION_LOOKS"
-            :key="option"
-            type="button"
-            :class="['motion-chip', 'motion-look-chip', { active: option === look }]"
-            :disabled="disabled"
-            :aria-pressed="option === look"
-            @click="emit('update:look', option)"
-          >
-            <span :class="['motion-look-dot', lookClass(option)]" />
-            <span>{{ option }}</span>
-          </button>
-        </div>
-      </div>
-      <p class="motion-look-hint">{{ lookHint }}</p>
     </div>
 
-    <div class="motion-shutter-wrap">
-      <button
-        type="button"
-        class="motion-shutter"
-        :class="{ shooting: running }"
-        :style="shutterStyle"
-        :disabled="disabled || (!running && !canShoot)"
-        :aria-label="running ? '停止出片' : '出片'"
-        :title="running ? '停止出片' : '按快门出片'"
-        @click="onShutter"
-      >
-        <AppIcon :name="running ? 'stop' : 'play'" />
-      </button>
-      <span class="motion-shutter-label">{{ running ? `${percentOf(progress)}%` : '出片' }}</span>
+    <button
+      type="button"
+      class="motion-shutter"
+      :class="{ shooting: running }"
+      :style="shutterStyle"
+      :disabled="!live"
+      :aria-label="shutterLabel"
+      :title="shutterLabel"
+      @click="onPress"
+    >
+      <span class="motion-shutter-ring" aria-hidden="true" />
+      <span class="motion-shutter-core" aria-hidden="true" />
+    </button>
+
+    <div class="motion-bottom-side motion-bottom-right">
+      <div v-if="activeFileName !== ''" class="motion-file-tag">
+        <span class="motion-file-name" :title="activeFileName">{{ activeFileName }}</span>
+        <button
+          v-if="!running"
+          type="button"
+          class="motion-file-clear"
+          :disabled="busy"
+          aria-label="清空文件"
+          title="清空文件"
+          @click="emit('clear')"
+        >
+          <AppIcon name="close" />
+        </button>
+      </div>
+      <SelectChip
+        :text="outputName !== '' ? outputName : '桌面'"
+        :icon="outputName !== '' ? 'folder' : 'desktop'"
+        :title="placeTitle"
+        :items="placeItems"
+        :active="outputName !== '' ? '' : 'desktop'"
+        :disabled="busy"
+        menu-placement="above"
+        menu-align="right"
+        @select="onPlace"
+      />
     </div>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '../../../components/common/AppIcon.vue'
+import SelectChip from './SelectChip.vue'
 import { percentOf } from '../../../lib/format'
-import {
-  MOTION_AMPS,
-  MOTION_CURVES,
-  MOTION_LOOKS,
-  MOTION_STYLES,
-  type MotionAmp,
-  type MotionCurve,
-  type MotionLook,
-  type MotionStyle
-} from '../../../../src-dashou/contracts/motion'
+import { MOTION_LOOKS, type MotionLook } from '../../../../src-dashou/contracts/motion'
 
 const props = defineProps<{
-  styleName: MotionStyle
-  amp: MotionAmp
-  curve: MotionCurve
   look: MotionLook
-  hasPreview: boolean
   busy: boolean
   running: boolean
   progress: number
-  disabled?: boolean
+  canShoot: boolean
+  activeFileName: string
+  outputName: string
 }>()
 
 const emit = defineEmits<{
-  (event: 'update:style', value: MotionStyle): void
-  (event: 'update:amp', value: MotionAmp): void
-  (event: 'update:curve', value: MotionCurve): void
   (event: 'update:look', value: MotionLook): void
   (event: 'shoot'): void
   (event: 'stop'): void
+  (event: 'clear'): void
+  (event: 'place', value: 'desktop' | 'pick'): void
 }>()
 
-const canShoot = computed(() => props.hasPreview && !props.running && !props.busy && !props.disabled)
+const lookTips: Record<MotionLook, string> = {
+  深色: '深色底，出 MP4',
+  浅色: '浅色底带影子，出 MP4',
+  透明: '透明底，出 MOV，能叠在别的画面上'
+}
+
+const placeItems = [
+  { value: 'desktop', label: '桌面', icon: 'desktop' },
+  { value: 'pick', label: '选择其他文件夹…', icon: 'folder-add' }
+]
+
+const live = computed(() => props.running || props.canShoot)
 const shutterStyle = computed(() => `--motion-progress: ${percentOf(props.progress)}%`)
-const lookHint = computed(() => {
-  if (props.look === '透明') return '透明底出片，能叠在别的画面上。'
-  if (props.look === '浅色') return '浅色底带影子，画面更清爽。'
-  return '深色底，更有氛围。'
+const shutterLabel = computed(() => {
+  if (props.running) return '停止出片'
+  if (props.canShoot) return '出片'
+  if (props.busy) return '正在准备画面…'
+  return '先拖入截图或录屏'
 })
+const placeTitle = computed(() =>
+  props.outputName !== '' ? `成片会存进「${props.outputName}」` : '成片会存到桌面，重名会自动加序号。'
+)
 
 function lookClass(option: MotionLook): string {
   if (option === '浅色') return 'light'
@@ -137,11 +117,16 @@ function lookClass(option: MotionLook): string {
   return 'dark'
 }
 
-function onShutter(): void {
+function onPress(): void {
   if (props.running) {
     emit('stop')
     return
   }
-  if (canShoot.value) emit('shoot')
+  if (props.canShoot) emit('shoot')
+}
+
+function onPlace(value: string): void {
+  if (value === 'desktop') emit('place', 'desktop')
+  else if (value === 'pick') emit('place', 'pick')
 }
 </script>

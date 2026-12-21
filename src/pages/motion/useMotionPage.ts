@@ -1,23 +1,27 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useMotionStore } from '../../stores/motion'
 import { percentOf } from '../../lib/format'
 import { dropFilePaths } from '../../lib/dropPaths'
-import { motionExportText, plainText, safeMessage } from './lib'
-import type {
-  MotionAmp,
-  MotionCollectResult,
-  MotionCurve,
-  MotionLook,
-  MotionOptionsInput,
-  MotionStyle
+import { plainText, safeMessage } from './lib'
+import {
+  MOTION_AMPS,
+  MOTION_CURVES,
+  MOTION_STYLES,
+  type MotionAmp,
+  type MotionCollectResult,
+  type MotionCurve,
+  type MotionLook,
+  type MotionOptionsInput,
+  type MotionStyle
 } from '../../../src-dashou/contracts/motion'
 
 export function useMotionPage() {
   const router = useRouter()
   const store = useMotionStore()
   const dragging = ref(false)
+  const styleFlash = ref(0)
 
   const state = computed(() => store.state)
   const view = computed(() => store.view)
@@ -25,14 +29,15 @@ export function useMotionPage() {
   const result = computed(() => store.result)
   const running = computed(() => store.running)
   const pageBusy = computed(() => store.busy)
-  const localBusy = computed(() => store.localBusy)
   const booted = computed(() => store.booted)
   const headerProgress = computed(() => store.progress)
   const runPercent = computed(() => percentOf(store.progress))
   const hasPreview = computed(() => store.hasPreview)
+  const canShoot = computed(() => hasPreview.value && !running.value && !pageBusy.value)
+  const preparing = computed(
+    () => pageBusy.value && !running.value && state.value.analyzing === null
+  )
   const resultReady = computed(() => result.value !== null && !running.value)
-  const hasOutput = computed(() => state.value.outputName !== '')
-  const outputText = computed(() => motionExportText(state.value.outputName))
   const unavailableText = computed(() => {
     if (!booted.value) return ''
     return state.value.available ? '' : plainText(state.value.unavailable, '运镜现在用不了，请重新安装轻剪。')
@@ -46,15 +51,8 @@ export function useMotionPage() {
   const editableFocus = computed(
     () => view.value !== null && !view.value.video && !pageBusy.value && view.value.still !== null
   )
-  const stageText = computed(() => {
-    if (state.value.analyzing !== null) return `正在分析录屏… ${percentOf(state.value.analyzing)}%`
-    if (running.value) return plainText(state.value.message, '正在出片…')
-    if (localBusy.value) return '正在准备画面…'
-    return ''
-  })
   const noticeText = computed(() => {
     if (unavailableText.value !== '') return ''
-    if (viewError.value !== '') return plainText(viewError.value, '')
     if (!running.value && result.value === null) return plainText(state.value.message, '')
     return ''
   })
@@ -65,6 +63,25 @@ export function useMotionPage() {
     if (editableFocus.value) return '点一下画面加一处重点，最多 6 处；再点一下已有的重点可以删掉。'
     return ''
   })
+  const curveItems = MOTION_CURVES.map((value) => ({ value, label: value }))
+
+  let lastStyle: MotionStyle | null = null
+  watch(
+    booted,
+    (ready) => {
+      if (ready) lastStyle = state.value.style
+    },
+    { immediate: true }
+  )
+  watch(
+    () => state.value.style,
+    (value) => {
+      if (!booted.value || lastStyle === null) return
+      if (value === lastStyle) return
+      lastStyle = value
+      styleFlash.value += 1
+    }
+  )
 
   function back(): void {
     router.back()
@@ -165,6 +182,23 @@ export function useMotionPage() {
     void applyOptions({ look: value })
   }
 
+  function selectCurve(value: string): void {
+    const next = MOTION_CURVES.find((item) => item === value)
+    if (next !== undefined) setCurve(next)
+  }
+
+  function stepStyle(direction: 1 | -1): void {
+    const current = MOTION_STYLES.indexOf(state.value.style)
+    const next = MOTION_STYLES[Math.min(MOTION_STYLES.length - 1, Math.max(0, current + direction))]
+    if (next !== undefined && next !== state.value.style) setStyle(next)
+  }
+
+  function stepAmp(direction: 1 | -1): void {
+    const current = MOTION_AMPS.indexOf(state.value.amp)
+    const next = MOTION_AMPS[Math.min(MOTION_AMPS.length - 1, Math.max(0, current + direction))]
+    if (next !== undefined && next !== state.value.amp) setAmp(next)
+  }
+
   async function toggleFocus(u: number, v: number): Promise<void> {
     if (pageBusy.value || !editableFocus.value) return
     try {
@@ -212,6 +246,11 @@ export function useMotionPage() {
     }
   }
 
+  function onPlace(value: 'desktop' | 'pick'): void {
+    if (value === 'desktop') void resetOutput()
+    else void pickOutput()
+  }
+
   async function reveal(path: string): Promise<void> {
     try {
       await store.reveal(path)
@@ -246,26 +285,26 @@ export function useMotionPage() {
 
   return {
     dragging,
+    styleFlash,
     state,
     view,
     viewError,
     result,
     running,
     pageBusy,
-    localBusy,
     booted,
     headerProgress,
     runPercent,
     hasPreview,
+    canShoot,
+    preparing,
     resultReady,
-    hasOutput,
-    outputText,
     unavailableText,
     activeFileName,
     editableFocus,
-    stageText,
     noticeText,
     focusHint,
+    curveItems,
     back,
     chooseFiles,
     clearFiles,
@@ -276,11 +315,13 @@ export function useMotionPage() {
     setAmp,
     setCurve,
     setLook,
+    selectCurve,
+    stepStyle,
+    stepAmp,
     toggleFocus,
     shoot,
     stop,
-    pickOutput,
-    resetOutput,
+    onPlace,
     reveal,
     open,
     loadFrame

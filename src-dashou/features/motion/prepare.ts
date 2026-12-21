@@ -62,6 +62,7 @@ export class MotionPreparer {
   private previewController: AbortController | null = null
   private framesController: AbortController | null = null
   private fileList: MotionInputFile[] = []
+  private openToken = 0
 
   constructor(private readonly host: MotionPrepareHost) {}
 
@@ -91,6 +92,7 @@ export class MotionPreparer {
   }
 
   async clear(): Promise<void> {
+    this.openToken += 1
     this.abortPreview()
     this.framesController?.abort()
     this.framesController = null
@@ -106,6 +108,11 @@ export class MotionPreparer {
     this.fileList = []
   }
 
+  /**
+   * 只同步准备排在前面的截图（很快）；一旦遇到录屏就先返回，
+   * 分析和抽帧放后台继续，避免 pick 调用等满宿主 30 秒超时。
+   * 后台结果经 state 事件（hasPreview / analyzing）通知窗口来拉取。
+   */
   async open(files: readonly MotionInputFile[]): Promise<MotionOpenResult> {
     await this.clear()
     this.fileList = files.slice()
@@ -117,20 +124,52 @@ export class MotionPreparer {
       this.viewValue = null
       this.planValue = null
       this.errorValue = ''
+      if (files[i].video) {
+        const token = this.openToken
+        void this.prepareRemaining(files, i, firstError, token).catch((error) => {
+          this.host.ctx.log(`运镜预览准备失败：${errorText(error)}`, 'error')
+        })
+        return { previewIndex: i, failed: 0, error: '' }
+      }
       await this.prepareInput(files[i])
       if (this.viewValue !== null) break
       failed += 1
       if (firstError === '') firstError = this.errorValue || '读不了这个文件'
     }
+    this.finishOpen(files.length, firstError)
+    this.host.notify(true)
+    return { previewIndex: this.previewIndexValue, failed, error: this.errorValue }
+  }
+
+  private async prepareRemaining(
+    files: readonly MotionInputFile[],
+    start: number,
+    firstErrorBefore: string,
+    token: number
+  ): Promise<void> {
+    let firstError = firstErrorBefore
+    for (let i = start; i < files.length; i += 1) {
+      if (token !== this.openToken) return
+      this.previewIndexValue = i
+      this.viewValue = null
+      this.planValue = null
+      this.errorValue = ''
+      await this.prepareInput(files[i])
+      if (token !== this.openToken) return
+      if (this.viewValue !== null) break
+      if (firstError === '') firstError = this.errorValue || '读不了这个文件'
+    }
+    if (token !== this.openToken) return
+    this.finishOpen(files.length, firstError)
+    this.host.notify(true)
+  }
+
+  private finishOpen(total: number, firstError: string): void {
     if (this.viewValue === null) {
-      this.errorValue = files.length > 1
-        ? `这 ${files.length} 个都读不了：${firstError}`
-        : firstError
+      this.errorValue = total > 1 ? `这 ${total} 个都读不了：${firstError}` : firstError
     } else {
       this.errorValue = ''
     }
-    this.host.notify(true)
-    return { previewIndex: this.previewIndexValue, failed, error: this.errorValue }
   }
 
   async refresh(retime: boolean): Promise<MotionViewResult> {
@@ -203,6 +242,7 @@ export class MotionPreparer {
   }
 
   abort(): void {
+    this.openToken += 1
     this.abortPreview()
     this.framesController?.abort()
     this.framesController = null
