@@ -22,10 +22,10 @@
       "label": "main",
       "title": "轻剪",
       "url": "ui/index.html",
-      "width": 480,
-      "height": 780,
-      "minWidth": 480,
-      "minHeight": 520,
+      "width": 560,
+      "height": 760,
+      "minWidth": 560,
+      "minHeight": 600,
       "center": true,
       "resizable": true,
       "decorations": true,
@@ -75,6 +75,8 @@
       "permissions": [
         "core:event:allow-listen",
         "core:window:allow-theme",
+        "core:window:allow-is-always-on-top",
+        "core:window:allow-set-always-on-top",
         "ffmpeg:default",
         "clipboard-manager:allow-write-text"
       ]

@@ -162,10 +162,8 @@ props `pack: ModelPackId`（默认 `separate`），读取 `app.models[pack]`：
   显示当前动作对应的模型条（`separate` / `denoise`）；整理页用 `VadNotice` 显示识别组件状态（文案
   「分成口播和成片需要先准备好识别组件」），支持下载 / 取消 / 重试。
 
-### 首页模型状态胶囊
+### 窗口 store
 
-- 任一包下载中：`模型下载 N%`（取正在下载的包）；四个包都就绪：`模型已就绪`；部分就绪：`模型部分就绪`；
-  都未就绪：`模型未下载`；圆点颜色随下载中 / 全就绪变化；点击进入设置页。
 - 窗口 store：`models` 初始 total 分别为 `66_762_795` / `10_596_848` / `643_854` / `323_817_506`，空状态 `notice` 为 `''`；
   `bootstrap` 优先读 `state.models`，`model` 计算属性等同 `models.separate`；`qj:model` 事件按
   `packId` 更新对应包；`downloadModel(pack)` / `cancelDownloadModel(pack)` 用接口返回值立即覆盖对应包

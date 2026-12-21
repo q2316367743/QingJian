@@ -49,14 +49,58 @@
     </div>
 
     <div class="header-right no-drag">
+      <t-button
+        size="small"
+        variant="text"
+        shape="circle"
+        :title="pinned ? '取消置顶' : '窗口置顶'"
+        :theme="pinned ? 'primary' : 'default'"
+        :aria-pressed="pinned"
+        @click="togglePinned"
+      >
+        <template #icon><t-icon :name="pinned ? 'pin-filled' : 'pin'" /></template>
+      </t-button>
       <slot name="right" />
     </div>
   </header>
 </template>
 
+<script lang="ts">
+import { ref } from 'vue'
+import { hasInternals } from '@dashou/api'
+import { getCurrentWindow } from '@dashou/api/window'
+
+/** 置顶属于窗口而非单个页面，状态放模块级，路由切换重建标题栏时不会丢 */
+const pinned = ref(false)
+
+async function syncPinned(): Promise<void> {
+  if (!hasInternals()) return
+  try {
+    pinned.value = await getCurrentWindow().isAlwaysOnTop()
+  } catch {
+    // 读不到时保持当前状态
+  }
+}
+
+function togglePinned(): void {
+  const next = !pinned.value
+  pinned.value = next
+  if (!hasInternals()) return
+  void getCurrentWindow()
+    .setAlwaysOnTop(next)
+    .catch(() => {
+      pinned.value = !next
+    })
+}
+</script>
+
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { percentOf } from '../../lib/format'
+
+onMounted(() => {
+  void syncPinned()
+})
 
 const props = withDefaults(
   defineProps<{

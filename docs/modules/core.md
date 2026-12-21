@@ -6,7 +6,7 @@
 QingJian/
 ├── src/                             窗口代码（沙箱页面，无 Node）
 │   ├── components/common/           AppIcon（TDesign 图标本地映射）、ModelBar（按 pack 展示模型包）
-│   ├── components/shell/            WindowHeader（首页无标题时显示品牌 / 有标题显示标题 / 返回 / 中央进度 / 右侧插槽）
+│   ├── components/shell/            WindowHeader（首页无标题时显示品牌 / 有标题显示标题 / 返回 / 中央进度 / 右上置顶按钮与右侧插槽）
 │   ├── lib/                         backend（useApi 单例）、theme、format、hostFfmpeg、ffmpegBridge、dropPaths（拖入文件经 getPathForFile 取真实路径）
 │   ├── pages/
 │   │   ├── home/                    HomePage + ModuleGrid / TaskList，lib/{modules,tasks}.ts、composables/useTaskFeed.ts
@@ -161,7 +161,7 @@ QingJian/
 
 | 路由 | 页面 | 说明 |
 |------|------|------|
-| `/` | `pages/home/HomePage.vue` | 模块网格、底部任务列表、模型状态胶囊、设置入口；标题栏不显示总进度条；各模块的功能介绍统一下沉到二级页顶部 `ModuleIntro`；点击模块或任务进入对应二级页 |
+| `/` | `pages/home/HomePage.vue` | 模块网格、底部任务列表、设置入口；标题栏不显示总进度条；各模块的功能介绍统一下沉到二级页顶部 `ModuleIntro`；点击模块或任务进入对应二级页 |
 | `/sound` | `pages/sound/SoundPage.vue` | 添加视频或音频、导出位置提示与已选列表，密音四项动作、人声分离模式选择与「自动合成视频」开关、对应模型条、任务队列、开始 / 取消 |
 | `/convert` | `pages/convert/ConvertPage.vue` | 转换：视频改尺寸 / 转格式（含 H.264/H.265 编码与 GIF）、音频转格式、图片转格式 / 压缩 / ICO / 合成 PDF、PDF 转图 / 拆页 / 合并（详见 [convert.md](convert.md)） |
 | `/organize` | `pages/organize/OrganizePage.vue` | 整理：选目录扫描、批次列表、方案编辑（文件夹 / 备注 / 分类 / 标题 / 相似配对）、智能复核、确认移动、结果与显示（详见 [organize.md](organize.md)） |
@@ -182,8 +182,10 @@ QingJian/
 `app.mount()` 前调用 `initTheme()` 并安装 ffmpeg 窗口桥（`installFfmpegBridge`，`pagehide` 时清理），
 挂载后订阅事件（`store.subscribe`）并拉取状态（`store.bootstrap`），避免启动探测在窗口监听就绪前发出。
 
-首页右上角模型胶囊读 `app.models` 的四个包（`separate` / `denoise` / `vad` / `asr`）汇总文案（下载中百分比 /
-全部就绪 / 部分就绪 / 未下载），点击进设置页。首页标题栏不再显示顶部总进度条，各模块页仍保留。
+标题栏右上角在右侧插槽之前固定一个置顶按钮（所有页面共用 `WindowHeader`），点击切换
+`getCurrentWindow().setAlwaysOnTop()`，选中后图标变实心并切为主色，再次点击取消置顶；置顶状态放在模块级，
+路由切换重建标题栏时保留，并在挂载时用 `isAlwaysOnTop()` 对齐窗口真实状态；浏览器 mock（`hasInternals()`
+为假）只切换按钮状态。首页标题栏不再显示顶部总进度条，各模块页仍保留。
 
 首页底部 `TaskList` 通过 `useTaskFeed` 汇总所有模块的任务：密音与转换直接读 `app.jobs` /
 `app.convertJobs`；其余十一个模块只监听各自 `qj:<module>` 事件并调对应 `*Bootstrap`，不实例化各模块
@@ -531,9 +533,9 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 版本号为 `1.1.1`；整理阶段在 `core-base` 新增 AI 复核所需的最小权限 `ai:allow-chat` 与
 `ai:allow-models`（窗口不直接调用 AI），并补充描述与「整理 / 素材整理 / 去重 / 归档」等关键词；机位阶段新增系统播放器所需
 `opener:allow-open-path`（未写 scope，用于试听与打开对齐检查）；水印模块不新增权限、命令或关键词；字幕阶段在 `main-ui` 新增
-`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；加壳、运镜与审片模块不新增插件权限、命令或关键词（运镜在 `bundle.externalBin` 声明 `binaries/yunjing`，Windows 通过宿主 `ctx.ffmpeg.paths()` 取得工具路径，复用宿主 ffmpeg 配置 / 下载会话且不新增权限；审片复用 ffmpeg 桥与 `asr` sidecar / 模型）；其余复用已有权限：
+`clipboard-manager:allow-write-text`（识别后自动复制文案，手动复制也走同一权限），并补充描述、命令说明与「字幕 / 口播稿」关键词（宿主 schema 限制关键词最多 20 个，因此移除原有「GIF」「补录」以及新增的「字幕识别」「SRT」）；加壳、运镜与审片模块不新增插件权限、命令或关键词（运镜在 `bundle.externalBin` 声明 `binaries/yunjing`，Windows 通过宿主 `ctx.ffmpeg.paths()` 取得工具路径，复用宿主 ffmpeg 配置 / 下载会话且不新增权限；审片复用 ffmpeg 桥与 `asr` sidecar / 模型）；标题栏置顶按钮在 `main-ui` 新增 `core:window:allow-is-always-on-top` 与 `core:window:allow-set-always-on-top`；其余复用已有权限：
 
-- `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`ffmpeg:default`、`clipboard-manager:allow-write-text`。
+- `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`core:window:allow-is-always-on-top`、`core:window:allow-set-always-on-top`、`ffmpeg:default`、`clipboard-manager:allow-write-text`（置顶按钮使用后两项窗口层级权限）。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
   `dialog:allow-open`、`opener:allow-open-path`、`opener:allow-reveal-item-in-dir`、`shell:allow-spawn`、`shell:allow-kill`、
   `ai:allow-chat`、`ai:allow-models`。
