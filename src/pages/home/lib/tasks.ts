@@ -4,6 +4,7 @@ import type { OrganizeJobKind, OrganizeState } from '../../../../src-dashou/cont
 import type { FilterJobKind, FilterState } from '../../../../src-dashou/contracts/filter'
 import type { SplitState } from '../../../../src-dashou/contracts/split'
 import type { MixState } from '../../../../src-dashou/contracts/mix'
+import type { MergeState } from '../../../../src-dashou/contracts/merge'
 import {
   actionLabel,
   convertActionLabel,
@@ -123,6 +124,23 @@ export function splitTasks(state: SplitState): HomeTask[] {
       status,
       progress: isActive(status) ? percentOf(job.progress) : null,
       message: jobMessage(status, job.message, '正在分割…')
+    }
+  })
+}
+
+export function mergeTasks(state: MergeState): HomeTask[] {
+  const count = state.clips.length
+  const title = count > 0 ? `合并 ${count} 个视频` : '视频合并'
+  return state.jobs.map((job) => {
+    const status = normalizeStatus(job.status)
+    return {
+      key: `merge:${job.id}`,
+      moduleId: 'merge',
+      title,
+      stage: '',
+      status,
+      progress: isActive(status) ? percentOf(job.progress) : null,
+      message: jobMessage(status, job.message, '正在合并视频…')
     }
   })
 }

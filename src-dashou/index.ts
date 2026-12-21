@@ -53,6 +53,12 @@ import type {
   MixStartInput
 } from './contracts/mix.ts'
 import type {
+  MergeCollectPathsInput,
+  MergeRemoveInput,
+  MergeReorderInput,
+  MergeSetExportInput
+} from './contracts/merge.ts'
+import type {
   SubtitlePathsInput,
   SubtitleScriptInput,
   SubtitleSetOptionsInput,
@@ -234,6 +240,33 @@ const plugin = definePluginApi({
       getCenter().mixClearFinished()
     },
     mixRevealPath: async (_ctx, path: string) => getCenter().mixRevealPath(path),
+    mergeBootstrap: async () => getCenter().mergeIpc.mergeBootstrap(),
+    mergePick: async () => getCenter().mergeIpc.mergePick(),
+    mergeCollectPaths: async (_ctx, input: MergeCollectPathsInput) =>
+      getCenter().mergeIpc.mergeCollectPaths(input),
+    mergeReorder: async (_ctx, input: MergeReorderInput) => {
+      getCenter().mergeIpc.mergeReorder(input)
+    },
+    mergeRemove: async (_ctx, input: MergeRemoveInput) => {
+      getCenter().mergeIpc.mergeRemove(input)
+    },
+    mergeClear: async () => {
+      getCenter().mergeIpc.mergeClear()
+    },
+    mergePickExport: async () => getCenter().mergeIpc.mergePickExport(),
+    mergeSetExport: async (_ctx, input: MergeSetExportInput) =>
+      getCenter().mergeIpc.mergeSetExport(input),
+    mergeRun: async () => getCenter().mergeIpc.mergeRun(),
+    mergeCancelJob: async (_ctx, id: string) => {
+      getCenter().mergeIpc.mergeCancelJob(id)
+    },
+    mergeCancelAll: async () => {
+      getCenter().mergeIpc.mergeCancelAll()
+    },
+    mergeClearFinished: async () => {
+      getCenter().mergeIpc.mergeClearFinished()
+    },
+    mergeRevealPath: async (_ctx, path: string) => getCenter().mergeIpc.mergeRevealPath(path),
     cameraBootstrap: async () => getCenter().cameraIpc.cameraBootstrap(),
     cameraPick: async (_ctx, input: CameraPickInput) => getCenter().cameraIpc.cameraPick(input),
     cameraCollectPaths: async (_ctx, input: CameraPathsInput) => getCenter().cameraIpc.cameraCollectPaths(input),

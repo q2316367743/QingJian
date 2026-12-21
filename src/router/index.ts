@@ -8,6 +8,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/filter', component: () => import('../pages/filter/FilterPage.vue') },
   { path: '/split', component: () => import('../pages/split/SplitPage.vue') },
   { path: '/mix', component: () => import('../pages/mix/MixPage.vue') },
+  { path: '/merge', component: () => import('../pages/merge/MergePage.vue') },
   { path: '/camera', component: () => import('../pages/camera/CameraPage.vue') },
   { path: '/watermark', component: () => import('../pages/watermark/WatermarkPage.vue') },
   { path: '/subtitle', component: () => import('../pages/subtitle/SubtitlePage.vue') },

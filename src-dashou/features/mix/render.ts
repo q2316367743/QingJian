@@ -55,6 +55,8 @@ export interface RenderMontageOptions {
   ffmpegVersion: string
   signal: AbortSignal
   onProgress?: (percent: number) => void
+  failureMessage?: string
+  tooComplexMessage?: string
 }
 
 function argsFor(
@@ -121,9 +123,9 @@ async function encodeMontage(
         if (!optionProblem) break
       }
       if (optionProblem && text.length > INLINE_LIMIT) {
-        throw new Error('这一条画面拼得太碎，请把单条时长改短再试。')
+        throw new Error(options.tooComplexMessage ?? '这一条画面拼得太碎，请把单条时长改短再试。')
       }
-      throw new Error('这一条成片没能生成，请稍后再试。')
+      throw new Error(options.failureMessage ?? '这一条成片没能生成，请稍后再试。')
     },
     signal
   )

@@ -14,6 +14,9 @@ import { OrganizeService } from './features/organize/service.ts'
 import { FilterService } from './features/filter/service.ts'
 import { SplitService } from './features/split/service.ts'
 import { MixService } from './features/mix/service.ts'
+import { MergeService } from './features/merge/service.ts'
+import { mergeCenter, type MergeCenter } from './features/merge/ipc.ts'
+import { MERGE_EVENT } from './contracts/merge.ts'
 import { CameraService } from './features/camera/service.ts'
 import { cameraCenter, type CameraCenter } from './features/camera/ipc.ts'
 import { WatermarkService } from './features/watermark/service.ts'
@@ -103,6 +106,8 @@ export class Center {
   readonly filter: FilterService
   readonly split: SplitService
   readonly mix: MixService
+  readonly merge: MergeService
+  readonly mergeIpc: MergeCenter
   readonly camera: CameraService
   readonly cameraIpc: CameraCenter
   readonly watermark: WatermarkService
@@ -141,6 +146,8 @@ export class Center {
     )
     this.split = new SplitService(ctx, this.bridge, (state) => emit(SPLIT_EVENT, state))
     this.mix = new MixService(ctx, this.bridge, this.capabilities, (state) => emit(MIX_EVENT, state))
+    this.merge = new MergeService(ctx, this.bridge, this.capabilities, (state) => emit(MERGE_EVENT, state))
+    this.mergeIpc = mergeCenter(this.merge)
     this.camera = new CameraService(ctx, this.bridge, this.capabilities, (state) => emit(CAMERA_EVENT, state))
     this.cameraIpc = cameraCenter(this.camera)
     this.watermark = new WatermarkService(ctx, this.bridge, this.capabilities, (state) => emit(WATERMARK_EVENT, state))
@@ -174,7 +181,7 @@ export class Center {
       organize: this.organize.bootstrap(),
       filter: this.filter.bootstrap(),
       split: this.split.bootstrap(),
-      mix: this.mix.bootstrap(),
+      mix: this.mix.bootstrap(), merge: this.merge.bootstrap(),
       camera: this.camera.bootstrap(),
       watermark: this.watermark.bootstrap(),
       subtitle: this.subtitle.bootstrap(),
@@ -214,7 +221,6 @@ export class Center {
   }
 
   convertCancelAll(): void { this.convert.cancelAll() }
-
   convertClearFinished(): void { this.convert.clearFinished() }
 
   convertRevealPath(path: string): Promise<void> {
@@ -332,7 +338,6 @@ export class Center {
   }
 
   filterCancelAll(): void { this.filter.cancelAll() }
-
   filterClearFinished(): void { this.filter.clearFinished() }
 
   filterRevealPath(path: string): Promise<void> {
@@ -483,7 +488,7 @@ export class Center {
   shutdown(): Promise<void> {
     return Promise.all([
       this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown(), this.filter.shutdown(),
-      this.split.shutdown(), this.mix.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown(), this.review.shutdown()
+      this.split.shutdown(), this.mix.shutdown(), this.merge.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown(), this.review.shutdown()
     ]).then(() => undefined)
   }
 

@@ -40,6 +40,13 @@ import type {
   MixStartInput
 } from './contracts/mix.ts'
 import type {
+  MergeBootstrap,
+  MergeCollectPathsInput,
+  MergeRemoveInput,
+  MergeReorderInput,
+  MergeSetExportInput
+} from './contracts/merge.ts'
+import type {
   CameraAnalyzeInput,
   CameraBootstrap,
   CameraChooseInput,
@@ -214,6 +221,8 @@ export interface BootstrapState {
   split: SplitBootstrap
   /** 混剪模块的素材、选项、任务与结果 */
   mix: MixBootstrap
+  /** 合并模块的待合并列表、保存位置、任务与结果 */
+  merge: MergeBootstrap
   /** 机位模块的对齐状态与结果 */
   camera: CameraBootstrap
   /** 水印模块的列表、样式、预设与结果 */
@@ -260,6 +269,7 @@ export const EVENTS = {
   FILTER: 'qj:filter',
   SPLIT: 'qj:split',
   MIX: 'qj:mix',
+  MERGE: 'qj:merge',
   CAMERA: 'qj:camera',
   WATERMARK: 'qj:watermark',
   SUBTITLE: 'qj:subtitle',
@@ -340,6 +350,19 @@ export type Api = {
   mixCancelAll: () => Promise<void>
   mixClearFinished: () => Promise<void>
   mixRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  mergeBootstrap: () => Promise<MergeBootstrap>
+  mergePick: () => Promise<boolean>
+  mergeCollectPaths: (_ctx: unknown, input: MergeCollectPathsInput) => Promise<void>
+  mergeReorder: (_ctx: unknown, input: MergeReorderInput) => Promise<void>
+  mergeRemove: (_ctx: unknown, input: MergeRemoveInput) => Promise<void>
+  mergeClear: () => Promise<void>
+  mergePickExport: () => Promise<string | null>
+  mergeSetExport: (_ctx: unknown, input: MergeSetExportInput) => Promise<void>
+  mergeRun: () => Promise<void>
+  mergeCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  mergeCancelAll: () => Promise<void>
+  mergeClearFinished: () => Promise<void>
+  mergeRevealPath: (_ctx: unknown, path: string) => Promise<void>
   cameraBootstrap: () => Promise<CameraBootstrap>
   cameraPick: (_ctx: unknown, input: CameraPickInput) => Promise<CameraPickResult>
   cameraCollectPaths: (_ctx: unknown, input: CameraPathsInput) => Promise<CameraPickResult>

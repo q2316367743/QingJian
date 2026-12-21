@@ -275,6 +275,30 @@ export async function pickMixExportDir(ctx: PluginContext): Promise<string | nul
   return picked[0] ?? null
 }
 
+/** 合并选择入口：多选要合并的视频，或选保存位置。 */
+export async function pickMergeVideos(ctx: PluginContext): Promise<string[]> {
+  return ctx.dialog.open({
+    title: '选择要合并的视频',
+    directory: false,
+    multiple: true,
+    filters: [
+      {
+        name: '视频',
+        extensions: SPLIT_VIDEO_EXTENSIONS.map((ext) => ext.replace(/^\./, ''))
+      }
+    ]
+  })
+}
+
+export async function pickMergeExportDir(ctx: PluginContext): Promise<string | null> {
+  const picked = await ctx.dialog.open({
+    title: '选择保存位置',
+    directory: true,
+    multiple: false
+  })
+  return picked[0] ?? null
+}
+
 /** 机位选择入口：同一场的多个视频/录音，或装着它们的文件夹（按文件夹归组设备）。 */
 export async function pickCamera(
   ctx: PluginContext,

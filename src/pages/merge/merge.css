@@ -1,0 +1,409 @@
+.mg-content {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100%;
+}
+
+/* 空态与拖放 */
+.mg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 220px;
+  padding: 26px 24px;
+  text-align: center;
+}
+
+.mg-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
+  font-size: 24px;
+}
+
+.mg-empty strong {
+  font-size: 14px;
+  color: var(--fj-text-strong);
+}
+
+.mg-empty p {
+  margin: 0;
+  max-width: 340px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--fj-text-muted);
+}
+
+.mg-empty .t-button {
+  margin-top: 4px;
+}
+
+.mg-empty-progress {
+  font-size: 11px;
+  color: var(--fj-text-muted);
+}
+
+.mg-empty-notice {
+  font-size: 11px;
+  color: var(--fj-text-muted);
+}
+
+.mg-drop-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.mg-drop-mask .t-icon {
+  font-size: 22px;
+}
+
+/* 待合并列表 */
+.mg-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.mg-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.mg-list-title {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.mg-list-title strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+}
+
+.mg-list-title span {
+  font-size: 11px;
+  color: var(--fj-text-faint);
+}
+
+.mg-list-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.mg-notice {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fj-text-muted);
+}
+
+.mg-list-hint {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fj-text-faint);
+}
+
+.mg-clips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mg-clip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 4px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-fill);
+}
+
+.mg-clip.ghost,
+.mg-clip.mg-clip-ghost {
+  opacity: 0.4;
+}
+
+.mg-clip.mg-clip-chosen {
+  border-color: var(--fj-accent);
+}
+
+.mg-clip-handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  border-radius: var(--fj-radius-sm);
+  color: var(--fj-text-faint);
+  font-size: 15px;
+  cursor: grab;
+}
+
+.mg-clip-handle:active {
+  cursor: grabbing;
+}
+
+.mg-clip-index {
+  flex: none;
+  min-width: 18px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fj-text-muted);
+}
+
+.mg-clip-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mg-clip-meta strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fj-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-clip-meta span {
+  font-size: 10px;
+  color: var(--fj-text-faint);
+}
+
+/* 保存位置 */
+.mg-output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+}
+
+.mg-pick-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--fj-radius-md);
+  background: var(--fj-accent-soft-hover);
+  color: var(--fj-accent);
+  font-size: 17px;
+}
+
+.mg-pick-meta {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mg-pick-meta strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+}
+
+.mg-pick-meta span {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fj-text-faint);
+}
+
+.mg-pick-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 任务横幅 */
+.mg-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+}
+
+.mg-banner.error {
+  border-color: var(--fj-accent-border);
+}
+
+.mg-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mg-banner-text strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+}
+
+.mg-banner-text span {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--fj-text-muted);
+}
+
+/* 操作区 */
+.mg-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.mg-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
+
+.mg-actions-text {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mg-actions-text strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fj-text-strong);
+}
+
+.mg-actions-text span {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--fj-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.mg-actions-buttons {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.mg-hint {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fj-text-faint);
+}
+
+/* 结果弹窗 */
+.mg-done {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mg-done-sub {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fj-text-muted);
+}
+
+.mg-done-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--fj-line);
+  border-radius: var(--fj-radius-lg);
+  background: var(--fj-fill);
+}
+
+.mg-done-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.mg-done-icon {
+  flex: none;
+  width: 14px;
+  color: var(--fj-accent);
+  font-size: 12px;
+  line-height: 1;
+  transform: translateY(1px);
+}
+
+.mg-done-label {
+  flex: none;
+  min-width: 48px;
+  color: var(--fj-text-muted);
+}
+
+.mg-done-value {
+  flex: 1;
+  min-width: 0;
+  color: var(--fj-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

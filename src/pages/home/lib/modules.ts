@@ -1,5 +1,6 @@
 export type HomeModuleId =
   | 'split'
+  | 'merge'
   | 'mix'
   | 'filter'
   | 'camera'
@@ -28,11 +29,12 @@ export interface HomeModuleGroup {
 }
 
 /**
- * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；十二个模块全部开放。
- * 轻剪使用产品名「觅音」（对应 feijian 的「觅音」），其余名称与一句说明按轻剪语境微调。
+ * 分组与顺序对齐 feijian：剪 / 包装 / 文件；十三个模块全部开放（剪组含合并）。
+ * 轻剪保留现有产品名「觅音」（对应 feijian 的「觅音」），其余名称与一句说明按轻剪语境微调。
  */
 export const HOME_MODULES = {
   split: { id: 'split', name: '分割', desc: '按镜头或时长切段', icon: 'cut', route: '/split', soon: false },
+  merge: { id: 'merge', name: '合并', desc: '多个视频按顺序拼成一个', icon: 'layers', route: '/merge', soon: false },
   mix: { id: 'mix', name: '混剪', desc: '素材拼成一批成片', icon: 'swap', route: '/mix', soon: false },
   filter: { id: 'filter', name: '过滤', desc: '去掉说话的停顿', icon: 'filter', route: '/filter', soon: false },
   camera: { id: 'camera', name: '机位', desc: '按声音对齐多机位', icon: 'camera', route: '/camera', soon: false },
@@ -50,7 +52,7 @@ export const HOME_MODULE_GROUPS: HomeModuleGroup[] = [
   {
     id: 'cut',
     label: '剪',
-    modules: [HOME_MODULES.split, HOME_MODULES.mix, HOME_MODULES.filter, HOME_MODULES.camera]
+    modules: [HOME_MODULES.split, HOME_MODULES.merge, HOME_MODULES.mix, HOME_MODULES.filter, HOME_MODULES.camera]
   },
   {
     id: 'wrap',

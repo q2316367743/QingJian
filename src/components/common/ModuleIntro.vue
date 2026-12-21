@@ -11,6 +11,7 @@ type ModuleIntroId =
   | 'sound'
   | 'filter'
   | 'split'
+  | 'merge'
   | 'mix'
   | 'camera'
   | 'watermark'
@@ -25,6 +26,7 @@ const INTRO: Record<ModuleIntroId, string> = {
   sound: '提取音频、统一音量、降噪、人声分离。',
   filter: '剪掉说话的停顿，也能去口误和补录。',
   split: '按镜头或时长把视频切成多段。',
+  merge: '把多个视频按顺序首尾相接拼成一个。',
   mix: '把素材拼成一批成片。',
   camera: '按声音把同一场的多路画面和录音对齐到同一条时间线。',
   watermark: '给画面加文字或图片标志，可调整大小、位置和显示节奏。',
