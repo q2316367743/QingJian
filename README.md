@@ -1,15 +1,15 @@
 # 轻剪
 
 处理视频、音频里的声音素材：提取音频、统一音量、降噪、分离人声与配乐，按停顿自动过滤剪辑；也能按上传时间整理素材、
-去重与相似配对，把视频改尺寸、转格式、做成 GIF，按镜头或时长把视频切成多段、把多个视频按顺序拼成一个或把素材拼成一批成片，
+去重与相似配对，把视频改尺寸、转格式、做成 GIF，按镜头或时长把视频切成多段、把多个视频按顺序拼成一个、在时间线上切几刀删掉不要的段落再拼成一条，或把素材拼成一批成片，
 把同一场录的多路视频和录音按声音对齐到同一条时间线，给视频加文字或图片水印，把视频或音频里的说话转成带时间的字幕和文案，给图片或视频装进手机外框展示，发出去前按规则审一遍声音、开头结尾画面、文件信息与口播敏感说法并一键修好，转换音频格式，压缩 / 转换图片、合成图标或 PDF，
 拆分与合并 PDF。搭手插件版，
 Vue 3 + Vite 7 + TypeScript + TDesign Vue Next + Pinia + Vue Router；音频处理由宿主
-ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、合并、混剪、机位、水印、字幕、加壳与审片同理；运镜在 macOS 由随包 Swift 程序用 SceneKit + AVFoundation 直接渲染与编码，在 Windows 由随包 C++17 程序用 Direct3D 11 + WIC 渲染并调用宿主 ffmpeg 编码），人声分离、降噪、说话占比、去口误识别、字幕识别与审片口播监听由随包 Rust
+ffmpeg 在窗口侧代跑（整理、转换、过滤、分割、合并、快剪、混剪、机位、水印、字幕、加壳与审片同理；运镜在 macOS 由随包 Swift 程序用 SceneKit + AVFoundation 直接渲染与编码，在 Windows 由随包 C++17 程序用 Direct3D 11 + WIC 渲染并调用宿主 ffmpeg 编码），人声分离、降噪、说话占比、去口误识别、字幕识别与审片口播监听由随包 Rust
 sidecar + sherpa-onnx 完成；
 PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负责规则、队列与落盘。
 
-当前版本 **1.4.1**。首页开放全部十三个模块：「整理」「转换」「过滤」「密音」「分割」「合并」「混剪」「机位」「水印」「字幕」「加壳」「运镜」与「审片」（密音对应 feijian 的「觅音」），占位已清零。
+当前版本 **1.4.1**。首页开放全部十四个模块：「整理」「转换」「过滤」「密音」「分割」「快剪」「合并」「混剪」「机位」「水印」「字幕」「加壳」「运镜」与「审片」（密音对应 feijian 的「觅音」），占位已清零。
 
 界面按 feijian 的视觉语言重做：浅灰窗口底、白色圆角卡片、紫色主色与模块页顶部进度条，主窗口
 520×590（最小 480×520），标题栏隐藏、左上角留给红绿灯，自定义标题栏内容与交通灯中线对齐，模块页顶部进度条相对窗口水平居中（首页标题栏不显示进度条）；三组网格的分组与顺序对齐 feijian
@@ -17,7 +17,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 
 ## 已实现
 
-- 首页：模块网格（剪 / 包装 / 文件三组：分割 / 合并 / 混剪 / 过滤 / 机位、字幕 / 水印 / 加壳 / 运镜、
+- 首页：模块网格（剪 / 包装 / 文件三组：分割 / 快剪 / 合并 / 混剪 / 过滤 / 机位、字幕 / 水印 / 加壳 / 运镜、
   整理 / 转换 / 密音 / 审片，每项带一句说明；功能介绍放在各模块页顶部 `ModuleIntro`；默认不预选模块，
   点击已开放模块直接进入对应页面）与设置入口（标题栏右上角另有置顶按钮，选中后窗口置顶）；标题栏不显示进度条，底部任务列表汇总各模块等待 / 进行中 / 已完成 /
   失败 / 已取消的任务（进行中排前，点击进入对应模块，没有任务时显示空提示）。
@@ -67,6 +67,11 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   - 复用混剪的渲染管线（滤镜脚本兼容、原子写、硬件编码失败自动回退 CPU），画面按最长显示尺寸偶数化为画布，无音轨补静音，输出 H.264 + AAC 128k、faststart。
   - 输出 `合并视频_YYYYMMDD_HHMMSS.mp4`，重名自动加 `_2`、`_3`…（最多尝试 1000 个）；原视频不改动。
   - 运行中显示阶段文案与进度条，可停止并清理本次已生成成品与临时目录；非取消结果从无到有只自动弹出一次结果弹窗（保存位置、输出文件、总时长、处理结果，可打开文件夹），关闭后可点「查看结果」；取消 / 失败只在页面横幅提示结论。
+- **快剪**（`/quick`）：把单个视频快速剪成几段再拼成一条。拖入或点「选择视频」打开一个视频（一次只剪一个，多选时取第一个有效视频并提示）；页面上方预览播放，下方是时间刻度、音轨波形与分块：
+  - 时间线点击或拖拽定位播放头（预览按 `startOffset` 映射），双击波形区或点「切一刀」在当前播放位置加切点；点切点标记移除切点；点分块切换「删除 / 保留」；有切点时显示「清空切点」。切点之间至少间隔 0.1 秒、不能贴边；切开的已删分块继续保持删除；移除切点时只有两侧都删才继续保持删除。
+  - 预览采用 B 方案：core 把源视频硬链到插件临时目录的会话副本（跨卷或文件系统不支持硬链时回退复制），窗口用 `convertFileSrc` 直接播放，不申请原视频路径权限、不弹授权框；音频解码为临时单声道 PCM 后算 600 桶波形峰值（无音轨跳过，读取失败只清空波形不阻断切割）。
+  - 保存位置默认桌面（桌面不存在时用户主目录；可自选或改回默认，不建结果文件夹）；导出时保留段按原顺序拼接，复用混剪的渲染管线（滤镜脚本兼容、原子写、硬件编码失败自动回退 CPU、保留原声），输出 `快剪视频_YYYYMMDD_HHMMSS.mp4`，重名自动加 `_2`、`_3`…（最多尝试 1000 个）；保留段上限 60 段，至少要留一段；原视频不改动。
+  - 运行中显示阶段文案与进度条，可停止并清理本次已生成成品与临时目录；非取消结果从无到有只自动弹出一次结果弹窗（保存位置、输出文件、总时长、保留片段、处理结果，可打开文件夹），关闭后可点「查看结果」；取消 / 失败只在页面横幅提示结论。
 - **机位**（`/camera`）：把同一场录的多路视频和录音拖进来或选择文件 / 文件夹（递归最多 4 层、500 个，跳过 `.` 开头项与以前导出的成品目录），
   自动逐个读声音、两两比对并排到同一条时间线；每台设备分行显示，黄色边框的片段是拿不准的位置，点开可分别试听、采用第 1 / 2 处或「都不对，这段不要了」，
   修改后立即重排。读不了 / 没有声音 / 太短（不到 4 秒）以及没对上的文件在下方列出原因。
@@ -197,6 +202,15 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 | 编码与音轨 | H.264 + AAC 128k，faststart；无音轨片段补静音；硬件编码失败自动回退 CPU |
 | 取消与失败 | 停止立即中止并清理本次已生成文件与临时目录；非取消结果从无到有只自动弹出一次结果弹窗，可打开结果文件夹；取消 / 失败只在页面横幅提示结论 |
 
+### 快剪输出（详见 `docs/modules/quick.md`）
+
+| 项目 | 规则 |
+|---|---|
+| 输出文件 | 保存位置（未选时默认桌面，桌面不存在时用户主目录）下 `快剪视频_YYYYMMDD_HHMMSS.mp4`；重名在扩展名前插 `_2`、`_3`…（最多 1000 个）；不建结果文件夹 |
+| 预览副本 | 临时会话目录 `ctx.paths.temp/qingjian-quick/<uuid>/source<原扩展名>` 由硬链／复制生成，供窗口 `convertFileSrc` 播放；切视频或退出时清理；窗口声明 `fs:default` 并在 `csp` 追加 `media-src 'self' plugin: blob:` |
+| 画布与编码 | 按源视频显示宽高偶数化（未知回退 1080×1920）；H.264 + AAC 128k，faststart；保留原声（无音轨沿用混剪管线补静音），硬件编码失败自动回退 CPU |
+| 取消与失败 | 停止立即中止并清理本次已生成文件与临时目录；非取消结果从无到有只自动弹出一次结果弹窗，可打开结果文件夹；取消 / 失败只在页面横幅提示结论 |
+
 ### 机位输出（详见 `docs/modules/camera.md`）
 
 | 项目 | 规则 |
@@ -280,7 +294,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 提取音频固定输出 WAV；需要换格式时到「转换」里转（支持 8 种音频格式）。
 - 转换页的视频 / 音频 / 图片能力取决于宿主 ffmpeg 的编码器与滤镜：缺失的选项会在界面隐藏，未探测到或探测结果为空时照常展示。
 - PDF 处理在窗口内用 JS 库完成：超大或复杂 PDF 可能较慢且占用内存，25MB 以上走分块读取；不支持先解密 PDF（会给出去密码提示）。
-- 拖放区直接取 `dataTransfer` 文件上的 `path`（机位 / 分割 / 合并 / 过滤 / 水印 / 字幕 / 加壳 / 运镜 / 审片页），宿主不提供路径时提示并改走系统选择框；其余页面统一走系统选择框。
+- 拖放区直接取 `dataTransfer` 文件上的 `path`（机位 / 分割 / 合并 / 快剪 / 过滤 / 水印 / 字幕 / 加壳 / 运镜 / 审片页），宿主不提供路径时提示并改走系统选择框；其余页面统一走系统选择框。
 - 整理不做全盘监控，进入页面不会自动扫描；只比较所选目录内根目录与 3 层子目录的媒体文件（子目录最多
   1500 个），扫描后仍留在原处的非移动文件不会被删除。
 - 整理说话占比依赖识别组件（约 630 KB，首次使用时下载）；未准备好时口播 / 成片判定退化为名称、相机、
@@ -305,6 +319,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
   时按单镜头无废片降级；v1 不处理 HDR 素材，HDR/HLG/PQ 可能颜色偏差；v1 不支持从首页携带素材目录直接进入，需在混剪页选目录；
   非方形像素按 SAR 还原显示宽高（旋转与显示比例参与画布与比例判断）；未做真机 ffmpeg 验证的部分见 `docs/modules/mix.md`。
 - 合并 v1 不拆条也不建结果文件夹，只按用户顺序整条首尾拼接并输出单个文件；拖拽排序依赖 `sortablejs`（仅按住左侧 `more` 图标拖动）；2–60 个数量上限，取消即清理本次成品；真机 ffmpeg 出片（硬件编码回退、无音轨 / 不同分辨率 / 旋转素材、`-/filter_complex` 回退）、取消清理与拖拽手感均待验证，详见 `docs/modules/merge.md`。
+- 快剪 v1 一次只剪一个视频，不建结果文件夹；时间线只支持加 / 移除切点与整块删除恢复，不做拖动裁切、变速、多轨或逐帧预览；预览走 B 方案临时硬链 / 复制副本并由 `convertFileSrc` 播放（`main-ui` 新增 `fs:default`、`csp` 追加 `media-src 'self' plugin: blob:`），原视频不改动；波形为固定 4kHz 单声道 600 桶峰值仅用于展示，保留段上限 60 段；真机 ffmpeg 出片（含硬件编码回退、无音轨 / 横竖屏 / `-/filter_complex` 回退）、跨卷复制回退、取消清理、真实宿主预览与 CSP / 路径权限放行、拖入多文件提示、时间线拖拽与切点手感、波形与 `startOffset` 对齐均待验证，详见 `docs/modules/quick.md`。
 - 机位 v1 不处理 HDR（HDR/HLG/PQ 可能颜色偏差），不生成飞剪的结果封面 jpg；不随包字体，只探测系统候选字体
   （macOS Hiragino Sans GB / STHeiti Medium，Windows 微软雅黑 / 黑体），能力未知、宿主 ffmpeg 无 `drawtext` 或没有候选字体时不画设备名 / 没在录 / 时间码
   （按缺 `drawtext` 保守降级，拼屏与顶部 56px 黑边保留）；编码档位沿用分割（硬件 5M/8M/10M，CPU x264 veryfast）；试听由本机生成 ≤15 秒、宽 ≤1280 的小视频后用系统播放器打开，
@@ -326,6 +341,7 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 - 首页点「整理」tile 进入 `/organize`（选文件夹开始扫描）；点「密音」tile 直接进入 `/sound`
   （在密音页添加 / 更换文件）；点「转换」tile 进入 `/convert`（在转换页内添加 / 更换文件）；
   点「过滤」tile 进入 `/filter`；点「分割」tile 进入 `/split`（在分割页选择视频或文件夹与分割方式）；
+  点「快剪」tile 进入 `/quick`（拖入或选择单个视频，在时间线上切段、删掉不要的段落并导出保留段）；
   点「合并」tile 进入 `/merge`（拖入或选择多个视频，拖动调整顺序后开始合并）；
   点「混剪」tile 进入 `/mix`（在混剪页选择素材目录与保存位置并填写单个成片时长）；点「机位」tile 进入 `/camera`
   （在机位页拖入或选择同一场的视频与录音，自动对齐后出对齐文件）；点「水印」tile 进入 `/watermark`
@@ -341,17 +357,18 @@ PDF 解析与渲染在窗口内动态加载 pdfjs-dist / pdf-lib，core 只负�
 ```bash
 pnpm install
 pnpm typecheck      # vue-tsc -b（窗口 + core 类型）
-pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 合并 + 混剪 + 机位 + 水印 + 字幕 + 加壳 + 运镜 + 审片 + 模型缓存测试（共 287 项）
+pnpm test           # node --test：密音 + 转换 + 整理 + 过滤 + 分割 + 合并 + 快剪 + 混剪 + 机位 + 水印 + 字幕 + 加壳 + 运镜 + 审片 + 模型缓存测试（共 297 项）
 pnpm plugin:dev
 ```
 
-`pnpm test` 直接运行密音、转换、整理、过滤、分割、合并、混剪、机位、水印、字幕、加壳、运镜、审片与模型缓存的 42 个测试文件（`src-dashou/features/sound/rules.test.ts`、
+`pnpm test` 直接运行密音、转换、整理、过滤、分割、合并、快剪、混剪、机位、水印、字幕、加壳、运镜、审片与模型缓存的 43 个测试文件（`src-dashou/features/sound/rules.test.ts`、
 `src-dashou/features/convert/` 下 5 个测试文件、`src-dashou/features/organize/` 下 6 个测试文件、
 `src-dashou/features/filter/rules.test.ts`、`src-dashou/features/filter/patch.test.ts`、
 `src-dashou/features/filter/runtime.test.ts`、`src-dashou/features/split/rules.test.ts`、
 `src-dashou/features/split/shot.test.ts`、`src-dashou/features/split/media.test.ts`、
 `src-dashou/features/mix/rules.test.ts`、`src-dashou/features/mix/rules-smart.test.ts`、
 `src-dashou/features/mix/rules-sar.test.ts`、`src-dashou/features/merge/rules.test.ts`、
+`src-dashou/features/quick/rules.test.ts`、
 `src-dashou/features/camera/math.test.ts`、
 `src-dashou/features/camera/rules.test.ts`、`src-dashou/features/watermark/rules.test.ts`、
 `src-dashou/features/watermark/render.test.ts`、`src-dashou/features/asr/rules.test.ts`、
@@ -362,7 +379,7 @@ pnpm plugin:dev
 `src-dashou/features/review/rules.test.ts`、`src-dashou/features/review/rules-media.test.ts`、
 `src-dashou/features/review/rules-words.test.ts`、`src-dashou/features/review/rules-fix.test.ts`、
 `src-dashou/features/review/probe.test.ts`、`src-dashou/features/review/service.test.ts` 与
-`src-dashou/model-cache.test.ts`，共 287 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
+`src-dashou/model-cache.test.ts`，共 297 项）：密音覆盖文件类型识别、输出格式矩阵、输出命名与
 防覆盖、提取参数与批量目录、响度 JSON 解析 / 达标边界 / 滤镜参数、人声分离解码与成对命名、降噪声道
 与参数、sidecar 参数顺序、探针解析、错误映射、下载临时文件归属、原子写清理；转换覆盖归类分组、
 视频 / GIF / 音频 / 图片 / PDF 规则与命名冲突、能力与探测日志解析（含视频流时长与起点偏移）、路径
@@ -382,7 +399,7 @@ pnpm plugin:dev
 `montageArgs` 预卷 / 滤镜图 /
 累计帧与采样分配 / 极短片段只留声音 / 偏移 / 静音 / 硬件参数 / 模糊与黑边 / 60 段拆条、`subtractRanges`、
 `shotsFromCuts`、`usableRanges`、`WasteDetector` 黑场 / 定格与边界序列、`planSmartMontage` 时长 / 不重复 /
-不连用 / 可用范围 / 单素材 / 条数与可复现；合并覆盖数量上下限文案、默认文件名与补零、同名 `_2` 避让（含无扩展名）、片段按用户顺序映射与字段保留、画布取最长显示尺寸并偶数化、并列取靠前与全未知回退；机位覆盖 FFT 与直接 DFT 误差、已知节奏跨设备 / 不同音色偏移与头尾时差、
+不连用 / 可用范围 / 单素材 / 条数与可复现；合并覆盖数量上下限文案、默认文件名与补零、同名 `_2` 避让（含无扩展名）、片段按用户顺序映射与字段保留、画布取最长显示尺寸并偶数化、并列取靠前与全未知回退；快剪覆盖切点边界 / 0.1 秒间距 / 过短视频 / 毫秒归一化、插入切点继承删除、移除切点两侧合并、分块切换与越界、分块与保留段过滤、无保留段 / 60 段上限校验、默认文件名与 `_2` 避让、片段映射与偶数化分辨率 / 未知回退、波形解码参数、PCM 峰值分桶归一化与静音；机位覆盖 FFT 与直接 DFT 误差、已知节奏跨设备 / 不同音色偏移与头尾时差、
 部分重叠与反查、无关素材判空、重复片段两处选择、GCC-PHAT 亚采样对齐、合成 4 路参考选择与拿不准票数 / 改选 / 弃用、
 设备归组（文件夹 / 元数据 / 文件名 + 大小）、分行与默认行名、同目录音视频拆行、输出命名非法字符替换与大小写去重避让
 `对齐检查.mp4`、批量目录与解码参数、时间码、片段切分与累计帧 / 采样分配、视频 / 音频行滤镜与检查拼屏（含无字体降级、单路）、
@@ -495,7 +512,7 @@ Rust 通用程序与运镜随包程序并复制产物到 `src-dashou/binaries/`�
 
 ## 文档
 
-见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，合并见 `docs/modules/merge.md`，混剪见 `docs/modules/mix.md`，机位见 `docs/modules/camera.md`，水印见 `docs/modules/watermark.md`，字幕见 `docs/modules/subtitle.md`，加壳见 `docs/modules/frame.md`，运镜见 `docs/modules/motion.md`，审片见 `docs/modules/review.md`，去口误见 `docs/modules/asr.md`）。
+见 [docs/README.md](docs/README.md)（过滤见 `docs/modules/filter.md`，分割见 `docs/modules/split.md`，合并见 `docs/modules/merge.md`，快剪见 `docs/modules/quick.md`，混剪见 `docs/modules/mix.md`，机位见 `docs/modules/camera.md`，水印见 `docs/modules/watermark.md`，字幕见 `docs/modules/subtitle.md`，加壳见 `docs/modules/frame.md`，运镜见 `docs/modules/motion.md`，审片见 `docs/modules/review.md`，去口误见 `docs/modules/asr.md`）。
 
 ## 许可证
 

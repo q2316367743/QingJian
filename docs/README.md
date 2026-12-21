@@ -10,6 +10,7 @@
 - [分割](modules/split.md)：按时长随机切分与按镜头检测切分、时长区间校验、镜头灵敏度、随机变速、片段命名与结果目录、硬件编码器探测与 CPU 回退、取消清理、`split*` API 与 `qj:split` 事件。
 - [混剪](modules/mix.md)：穿插与首尾相接两种方式、节奏与废片段跳过、镜头与黑场 / 定格分析、可用范围与穿插规划、分辨率与填充、长滤镜脚本兼容、片段上限拆条、取消清理、`mix*` API 与 `qj:mix` 事件。
 - [合并](modules/merge.md)：多个视频按顺序首尾相接拼成一个（拖入 / 选择、sortablejs 拖拽排序、整条保留声音与画面、复用混剪渲染管线与 CPU 回退、默认桌面与重名避让、取消清理）、`merge*` API 与 `qj:merge` 事件。
+- [快剪](modules/quick.md)：单个视频在窗口内预览播放、看音轨波形、时间线切点与分块删除 / 恢复，保留段按原顺序拼成一条（B 方案临时硬链 / 复制副本播放、复用混剪渲染管线与 CPU 回退、默认桌面与重名避让、取消清理）、`quick*` API 与 `qj:quick` 事件。
 - [机位](modules/camera.md)：同一场多路视频 / 录音按声音对齐、拿不准片段试听与改选 / 弃用、设备分行与输出命名、对齐检查拼屏与字体降级、`camera*` API 与 `qj:camera` 事件。
 - [水印](modules/watermark.md)：文字 / 图片水印、随机 / 固定九宫格 / 平铺三种摆法、样式与节奏、无需 `drawtext` 的窗口 Canvas 文字水印图、预览「换一帧 / 看原大小」、预设持久化、单文件与批量命名、`watermark*` API 与 `qj:watermark` 事件。
 - [字幕](modules/subtitle.md)：本地音视频识别（复用 `asr` 模型包与 sidecar）、口播稿对齐与常用词纠正、可选 AI 智能校对（只发文字、失败降级）、SRT/TXT 与校对记录导出、自动复制文案与显示、`subtitle*` API 与 `qj:subtitle` 事件。

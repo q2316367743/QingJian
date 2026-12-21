@@ -5,6 +5,7 @@ import type { FilterJobKind, FilterState } from '../../../../src-dashou/contract
 import type { SplitState } from '../../../../src-dashou/contracts/split'
 import type { MixState } from '../../../../src-dashou/contracts/mix'
 import type { MergeState } from '../../../../src-dashou/contracts/merge'
+import type { QuickState } from '../../../../src-dashou/contracts/quick'
 import {
   actionLabel,
   convertActionLabel,
@@ -141,6 +142,22 @@ export function mergeTasks(state: MergeState): HomeTask[] {
       status,
       progress: isActive(status) ? percentOf(job.progress) : null,
       message: jobMessage(status, job.message, '正在合并视频…')
+    }
+  })
+}
+
+export function quickTasks(state: QuickState): HomeTask[] {
+  const title = state.source?.name.trim() || '快剪'
+  return state.jobs.map((job) => {
+    const status = normalizeStatus(job.status)
+    return {
+      key: `quick:${job.id}`,
+      moduleId: 'quick',
+      title,
+      stage: '',
+      status,
+      progress: isActive(status) ? percentOf(job.progress) : null,
+      message: jobMessage(status, job.message, '正在导出视频…')
     }
   })
 }

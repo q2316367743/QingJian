@@ -7,6 +7,7 @@ import { FILTER_EVENT, type FilterState } from '../../../../src-dashou/contracts
 import { SPLIT_EVENT, type SplitState } from '../../../../src-dashou/contracts/split'
 import { MIX_EVENT, type MixState } from '../../../../src-dashou/contracts/mix'
 import { MERGE_EVENT, type MergeState } from '../../../../src-dashou/contracts/merge'
+import { QUICK_EVENT, type QuickState } from '../../../../src-dashou/contracts/quick'
 import { CAMERA_EVENT, type CameraState } from '../../../../src-dashou/contracts/camera'
 import { WATERMARK_EVENT, type WatermarkState } from '../../../../src-dashou/contracts/watermark'
 import { SUBTITLE_EVENT, type SubtitleState } from '../../../../src-dashou/contracts/subtitle'
@@ -18,6 +19,7 @@ import {
   filterTasks,
   mergeTasks,
   mixTasks,
+  quickTasks,
   organizeTasks,
   soundTasks,
   splitTasks,
@@ -43,6 +45,7 @@ export function useTaskFeed(): { tasks: ComputedRef<HomeTask[]> } {
   const split = shallowRef<SplitState | null>(null)
   const mix = shallowRef<MixState | null>(null)
   const merge = shallowRef<MergeState | null>(null)
+  const quick = shallowRef<QuickState | null>(null)
   const camera = shallowRef<CameraState | null>(null)
   const watermark = shallowRef<WatermarkState | null>(null)
   const subtitle = shallowRef<SubtitleState | null>(null)
@@ -86,6 +89,7 @@ export function useTaskFeed(): { tasks: ComputedRef<HomeTask[]> } {
     attach(split, SPLIT_EVENT, async () => (await api.splitBootstrap()).state)
     attach(mix, MIX_EVENT, async () => (await api.mixBootstrap()).state)
     attach(merge, MERGE_EVENT, async () => (await api.mergeBootstrap()).state)
+    attach(quick, QUICK_EVENT, async () => (await api.quickBootstrap()).state)
     attach(camera, CAMERA_EVENT, async () => (await api.cameraBootstrap()).state)
     attach(watermark, WATERMARK_EVENT, async () => (await api.watermarkBootstrap()).state)
     attach(subtitle, SUBTITLE_EVENT, async () => (await api.subtitleBootstrap()).state)
@@ -114,6 +118,7 @@ export function useTaskFeed(): { tasks: ComputedRef<HomeTask[]> } {
     if (split.value) collect(splitTasks(split.value))
     if (mix.value) collect(mixTasks(mix.value))
     if (merge.value) collect(mergeTasks(merge.value))
+    if (quick.value) collect(quickTasks(quick.value))
     if (camera.value) collect(cameraTasks(camera.value))
     if (watermark.value) collect(watermarkTasks(watermark.value))
     if (subtitle.value) collect(subtitleTasks(subtitle.value))

@@ -59,6 +59,13 @@ import type {
   MergeSetExportInput
 } from './contracts/merge.ts'
 import type {
+  QuickBlockIndexInput,
+  QuickCollectPathsInput,
+  QuickCutIndexInput,
+  QuickCutInput,
+  QuickSetExportInput
+} from './contracts/quick.ts'
+import type {
   SubtitlePathsInput,
   SubtitleScriptInput,
   SubtitleSetOptionsInput,
@@ -267,6 +274,25 @@ const plugin = definePluginApi({
       getCenter().mergeIpc.mergeClearFinished()
     },
     mergeRevealPath: async (_ctx, path: string) => getCenter().mergeIpc.mergeRevealPath(path),
+    quickBootstrap: async () => getCenter().quick.api.quickBootstrap(),
+    quickPick: async () => getCenter().quick.api.quickPick(),
+    quickCollectPaths: async (_ctx, input: QuickCollectPathsInput) =>
+      getCenter().quick.api.quickCollectPaths(input),
+    quickAddCut: async (_ctx, input: QuickCutInput) =>
+      getCenter().quick.api.quickAddCut(input),
+    quickRemoveCut: async (_ctx, input: QuickCutIndexInput) =>
+      getCenter().quick.api.quickRemoveCut(input),
+    quickToggleBlock: async (_ctx, input: QuickBlockIndexInput) =>
+      getCenter().quick.api.quickToggleBlock(input),
+    quickClearCuts: async () => getCenter().quick.api.quickClearCuts(),
+    quickPickExport: async () => getCenter().quick.api.quickPickExport(),
+    quickSetExport: async (_ctx, input: QuickSetExportInput) =>
+      getCenter().quick.api.quickSetExport(input),
+    quickRun: async () => getCenter().quick.api.quickRun(),
+    quickCancelJob: async (_ctx, id: string) => getCenter().quick.api.quickCancelJob(id),
+    quickCancelAll: async () => getCenter().quick.api.quickCancelAll(),
+    quickClearFinished: async () => getCenter().quick.api.quickClearFinished(),
+    quickRevealPath: async (_ctx, path: string) => getCenter().quick.api.quickRevealPath(path),
     cameraBootstrap: async () => getCenter().cameraIpc.cameraBootstrap(),
     cameraPick: async (_ctx, input: CameraPickInput) => getCenter().cameraIpc.cameraPick(input),
     cameraCollectPaths: async (_ctx, input: CameraPathsInput) => getCenter().cameraIpc.cameraCollectPaths(input),

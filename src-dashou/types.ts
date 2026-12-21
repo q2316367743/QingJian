@@ -47,6 +47,14 @@ import type {
   MergeSetExportInput
 } from './contracts/merge.ts'
 import type {
+  QuickBlockIndexInput,
+  QuickBootstrap,
+  QuickCollectPathsInput,
+  QuickCutIndexInput,
+  QuickCutInput,
+  QuickSetExportInput
+} from './contracts/quick.ts'
+import type {
   CameraAnalyzeInput,
   CameraBootstrap,
   CameraChooseInput,
@@ -235,6 +243,8 @@ export interface BootstrapState {
   motion: MotionBootstrap
   /** 审片模块的待审文件、问题与修正结果 */
   review: ReviewBootstrap
+  /** 快剪模块的单个视频、切点分块、任务与结果 */
+  quick: QuickBootstrap
 }
 
 export interface CompleteFfmpegInput {
@@ -275,7 +285,8 @@ export const EVENTS = {
   SUBTITLE: 'qj:subtitle',
   FRAME: 'qj:frame',
   MOTION: 'qj:motion',
-  REVIEW: 'qj:review'
+  REVIEW: 'qj:review',
+  QUICK: 'qj:quick'
 } as const
 
 /** 与 core 端 definePluginApi 的处理器签名同形（首参为 ctx），窗口侧由 useApi 自动去掉首参 */
@@ -363,6 +374,20 @@ export type Api = {
   mergeCancelAll: () => Promise<void>
   mergeClearFinished: () => Promise<void>
   mergeRevealPath: (_ctx: unknown, path: string) => Promise<void>
+  quickBootstrap: () => Promise<QuickBootstrap>
+  quickPick: () => Promise<boolean>
+  quickCollectPaths: (_ctx: unknown, input: QuickCollectPathsInput) => Promise<void>
+  quickAddCut: (_ctx: unknown, input: QuickCutInput) => Promise<void>
+  quickRemoveCut: (_ctx: unknown, input: QuickCutIndexInput) => Promise<void>
+  quickToggleBlock: (_ctx: unknown, input: QuickBlockIndexInput) => Promise<void>
+  quickClearCuts: () => Promise<void>
+  quickPickExport: () => Promise<string | null>
+  quickSetExport: (_ctx: unknown, input: QuickSetExportInput) => Promise<void>
+  quickRun: () => Promise<void>
+  quickCancelJob: (_ctx: unknown, id: string) => Promise<void>
+  quickCancelAll: () => Promise<void>
+  quickClearFinished: () => Promise<void>
+  quickRevealPath: (_ctx: unknown, path: string) => Promise<void>
   cameraBootstrap: () => Promise<CameraBootstrap>
   cameraPick: (_ctx: unknown, input: CameraPickInput) => Promise<CameraPickResult>
   cameraCollectPaths: (_ctx: unknown, input: CameraPathsInput) => Promise<CameraPickResult>

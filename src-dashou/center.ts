@@ -28,6 +28,7 @@ import { SUBTITLE_EVENT } from './contracts/subtitle.ts'
 import { FrameModule } from './features/frame/module.ts'
 import { MotionModule } from './features/motion/module.ts'
 import { ReviewModule } from './features/review/module.ts'
+import { QuickModule } from './features/quick/module.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -117,6 +118,7 @@ export class Center {
   readonly frame: FrameModule
   readonly motion: MotionModule
   readonly review: ReviewModule
+  readonly quick: QuickModule
 
   constructor(private readonly ctx: PluginContext) {
     const emit = (name: string, payload: unknown): void => {
@@ -157,6 +159,7 @@ export class Center {
     this.frame = new FrameModule(ctx, this.bridge, emit)
     this.motion = new MotionModule(ctx, this.bridge, emit)
     this.review = new ReviewModule(ctx, this.bridge, this.model, emit)
+    this.quick = new QuickModule(ctx, this.bridge, this.capabilities, emit)
   }
 
   async init(): Promise<void> {
@@ -165,7 +168,7 @@ export class Center {
     this.filter.init()
     await this.watermark.init()
     await this.subtitle.init()
-    await this.frame.init(); await this.motion.init(); await this.review.init()
+    await this.frame.init(); await this.motion.init(); await this.review.init(); await this.quick.init()
   }
 
   async bootstrap(): Promise<BootstrapState> {
@@ -185,7 +188,8 @@ export class Center {
       camera: this.camera.bootstrap(),
       watermark: this.watermark.bootstrap(),
       subtitle: this.subtitle.bootstrap(),
-      frame: this.frame.bootstrap(), motion: this.motion.bootstrap(), review: this.review.bootstrap()
+      frame: this.frame.bootstrap(), motion: this.motion.bootstrap(), review: this.review.bootstrap(),
+      quick: this.quick.bootstrap()
     }
   }
 
@@ -475,7 +479,6 @@ export class Center {
       percent: typeof input.percent === 'number' ? input.percent : 0
     })
   }
-
   completeFfmpeg(input: CompleteFfmpegInput): void {
     if (!input || typeof input.runId !== 'string') return
     this.bridge.complete({
@@ -484,14 +487,12 @@ export class Center {
       logs: typeof input.logs === 'string' ? input.logs : ''
     })
   }
-
   shutdown(): Promise<void> {
     return Promise.all([
       this.queue.shutdown(), this.convert.shutdown(), this.organize.shutdown(), this.filter.shutdown(),
-      this.split.shutdown(), this.mix.shutdown(), this.merge.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown(), this.review.shutdown()
+      this.split.shutdown(), this.mix.shutdown(), this.merge.shutdown(), this.camera.shutdown(), this.watermark.shutdown(), this.subtitle.shutdown(), this.frame.shutdown(), this.motion.shutdown(), this.review.shutdown(), this.quick.shutdown()
     ]).then(() => undefined)
   }
-
   private packOf(pack: ModelPackId): ModelPackId {
     return MODEL_PACK_IDS.includes(pack) ? pack : 'separate'
   }
