@@ -1,6 +1,6 @@
 <template>
   <section class="module-grid" aria-label="功能">
-    <div v-for="group in GROUPS" :key="group.id" class="module-group">
+    <div v-for="group in HOME_MODULE_GROUPS" :key="group.id" class="module-group">
       <div class="group-head">
         <span class="group-name">{{ group.label }}</span>
         <span class="group-line" aria-hidden="true" />
@@ -28,59 +28,10 @@
 </template>
 
 <script setup lang="ts">
-interface ModuleDef {
-  id: string
-  name: string
-  desc: string
-  icon: string
-  soon: boolean
-}
+import { HOME_MODULE_GROUPS, type HomeModuleId } from '../lib/modules'
 
-interface ModuleGroup {
-  id: string
-  label: string
-  modules: ModuleDef[]
-}
-
-/**
- * 分组与顺序对齐 feijian：剪 / 包装 / 文件，每组四个；十二个模块全部开放。
- * 轻剪保留现有产品名「密音」（对应 feijian 的「觅音」），其余名称与一句说明按轻剪语境微调。
- */
-const GROUPS: ModuleGroup[] = [
-  {
-    id: 'cut',
-    label: '剪',
-    modules: [
-      { id: 'split', name: '分割', desc: '按镜头或时长切段', icon: 'cut', soon: false },
-      { id: 'mix', name: '混剪', desc: '素材拼成一批成片', icon: 'swap', soon: false },
-      { id: 'filter', name: '过滤', desc: '去掉说话的停顿', icon: 'filter', soon: false },
-      { id: 'camera', name: '机位', desc: '按声音对齐多机位', icon: 'camera', soon: false }
-    ]
-  },
-  {
-    id: 'wrap',
-    label: '包装',
-    modules: [
-      { id: 'subtitle', name: '字幕', desc: '音视频转成字幕', icon: 'subtitle', soon: false },
-      { id: 'watermark', name: '水印', desc: '画面加文字或标志', icon: 'image', soon: false },
-      { id: 'frame', name: '加壳', desc: '装进手机外框展示', icon: 'frame', soon: false },
-      { id: 'motion', name: '运镜', desc: '截图录屏动起来', icon: 'play', soon: false }
-    ]
-  },
-  {
-    id: 'file',
-    label: '文件',
-    modules: [
-      { id: 'organize', name: '整理', desc: '按类型起名归档', icon: 'folder', soon: false },
-      { id: 'convert', name: '转换', desc: '换格式、压体积、处理 PDF', icon: 'refresh', soon: false },
-      { id: 'sound', name: '密音', desc: '提取音频、统一音量、降噪、分离', icon: 'microphone', soon: false },
-      { id: 'review', name: '审片', desc: '发出去前先查一遍', icon: 'play-circle', soon: false }
-    ]
-  }
-]
-
-withDefaults(defineProps<{ active?: string }>(), { active: '' })
-defineEmits<{ (event: 'select', id: string): void }>()
+defineProps<{ active?: HomeModuleId }>()
+defineEmits<{ (event: 'select', id: HomeModuleId): void }>()
 </script>
 
 <style scoped>

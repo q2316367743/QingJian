@@ -1,8 +1,8 @@
 <template>
   <div class="page settings-page">
-    <WindowHeader title="设置" :back="true" @back="back">
+    <WindowHeader title="设置">
       <template #right>
-        <t-button size="small" variant="text" shape="circle" title="回到首页" @click="back">
+        <t-button size="small" variant="text" shape="circle" title="回到首页" @click="goHome">
           <template #icon><t-icon name="home" /></template>
         </t-button>
       </template>
@@ -106,7 +106,7 @@ function choose(mode: ThemeMode): void {
   theme.value = mode
 }
 
-function back(): void {
+function goHome(): void {
   void router.push('/')
 }
 </script>

@@ -1,6 +1,6 @@
 <template>
   <div class="page home-page">
-    <WindowHeader :show-progress="true" :progress="app.overallProgress / 100" :busy="app.hasRunning">
+    <WindowHeader>
       <template #right>
         <button type="button" class="model-pill" title="模型与组件" @click="router.push('/settings')">
           <span :class="['model-dot', modelState]" />
@@ -14,7 +14,8 @@
 
     <div class="page-scroll">
       <div class="home-content">
-        <ModuleGrid @select="onSelectModule" />
+        <ModuleGrid @select="openModule" />
+        <TaskList :tasks="tasks" @open="openModule" />
       </div>
     </div>
   </div>
@@ -23,13 +24,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
 import WindowHeader from '../../components/shell/WindowHeader.vue'
 import ModuleGrid from './components/ModuleGrid.vue'
+import TaskList from './components/TaskList.vue'
+import { useTaskFeed } from './composables/useTaskFeed'
+import { HOME_MODULES, type HomeModuleId } from './lib/modules'
 import { useAppStore } from '../../stores/app'
 
 const router = useRouter()
 const app = useAppStore()
+const { tasks } = useTaskFeed()
 
 const modelText = computed(() => {
   const list = [app.models.separate, app.models.denoise, app.models.vad, app.models.asr]
@@ -47,28 +51,8 @@ const modelState = computed(() => {
   return ''
 })
 
-const MODULE_ROUTES: Record<string, string> = {
-  split: '/split',
-  mix: '/mix',
-  camera: '/camera',
-  watermark: '/watermark',
-  subtitle: '/subtitle',
-  frame: '/frame',
-  motion: '/motion',
-  review: '/review',
-  filter: '/filter',
-  organize: '/organize',
-  convert: '/convert',
-  sound: '/sound'
-}
-
-function onSelectModule(id: string): void {
-  const route = MODULE_ROUTES[id]
-  if (route) {
-    void router.push(route)
-    return
-  }
-  MessagePlugin.info('这个功能还在准备中。')
+function openModule(id: HomeModuleId): void {
+  void router.push(HOME_MODULES[id].route)
 }
 </script>
 

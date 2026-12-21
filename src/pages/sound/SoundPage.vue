@@ -1,7 +1,7 @@
 <template>
   <div class="page sound-page">
     <WindowHeader
-      title="密音"
+      title="觅音"
       :back="true"
       :show-progress="true"
       :progress="app.overallProgress / 100"

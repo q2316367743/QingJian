@@ -17,7 +17,7 @@
           <span v-if="title" class="page-title">{{ title }}</span>
         </template>
         <template v-else>
-          <div class="brand" aria-label="轻剪">
+          <div v-if="!title" class="brand" aria-label="轻剪">
             <span class="brand-word">轻</span>
             <span class="brand-line" aria-hidden="true" />
             <span class="brand-word">剪</span>
