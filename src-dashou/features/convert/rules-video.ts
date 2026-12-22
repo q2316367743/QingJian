@@ -1,4 +1,4 @@
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import {
   CONVERT_VIDEO_EXTENSIONS,
   VIDEO_CODEC_OPTIONS,
@@ -48,6 +48,10 @@ export function gaihuaUsesFolder(options: { count: number }): boolean {
   return options.count > 1
 }
 
+function samePath(a: string, b: string): boolean {
+  return resolve(a) === resolve(b)
+}
+
 /** 成品名：改尺寸 `名字_9x16.mp4`，转格式 `名字.gif`；重名或会盖掉原文件时加 `_1`、`_2`。 */
 export function gaihuaOutputPath(
   input: string,
@@ -58,7 +62,7 @@ export function gaihuaOutputPath(
   const ext = options.format ?? extname(input)
   const base = options.ratio === undefined ? stem : `${stem}_${options.ratio.replaceAll(':', 'x')}`
   let candidate = join(folder, `${base}${ext}`)
-  for (let index = 1; options.taken(candidate) || candidate === input; index += 1) {
+  for (let index = 1; options.taken(candidate) || samePath(candidate, input); index += 1) {
     candidate = join(folder, `${base}_${index}${ext}`)
   }
   return candidate

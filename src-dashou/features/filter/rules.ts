@@ -1,4 +1,4 @@
-import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { FilterMode } from '../../contracts/filter.ts'
 
 /**
@@ -357,6 +357,10 @@ export function filterWorth(removedSeconds: number, originalSeconds: number): bo
 export const FILTER_BATCH_FOLDER_PREFIX = '非丨过滤导出'
 export const FILTER_PATCHED_NAME = '已补录'
 
+function samePath(a: string, b: string): boolean {
+  return resolve(a) === resolve(b)
+}
+
 /** 对齐 filterOutputPath：`名_稳健.mp4`，重名或等于源文件时加 `_1`、`_2`。 */
 export function filterOutputPath(
   input: string,
@@ -366,7 +370,7 @@ export function filterOutputPath(
 ): string {
   const base = `${basename(input, extname(input))}_${mode === null ? FILTER_PATCHED_NAME : FILTER_MODE_PARAMS[mode].shortName}`
   let candidate = join(folder, `${base}${options.extension}`)
-  for (let i = 1; options.taken(candidate) || candidate === input; i += 1) {
+  for (let i = 1; options.taken(candidate) || samePath(candidate, input); i += 1) {
     candidate = join(folder, `${base}_${i}${options.extension}`)
   }
   return candidate
@@ -398,14 +402,15 @@ export function filterBasePath(files: readonly string[]): string {
   if (files.length === 0) return ''
   const dirs = new Set(files.map((file) => dirname(file)))
   if (dirs.size === 1) return dirname(files[0]!)
-  let common = files[0]!.split(sep)
+  const separator = files[0]!.includes('\\') ? '\\' : '/'
+  let common = files[0]!.split(/[\\/]/)
   for (const file of files.slice(1)) {
-    const parts = file.split(sep)
+    const parts = file.split(/[\\/]/)
     let i = 0
     while (i < common.length && i < parts.length && common[i] === parts[i]) i += 1
     common = common.slice(0, i)
   }
   if (common.length === 0) return ''
-  const joined = common.join(sep)
-  return joined === '' ? sep : joined
+  const joined = common.join(separator)
+  return joined === '' ? separator : joined
 }

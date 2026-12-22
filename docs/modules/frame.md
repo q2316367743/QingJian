@@ -14,7 +14,7 @@
   - `src-dashou/contracts/frame.ts`：共享类型、`FRAME_EVENT = 'qj:frame'`、`FrameBootstrap`、默认模式、`updateFrameRedoCache` / `frameCanRedo`（选择源路径重做缓存）与 `frameResultTitle`（结果卡标题）。
   - `src-dashou/features/frame/rules.ts`：图片 / 视频扩展名、圆角蒙版 `roundedMaskArgs`、`screenChain`、`framedImageArgs`、`framedVideoArgs`、透明编码参数与候选、HDR 识别与转 SDR 滤镜 / 试编参数。
   - `src-dashou/features/frame/rules-collage.ts`：图片拼贴布局 / 参数 / 缩放、视频拼贴布局 / 参数、体积压缩比例、像素上限、输出命名、帧率解析与 PNG 尺寸读取。
-  - `src-dashou/features/frame/probe.ts` / `prepare.ts` / `collect.ts` / `output.ts` / `settings.ts` / `reveal.ts` / `run-util.ts`：视频探测与流时长补测、截断终点 / 拼贴时长纯函数、壳图校验保存与运行前检查、透明编码与 HDR 探测缓存、圆角遮罩缓存；文件收集与选择源路径；默认保存位置与白名单；`protect.phone` 记忆；显示白名单；冲突编号 `_1`…、批量结果文件夹判定与 ffmpeg 调用封装。
+  - `src-dashou/features/frame/probe.ts` / `prepare.ts` / `collect.ts` / `output.ts` / `settings.ts` / `reveal.ts` / `run-util.ts`：视频探测与流时长补测、截断终点 / 拼贴时长纯函数、壳图校验保存与运行前检查、透明编码与 HDR 探测缓存、圆角遮罩缓存；文件收集与选择源路径；默认保存位置与白名单；`protect.phone` 记忆；显示白名单；冲突编号 `_1`…、批量结果文件夹判定（按 `pathKey` 归一匹配本次新建目录，兼容 Windows 路径分隔符）与 ffmpeg 调用封装。
   - `src-dashou/features/shared/videoDuration.ts`：`parseVideoOnlyDuration` / `measureVideoDuration`（转换 GIF 截短与加壳视频探测共用，`features/convert/probe.ts` 重导出保持原引用）。
   - `src-dashou/features/frame/run.ts` / `run-images.ts`：一次任务的图片 / 视频流程、进度、失败跳过说明、取消清理。
   - `src-dashou/features/frame/service.ts` / `ipc.ts` / `module.ts`：`FrameService` 状态、锁定、事件节流、`frame*` API 转调与 `FrameModule` 装配。

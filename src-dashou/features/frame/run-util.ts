@@ -29,7 +29,8 @@ export function batchResultFolder(
   const dirs = [...new Set(outputs.map((item) => dirname(item.path)))]
   if (dirs.length !== 1) return ''
   const dir = dirs[0]
-  return dir !== undefined && createdFolders.includes(dir) ? dir : ''
+  if (dir === undefined) return ''
+  return createdFolders.find((folder) => pathKey(folder) === pathKey(dir)) ?? ''
 }
 
 /** 输出路径冲突时自动补 `_1`、`_2`…，同一次任务内也不重复。 */

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   matchMotionViewerLayers,
@@ -171,16 +172,16 @@ test('成片命名、透明 .mov 与冲突加序号（大小写不敏感）', ()
   assert.equal(motionOutputExt('透明'), '.mov')
 
   const reserved = new Set<string>()
-  const existing = new Set(['/tmp/out/图_运镜_侧滑.mp4'])
+  const existing = new Set([join('/tmp/out', '图_运镜_侧滑.mp4')])
   const exists = (candidate: string): boolean => existing.has(candidate.toLowerCase())
   const first = nextMotionOutputPath('/tmp/out', '/tmp/图.PNG', '侧滑', '深色', reserved, exists)
-  assert.equal(first, '/tmp/out/图_运镜_侧滑_1.mp4')
+  assert.equal(first, join('/tmp/out', '图_运镜_侧滑_1.mp4'))
   const second = nextMotionOutputPath('/tmp/out', '/tmp/图.PNG', '侧滑', '深色', reserved, exists)
-  assert.equal(second, '/tmp/out/图_运镜_侧滑_2.mp4')
+  assert.equal(second, join('/tmp/out', '图_运镜_侧滑_2.mp4'))
   const clear = nextMotionOutputPath('/tmp/out', '/tmp/图.png', '侧滑', '透明', reserved, (candidate) =>
-    candidate === '/tmp/out/图_运镜_侧滑.mov'
+    candidate === join('/tmp/out', '图_运镜_侧滑.mov')
   )
-  assert.equal(clear, '/tmp/out/图_运镜_侧滑_1.mov')
+  assert.equal(clear, join('/tmp/out', '图_运镜_侧滑_1.mov'))
 })
 
 test('进度行解析与总进度折算：分析占 30%，渲染按录屏/截图折算', () => {
@@ -286,9 +287,9 @@ test('录屏小图帧序号与小图路径：预览帧换算成片帧号后查 t
   assert.equal(motionFrameIndex(dense, 101, 30, 1000), 505)
   assert.equal(motionFrameIndex(dense, 193, 30, 1000), 965)
   assert.equal(motionFrameIndex(dense, 196, 30, 1000), 980)
-  assert.equal(motionFrameFile('/tmp/frames', 0), '/tmp/frames/00001.jpg')
-  assert.equal(motionFrameFile('/tmp/frames', 9), '/tmp/frames/00010.jpg')
-  assert.equal(motionVideoFramePaths('/tmp/frames'), '/tmp/frames/%05d.jpg')
+  assert.equal(motionFrameFile('/tmp/frames', 0), join('/tmp/frames', '00001.jpg'))
+  assert.equal(motionFrameFile('/tmp/frames', 9), join('/tmp/frames', '00010.jpg'))
+  assert.equal(motionVideoFramePaths('/tmp/frames'), join('/tmp/frames', '%05d.jpg'))
 })
 
 test('随包程序探测判定与截图标尺：退出码 2 + 中文用法才可用，截图最长边缩到 1600', () => {

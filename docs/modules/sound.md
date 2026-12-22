@@ -315,6 +315,7 @@ ffmpeg 执行与队列在 service / jobs 层。
   `probe.ts` / `probeParse.ts`：ffmpeg 探针执行与纯日志解析。
 - `src-dashou/features/sound/rules.test.ts`：`pnpm test` 运行的 15 项测试（规则、sidecar 参数、探针解析、
   错误映射、下载归属、原子写）；`rules-merge.test.ts`：自动合成视频按模式命名与合成参数 2 项测试。
+  命名类断言统一用 `node:path.join` 生成期望路径，兼容 Windows 反斜杠与 POSIX 斜杠。
 - `src-dashou/jobs.ts`：队列、批次与输出文件夹、预留路径、取消与清理、`qj:job` 节流 120ms。
 - `src-dashou/ffmpeg.ts`：`FfmpegBridge`（15 分钟超时、日志上限 64 KB 默认、按 runId 收尾并返回
   `{ code, logs }`、转发 `qj:ffmpeg-run` / `qj:ffmpeg-cancel`）。

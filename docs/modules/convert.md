@@ -125,8 +125,9 @@ TDesign `MessagePlugin`；图标经 `AppIcon` 映射；暗色主题由 `--fj-*` 
 | PDF 合并 | 1 份 | 无（单条目） | 条目名「合并 N 份 PDF」；成品以排序后第一份的名字加 `_合并.pdf`；冲突加 `_1`… |
 | 图片合成 PDF | 1 份 | 无（单条目） | 条目名「合成 PDF」；成品以第一张成功准备的图片名字加 `_等N张.pdf`（仅 1 张时无后缀）；冲突加 `_1`… |
 
-冲突判断同时看本批已预留路径与磁盘上已存在文件（`pathKey` 归一 + `fileExistsSync`）；成品一律先写临时
-文件再原子落入目标（`writeOutput`），失败或取消不会留下半成品。
+冲突判断同时看本批已预留路径与磁盘上已存在文件（`pathKey` 归一 + `fileExistsSync`），输出路径与源文件
+的同路径判断用 `resolve` 归一（兼容 Windows 反斜杠与 POSIX 斜杠）；成品一律先写临时文件再原子落入目标
+（`writeOutput`），失败或取消不会留下半成品。
 
 ## 动作细节
 
@@ -359,6 +360,7 @@ Promise）；依次用宿主 ffmpeg 桥跑 `-hide_banner -encoders`、`-hide_ban
   - `safety.test.ts`（4 项）：路径白名单键与安全命名（拒绝空值 / NUL / `..` / 分隔符）、输出目录直属边界
     与取消 / 结束丢弃判定及 `pdfOutputPath` 净化、`planConvertStart` PDF 按输出页数合计 >1 建目录（单份
     多页 / 多份单页 / 单份单页）、白名单外文件过滤与全部越权拒绝。
+- 规则测试的路径期望统一用 `node:path.join` 生成，同路径避让与冲突编号在 Windows 反斜杠路径下同样通过。
 - 未在单测中覆盖（需实机或 mock 浏览器验收）：真实 ffmpeg 各输出一例、透明 PNG 转 JPG 白底、HEIC 输入、
   改尺寸横竖视频、30 秒 1080p 视频转 GIF 的截短兜底（含视频流时长测量与 `startOffset`）、音频八种抽查、
   PDF 转图 / 拆页 / 合并 / 图片合成、带密码 PDF 提示（含 `${文件名}：原因` 显示）、100MB PDF 分块读取、

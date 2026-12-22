@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import test from 'node:test'
 import { separateMergeArgs, separateOutputPaths } from './rules.ts'
 
@@ -13,37 +14,37 @@ function inOrder(haystack: readonly string[], needles: readonly string[], label:
 
 test('自动合成视频：按模式规划成片并与音频同组防重命名', () => {
   const withMusicVideo = separateOutputPaths('/in/片.mp4', '/out', {
-    taken: (candidate) => candidate === '/out/片_伴奏.mp4',
+    taken: (candidate) => candidate === join('/out', '片_伴奏.mp4'),
     mode: 'music',
     videoExtension: '.mp4'
   })
   assert.deepEqual(withMusicVideo, {
-    vocals: '/out/片_1_人声.wav',
-    music: '/out/片_1_伴奏.wav',
+    vocals: join('/out', '片_1_人声.wav'),
+    music: join('/out', '片_1_伴奏.wav'),
     videoVocals: null,
-    videoMusic: '/out/片_1_伴奏.mp4'
+    videoMusic: join('/out', '片_1_伴奏.mp4')
   })
   const withVocalsVideo = separateOutputPaths('/in/片.mp4', '/out', {
-    taken: (candidate) => candidate === '/out/片_人声.mp4',
+    taken: (candidate) => candidate === join('/out', '片_人声.mp4'),
     mode: 'vocals',
     videoExtension: '.mp4'
   })
   assert.deepEqual(withVocalsVideo, {
-    vocals: '/out/片_1_人声.wav',
-    music: '/out/片_1_伴奏.wav',
-    videoVocals: '/out/片_1_人声.mp4',
+    vocals: join('/out', '片_1_人声.wav'),
+    music: join('/out', '片_1_伴奏.wav'),
+    videoVocals: join('/out', '片_1_人声.mp4'),
     videoMusic: null
   })
   const withBoth = separateOutputPaths('/in/片.avi', '/out', {
-    taken: (candidate) => candidate === '/out/片_伴奏.mkv',
+    taken: (candidate) => candidate === join('/out', '片_伴奏.mkv'),
     mode: 'both',
     videoExtension: '.mkv'
   })
   assert.deepEqual(withBoth, {
-    vocals: '/out/片_1_人声.wav',
-    music: '/out/片_1_伴奏.wav',
-    videoVocals: '/out/片_1_人声.mkv',
-    videoMusic: '/out/片_1_伴奏.mkv'
+    vocals: join('/out', '片_1_人声.wav'),
+    music: join('/out', '片_1_伴奏.wav'),
+    videoVocals: join('/out', '片_1_人声.mkv'),
+    videoMusic: join('/out', '片_1_伴奏.mkv')
   })
   const bothFree = separateOutputPaths('/in/片.avi', '/out', {
     taken: () => false,
@@ -51,10 +52,10 @@ test('自动合成视频：按模式规划成片并与音频同组防重命名',
     videoExtension: '.mkv'
   })
   assert.deepEqual(bothFree, {
-    vocals: '/out/片_人声.wav',
-    music: '/out/片_伴奏.wav',
-    videoVocals: '/out/片_人声.mkv',
-    videoMusic: '/out/片_伴奏.mkv'
+    vocals: join('/out', '片_人声.wav'),
+    music: join('/out', '片_伴奏.wav'),
+    videoVocals: join('/out', '片_人声.mkv'),
+    videoMusic: join('/out', '片_伴奏.mkv')
   })
 })
 

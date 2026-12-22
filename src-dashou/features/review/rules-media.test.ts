@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import type { ReviewIssue, ReviewWordHit } from '../../contracts/review.ts'
 import {
@@ -229,12 +230,12 @@ test('成品命名与识别：保留小写容器、冲突加序号、避免把�
 
   assert.equal(
     reviewOutputPath('/v/clip.mov', '/out', () => false),
-    '/out/clip_审过.mov'
+    join('/out', 'clip_审过.mov')
   )
-  const taken = new Set(['/out/clip_审过.mp4', '/out/clip_审过_1.mp4'])
+  const taken = new Set([join('/out', 'clip_审过.mp4'), join('/out', 'clip_审过_1.mp4')])
   assert.equal(
     reviewOutputPath('/v/clip.mkv', '/out', (candidate) => taken.has(candidate)),
-    '/out/clip_审过_2.mp4'
+    join('/out', 'clip_审过_2.mp4')
   )
   assert.throws(
     () => reviewOutputPath('/v/clip.mkv', '/out', () => true),
@@ -243,8 +244,12 @@ test('成品命名与识别：保留小写容器、冲突加序号、避免把�
   // 跳过已占用名后继续往后找。
   const input = '/out/clip_审过_1.mp4'
   assert.equal(
-    reviewOutputPath(input, '/out', (candidate) => candidate === '/out/clip_审过_1_审过.mp4'),
-    '/out/clip_审过_1_审过_1.mp4'
+    reviewOutputPath(
+      input,
+      '/out',
+      (candidate) => candidate === join('/out', 'clip_审过_1_审过.mp4')
+    ),
+    join('/out', 'clip_审过_1_审过_1.mp4')
   )
 
   assert.equal(isReviewOutput('/x/clip_审过.mp4'), true)

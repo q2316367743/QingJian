@@ -1,4 +1,4 @@
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import { isSafeNamePart, isSafeSuffix, safeBaseName } from './safety.ts'
 import {
   PDF_ACTION_OPTIONS,
@@ -58,6 +58,10 @@ export function pdfPageSuffix(page: number, total: number): string {
   return `_第${String(page).padStart(digits, '0')}页`
 }
 
+function samePath(a: string, b: string): boolean {
+  return resolve(a) === resolve(b)
+}
+
 /** 成品路径：`文件夹/名字后缀.扩展名`；重名或会盖掉原文件时加 `_1`、`_2`。 */
 export function pdfOutputPath(
   input: string,
@@ -71,7 +75,7 @@ export function pdfOutputPath(
   }
   const base = `${basename(source, extname(source))}${suffix}`
   let candidate = join(folder, `${base}${options.extension}`)
-  for (let index = 1; options.taken(candidate) || candidate === input; index += 1) {
+  for (let index = 1; options.taken(candidate) || samePath(candidate, input); index += 1) {
     candidate = join(folder, `${base}_${index}${options.extension}`)
   }
   return candidate

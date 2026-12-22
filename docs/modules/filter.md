@@ -23,7 +23,8 @@
   音频按扩展名矩阵（wav/flac/mp3 -q:a 2/ogg -q:a 5/opus 128k/wma 192k/默认 aac 192k，白名单外 m4a）。
 - 批量：单文件就地命名；多文件新建 `非丨过滤导出_YYYYMMDD_HHMMSS`（重名加 `_2`…，保留子目录）；
   几乎没停顿且未带入补录的文件在多文件批次里原样复制、计为 `untouched`；取消清理本次结果与新建文件夹。
-- `isFilterOutput` 跳过已生成产物，`filterBasePath` 找共同目录。
+- `isFilterOutput` 跳过已生成产物，`filterBasePath` 找共同目录；`filterOutputPath` 与源文件的同路径判断用
+  `resolve` 归一，`filterBasePath` 按首项路径识别分隔符并兼容反斜杠 / 斜杠混用。
 
 ### 补录（导入已有 WAV）
 
@@ -112,6 +113,7 @@
   结论已实现：模型未就绪引导准备且不阻断；ASR 失败/取消返回可过滤的降级提示。
 - 规则单测覆盖三模式分段/吸附、时长预估、滤镜字符串、命名/容器矩阵、冲突与批量目录、去口误匹配、
   补录替换/插入/删除、补录切口 `patchCut`/`insertCut`、`referenceLevels` 局部语音电平与单声道补偿、
-  `matchGainDb`/`patchGainDb` 限幅、pan 立体声测量参数与 `volume`/`alimiter`、WAV 头校验与 picker 白名单、
+  `matchGainDb`/`patchGainDb` 限幅、pan 立体声测量参数与 `volume`/`alimiter`、WAV 头校验与 picker 白名单
+  （白名单按 `resolve` 归一）、跨平台公共目录计算与命名路径（测试期望用 `node:path.join`）、
   补录互斥锁/原子提交/独立拷贝/显示白名单、默认稳健模式、计划语义（分不出停顿只换补录）与批量目录跳过；
   未覆盖真实 ffmpeg 转码/响度测量/编码差异、真实 WAV 转码与长素材性能。

@@ -1,4 +1,4 @@
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import type { ConvertAudioFormat } from '../../contracts/convert.ts'
 import { audioFormatCodecArgs, audioFormatExtension } from '../sound/rules-extract.ts'
 
@@ -47,6 +47,10 @@ export function audioConvertBaseName(input: string, format: AudioFormat): string
   return `${name} (原格式_${originalExt.replace(/^\./, '')})`
 }
 
+function samePath(a: string, b: string): boolean {
+  return resolve(a) === resolve(b)
+}
+
 /** 成品路径：`名字 (原格式_ext).ext`；重名或会盖掉原文件时加 `_1`、`_2`。 */
 export function audioConvertOutputPath(
   input: string,
@@ -56,7 +60,7 @@ export function audioConvertOutputPath(
   const base = audioConvertBaseName(input, options.format)
   const ext = audioFormatExtension(options.format)
   let candidate = join(folder, `${base}${ext}`)
-  for (let index = 1; options.taken(candidate) || candidate === input; index += 1) {
+  for (let index = 1; options.taken(candidate) || samePath(candidate, input); index += 1) {
     candidate = join(folder, `${base}_${index}${ext}`)
   }
   return candidate

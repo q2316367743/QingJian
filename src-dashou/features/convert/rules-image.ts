@@ -1,4 +1,4 @@
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import type { ConvertImageFormat } from '../../contracts/convert.ts'
 import { lowerExtension } from './rules-media.ts'
 
@@ -176,6 +176,10 @@ export function imageFolderName(now: Date): string {
   return `非丨图片_${stamp(now)}`
 }
 
+function samePath(a: string, b: string): boolean {
+  return resolve(a) === resolve(b)
+}
+
 /** 成品名：转格式/图标用原名，压小加 `_压缩`；重名或会盖掉原图时加 `_1`、`_2`。 */
 export function imageOutputPath(
   input: string,
@@ -186,7 +190,7 @@ export function imageOutputPath(
   const base = options.action === 'compress' ? `${stem}_压缩` : stem
   const ext = imageFormatExtension(options.format)
   let candidate = join(folder, `${base}${ext}`)
-  for (let index = 1; options.taken(candidate) || candidate === input; index += 1) {
+  for (let index = 1; options.taken(candidate) || samePath(candidate, input); index += 1) {
     candidate = join(folder, `${base}_${index}${ext}`)
   }
   return candidate

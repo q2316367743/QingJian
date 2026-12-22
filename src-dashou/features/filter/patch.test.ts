@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { RmsAnalyzer, filterHopLength, filterLevels } from './rules.ts'
 import {
@@ -213,8 +214,9 @@ test('补录 WAV 校验、转码参数与 picker 白名单', () => {
   assert.ok(args.includes('pcm_s16le'))
   assert.ok(args.includes('wav'))
 
-  const allowed = new Set(['/tmp/picked.wav'])
-  assert.equal(resolvePickerPath(allowed, '/tmp/picked.wav'), '/tmp/picked.wav')
+  const picked = resolve('/tmp/picked.wav')
+  const allowed = new Set([picked])
+  assert.equal(resolvePickerPath(allowed, '/tmp/picked.wav'), picked)
   assert.throws(() => resolvePickerPath(allowed, '/etc/passwd'), /请重新选择这段录音/)
   assert.throws(() => resolvePickerPath(allowed, '../etc/passwd'), /请重新选择这段录音/)
   assert.throws(() => resolvePickerPath(allowed, ''), /先选择已有录音/)

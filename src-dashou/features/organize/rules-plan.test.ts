@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { TIDY_KINDS, tidyKindLabel } from '../../contracts/organize.ts'
 import {
@@ -181,25 +182,29 @@ test('tidyMoves：整理目录、待删目录、已有文件与大小写重名�
   const batch = tidyBatchOf([plain, copy, photo])
   const plan = tidyPlan(batch, batch.files)
   plan.folder = '旅行 计划'
-  const exists = (path: string): boolean => path === '/素材/整理/旅行 计划/实拍 01 旅行.mp4'
+  const exists = (path: string): boolean =>
+    path === join('/素材/整理', '旅行 计划', '实拍 01 旅行.mp4')
   const moves = tidyMoves(plan, '/素材/整理', { exists })
   assert.deepEqual(moves, [
-    { from: plain.path, to: '/素材/整理/旅行 计划/实拍 01 旅行 2.mp4' },
-    { from: photo.path, to: '/素材/整理/旅行 计划/照片 01 海边.jpg' },
-    { from: copy.path, to: `/素材/整理/${TIDY_TRASH_FOLDER}/旅行 2.mp4` }
+    { from: plain.path, to: join('/素材/整理', '旅行 计划', '实拍 01 旅行 2.mp4') },
+    { from: photo.path, to: join('/素材/整理', '旅行 计划', '照片 01 海边.jpg') },
+    { from: copy.path, to: join('/素材/整理', TIDY_TRASH_FOLDER, '旅行 2.mp4') }
   ])
 
   plan.folder = ':::'
   const fallback = tidyMoves(plan, '/素材/整理', { exists: () => false })
-  const folder = `/素材/整理/${tidyDefaultFolder(batch)}`
-  assert.equal(fallback[0]?.to, `${folder}/实拍 01 旅行.mp4`)
+  const folder = join('/素材/整理', tidyDefaultFolder(batch))
+  assert.equal(fallback[0]?.to, join(folder, '实拍 01 旅行.mp4'))
   const custom = tidyMoves(plan, '/素材/整理', {
     exists: () => false,
-    folder: '/素材/整理/自定'
+    folder: join('/素材/整理', '自定')
   })
-  assert.equal(custom[0]?.to, '/素材/整理/自定/实拍 01 旅行.mp4')
+  assert.equal(custom[0]?.to, join('/素材/整理', '自定', '实拍 01 旅行.mp4'))
 
-  assert.equal(tidyFreePath('/d', 'a.MP4', (c) => c === '/d/a.MP4'), '/d/a 2.MP4')
+  assert.equal(
+    tidyFreePath('/d', 'a.MP4', (c) => c === join('/d', 'a.MP4')),
+    join('/d', 'a 2.MP4')
+  )
   assert.equal(tidyClock(0), '')
   assert.equal(tidyClock(-1), '')
   assert.equal(tidyClock(65.4), '1:05')
@@ -214,24 +219,33 @@ test('tidyMoves：整理目录、待删目录、已有文件与大小写重名�
     { key: tidyPairKey(a1, z1), a: a1, b: z1, distance: 10, why: null, keepPath: z1.path },
     { key: tidyPairKey(a2, z2), a: a2, b: z2, distance: 10, why: null, keepPath: z2.path }
   ]
+  const clashFolder = join('/素材/整理', '旅行')
+  const inTrash = (path: string): boolean => path.split(/[\\/]/).includes(TIDY_TRASH_FOLDER)
   const clashMoves = tidyMoves(clash, '/素材/整理', {
     exists: () => false,
-    folder: '/素材/整理/旅行'
+    folder: clashFolder
   })
-  const trashMoves = clashMoves.filter((m) => m.to.includes(`/${TIDY_TRASH_FOLDER}/`))
+  const trashMoves = clashMoves.filter((m) => inTrash(m.to))
   assert.deepEqual(
     trashMoves.map((m) => m.to),
-    [`/素材/整理/${TIDY_TRASH_FOLDER}/A.mp4`, `/素材/整理/${TIDY_TRASH_FOLDER}/A 2.mp4`]
+    [
+      join('/素材/整理', TIDY_TRASH_FOLDER, 'A.mp4'),
+      join('/素材/整理', TIDY_TRASH_FOLDER, 'A 2.mp4')
+    ]
   )
 
-  const lowerExists = (path: string): boolean => path.toLowerCase() === `/素材/整理/${TIDY_TRASH_FOLDER}/a.mp4`
+  const lowerExists = (path: string): boolean =>
+    path.toLowerCase() === join('/素材/整理', TIDY_TRASH_FOLDER, 'a.mp4').toLowerCase()
   const caseMoves = tidyMoves(clash, '/素材/整理', {
     exists: lowerExists,
-    folder: '/素材/整理/旅行'
-  }).filter((m) => m.to.includes(`/${TIDY_TRASH_FOLDER}/`))
+    folder: clashFolder
+  }).filter((m) => inTrash(m.to))
   assert.deepEqual(
     caseMoves.map((m) => m.to),
-    [`/素材/整理/${TIDY_TRASH_FOLDER}/A 2.mp4`, `/素材/整理/${TIDY_TRASH_FOLDER}/A 3.mp4`]
+    [
+      join('/素材/整理', TIDY_TRASH_FOLDER, 'A 2.mp4'),
+      join('/素材/整理', TIDY_TRASH_FOLDER, 'A 3.mp4')
+    ]
   )
 })
 

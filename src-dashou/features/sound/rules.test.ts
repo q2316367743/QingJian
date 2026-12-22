@@ -78,19 +78,19 @@ test('soundOutputPath：后缀、冲突序号、不盖掉源文件与含点号�
   const free = (): boolean => false
   assert.equal(
     soundOutputPath('/in/采访.mp4', '/out', { action: 'denoise', extension: '.mp4', taken: free }),
-    '/out/采访_降噪.mp4'
+    join('/out', '采访_降噪.mp4')
   )
   assert.equal(
     soundOutputPath('/in/a.wav', '/out', {
       action: 'loudness',
       extension: '.wav',
-      taken: (candidate) => candidate === '/out/a_音量统一.wav'
+      taken: (candidate) => candidate === join('/out', 'a_音量统一.wav')
     }),
-    '/out/a_音量统一_1.wav'
+    join('/out', 'a_音量统一_1.wav')
   )
   assert.equal(
     soundOutputPath('/out/a.wav', '/out', { action: 'extract', extension: '.wav', taken: free }),
-    '/out/a_1.wav',
+    join('/out', 'a_1.wav'),
     '无后缀动作的成品路径等于源文件时也要让开'
   )
   assert.equal(
@@ -99,23 +99,24 @@ test('soundOutputPath：后缀、冲突序号、不盖掉源文件与含点号�
       extension: '.mp4',
       taken: free
     }),
-    '/out/第1集.v1.2.采访.final_音量统一.mp4'
+    join('/out', '第1集.v1.2.采访.final_音量统一.mp4')
   )
 })
 
 test('extractOutputPath：同批撞名与源文件避让', () => {
-  const taken = (candidate: string): boolean => candidate === '/out/1.wav' || candidate === '/out/1 [1].wav'
+  const taken = (candidate: string): boolean =>
+    candidate === join('/out', '1.wav') || candidate === join('/out', '1 [1].wav')
   assert.equal(
     extractOutputPath('/in/1.mp4', '/out', { extension: '.wav', taken }),
-    '/out/1 [2].wav'
+    join('/out', '1 [2].wav')
   )
   assert.equal(
     extractOutputPath('/out/a.wav', '/out', { extension: '.wav', taken: () => false }),
-    '/out/a [1].wav'
+    join('/out', 'a [1].wav')
   )
   assert.equal(
     extractOutputPath('/in/a.b.c.mp4', '/out', { extension: '.wav', taken: () => false }),
-    '/out/a.b.c.wav'
+    join('/out', 'a.b.c.wav')
   )
 })
 
@@ -229,31 +230,31 @@ test('人声分离：解码、存回与成对命名', () => {
 
   const free = separateOutputPaths('/in/歌.mp3', '/out', { taken: () => false })
   assert.deepEqual(free, {
-    vocals: '/out/歌_人声.wav',
-    music: '/out/歌_伴奏.wav',
+    vocals: join('/out', '歌_人声.wav'),
+    music: join('/out', '歌_伴奏.wav'),
     videoVocals: null,
     videoMusic: null
   })
   const clash = separateOutputPaths('/in/歌.mp3', '/out', {
-    taken: (candidate) => candidate === '/out/歌_伴奏.wav'
+    taken: (candidate) => candidate === join('/out', '歌_伴奏.wav')
   })
   assert.deepEqual(clash, {
-    vocals: '/out/歌_1_人声.wav',
-    music: '/out/歌_1_伴奏.wav',
+    vocals: join('/out', '歌_1_人声.wav'),
+    music: join('/out', '歌_1_伴奏.wav'),
     videoVocals: null,
     videoMusic: null
   })
   const self = separateOutputPaths('/out/歌_人声_人声.wav', '/out', { taken: () => false })
-  assert.equal(self.vocals, '/out/歌_人声_人声_人声.wav')
+  assert.equal(self.vocals, join('/out', '歌_人声_人声_人声.wav'))
 
-  const onlyMusicTaken = (candidate: string): boolean => candidate === '/out/歌_伴奏.wav'
+  const onlyMusicTaken = (candidate: string): boolean => candidate === join('/out', '歌_伴奏.wav')
   assert.equal(
     separateOutputPaths('/in/歌.mp3', '/out', { taken: onlyMusicTaken, mode: 'vocals' }).vocals,
-    '/out/歌_人声.wav'
+    join('/out', '歌_人声.wav')
   )
   assert.equal(
     separateOutputPaths('/in/歌.mp3', '/out', { taken: onlyMusicTaken, mode: 'music' }).music,
-    '/out/歌_1_伴奏.wav'
+    join('/out', '歌_1_伴奏.wav')
   )
   assert.equal(keepsVocals('vocals'), true)
   assert.equal(keepsMusic('vocals'), false)
