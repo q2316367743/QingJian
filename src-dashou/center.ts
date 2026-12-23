@@ -29,6 +29,7 @@ import { FrameModule } from './features/frame/module.ts'
 import { MotionModule } from './features/motion/module.ts'
 import { ReviewModule } from './features/review/module.ts'
 import { QuickModule } from './features/quick/module.ts'
+import { IslandProgress } from './islandProgress.ts'
 import { CONVERT_CAPABILITIES_EVENT } from './contracts/convert.ts'
 import {
   ORGANIZE_EVENT,
@@ -96,7 +97,6 @@ import {
 } from './types'
 
 const MODES: SeparateMode[] = ['vocals', 'music', 'both']
-
 export class Center {
   readonly model: ModelManager
   readonly bridge: FfmpegBridge
@@ -121,8 +121,9 @@ export class Center {
   readonly quick: QuickModule
 
   constructor(private readonly ctx: PluginContext) {
+    const island = new IslandProgress(ctx)
     const emit = (name: string, payload: unknown): void => {
-      ctx.event.emit(name, payload)
+      island.observe(name, payload); ctx.event.emit(name, payload)
     }
     this.model = new ModelManager(ctx, emit)
     this.bridge = new FfmpegBridge(emit, (message) => ctx.log(message, 'warn'))

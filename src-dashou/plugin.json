@@ -97,7 +97,8 @@
         "shell:allow-spawn",
         "shell:allow-kill",
         "ai:allow-chat",
-        "ai:allow-models"
+        "ai:allow-models",
+        "island:allow-publish"
       ]
     }
   ],

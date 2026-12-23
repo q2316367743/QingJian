@@ -32,6 +32,10 @@ QingJian/
 │   ├── plugin.json                  唯一清单
 │   ├── index.ts                     core 入口（definePluginApi）
 │   ├── center.ts                    Center：装配 model / bridge / queue 与 API 校验
+│   ├── islandProgress.ts            灵动岛进度桥接：聚合各模块任务事件、发布 / 更新 / 结果卡 / 清理
+│   ├── islandTasks.ts               队列类模块状态 → 灵动岛任务快照（密音 / 转换 / 整理 / 过滤 / 分割 / 混剪 / 合并 / 快剪）
+│   ├── islandSingleTasks.ts         单任务类模块状态 → 灵动岛任务快照（机位 / 水印 / 字幕 / 加壳 / 运镜 / 审片）
+│   ├── islandTaskShared.ts          灵动岛任务快照类型与百分比 / 标题 / 失败任务公共函数
 │   ├── jobs.ts                      JobQueue：顺序队列、批次、输出文件夹、取消与清理
 │   ├── contracts/convert.ts         转换共享类型、选项表、扩展名归类与 PDF 尺寸纯函数
 │   ├── contracts/organize.ts        整理共享类型、分类表、状态 / 方案视图 / 结果契约
@@ -359,6 +363,24 @@ store（避免触发它们的初始化副作用）。`lib/tasks.ts` 把各模块
 窗口拿到进度调用 `reportFfmpegProgress`，结束后调用 `completeFfmpeg`，core 在 `FfmpegBridge` 里按
 `runId` 收尾。
 
+### 灵动岛进度（`islandProgress.ts` / `islandTasks.ts` / `islandSingleTasks.ts`）
+
+- `Center` 构造里的 `emit` 出口先调用 `IslandProgress.observe(name, payload)`，再 `ctx.event.emit` 向窗口广播；
+  只识别 14 个模块状态事件（`qj:model`、`qj:ffmpeg-run` / `qj:ffmpeg-cancel` 等不参与），窗口代码与各模块
+  服务无需感知灵动岛。
+- 事件映射：`islandTasks.ts` 处理密音 / 转换 / 整理 / 过滤 / 分割 / 混剪 / 合并 / 快剪的作业列表，其余
+  机位 / 水印 / 字幕 / 加壳 / 运镜 / 审片转交 `islandSingleTasks.ts`；标题、说明与百分比规则对齐首页
+  `lib/tasks.ts` / `lib/resultTasks.ts`。
+- 聚合方式：每个事件频道独立记录任务已知状态与当前活动任务（`key` 为 `job.id`，单任务类用 `current`），
+  仅把「上次活动 → 本次 `done` / `failed`」的终态收进结果缓冲，取消或活动任务消失静默丢弃。所有频道
+  合并为单个宿主进度活动 `qingjian-task`：有活动任务时展示主任务（保留当前主任务，否则优先 running）
+  并在多任务时追加 `另有 N 个任务`，进度取主任务百分比；全部结束且有结果时发成功 / 失败结果卡（单任务
+  沿用标题与说明，多任务汇总完成 / 失败数量）；取消且没有结果时 `clear` 收起运行中活动。
+- 同步：宿主已是 running 时用 `ctx.island.update`（宿主按约 4 次/秒节流合并），首次发布、转结果卡或活动
+  不存在时回落到 `ctx.island.publish`（固定 id 覆盖旧活动）；结果卡为终态不主动清除，由宿主定时收起。
+  内容相同不发；任何异常只写 `warn` 日志，不影响窗口事件。
+- 权限：`core-base` 声明 `island:allow-publish`；宿主未开启灵动岛或未接管通知时由宿主忽略。
+
 ### 窗口 store（`src/stores/app.ts` / `work.ts`）
 
 - `app`：`models`（`Record<ModelPackId, ModelState>`，初始 `total` 分别 66,762,795 / 10,596,848 / 643,854 / 323,817,506）、
@@ -426,7 +448,7 @@ store（避免触发它们的初始化副作用）。`lib/tasks.ts` 把各模块
   `reportFfmpegProgress`、`completeFfmpeg`、`revealPath`、`packOf`、各 `convert*`、`organize*`、`filter*`、`split*`、`mix*`）；
   `merge*` 转调 `features/merge/ipc.ts` 的 `mergeCenter(this.merge)`（挂在 `mergeIpc`）；快剪由 `QuickModule`（`features/quick/module.ts`，内部经 `ipc.ts` 提供 14 个 `quick*` 方法）装配在 `Center.quick`；`camera*`、`watermark*` 与 `subtitle*` 分别转调 `features/camera/ipc.ts` 的 `cameraCenter(camera)`、`features/watermark/ipc.ts` 的 `watermarkCenter(this.watermark)`
   与 `features/subtitle/ipc.ts` 的 `subtitleCenter(this.subtitle)`，挂在 `cameraIpc` / `watermarkIpc` / `subtitleIpc` 上由 `index.ts` 注册；加壳由 `FrameModule`（`features/frame/module.ts`，内部经 `ipc.ts` 提供 `frame*` 方法）装配在 `Center.frame`；运镜由 `MotionModule`（`features/motion/module.ts`，内部经 `ipc.ts` 提供 14 个 `motion*` 方法）装配在 `Center.motion`；审片由 `ReviewModule`（`features/review/module.ts`，内部经 `ipc.ts` 提供 13 个 `review*` 方法）装配在 `Center.review`；
-  `center.ts` 499 行（≤ 500）。
+  构造内的 `emit` 出口先经 `IslandProgress.observe` 推送灵动岛进度，再向窗口广播；`center.ts` 500 行（≤ 500）。
 - `pick.ts`：`pickVideos`（函数名沿用，支持视频与音频）：`folder` 弹目录选择框后递归收集声音文件；
   `files` 弹文件多选框，过滤器扩展名由 `VIDEO_EXTENSIONS + AUDIO_EXTENSIONS` 得到，不支持的选中项
   计入 `skipped`；取消返回 `canceled:true`。`pickConvertFiles` 与 `pickConvertOutputDir` 供转换页选择
@@ -556,7 +578,7 @@ RL-12）。协议与算法见 `sidecar.md`。运镜使用另一个随包程序 `
 - `main-ui`（窗口 `main`）：`core:event:allow-listen`、`core:window:allow-theme`、`core:window:allow-is-always-on-top`、`core:window:allow-set-always-on-top`、`ffmpeg:default`、`clipboard-manager:allow-write-text`（置顶按钮使用两项窗口层级权限）。
 - `core-base`（`core`）：`core:event:allow-emit`、`core:event:allow-listen`、`log:allow-log`、
   `dialog:allow-open`、`opener:allow-open-path`、`opener:allow-reveal-item-in-dir`、`shell:allow-spawn`、`shell:allow-kill`、
-  `ai:allow-chat`、`ai:allow-models`。
+  `ai:allow-chat`、`ai:allow-models`、`island:allow-publish`（灵动岛进度发布 / 更新 / 清理）。
 - core-base 不写 capability 的 `shell` 白名单：core 侧 `ctx.shell.spawn` 不受该白名单约束，
   随包程序名称命中 `bundle.externalBin` 即按随包程序解析；当前 SDK 校验能力声明时也未传入
   `bundle.externalBin`，写了反而会被误判为未声明。
